@@ -1,8 +1,8 @@
-# MERN Handbook — Development Roadmap
+# SWE Handbook — Development Roadmap
 
 ## Development Philosophy
 
-MERN Handbook will be developed using a frontend-first approach.
+SWE Handbook will be developed using a frontend-first approach.
 
 The initial development phases will focus on establishing the application structure, designing the user experience, implementing frontend functionality, and simulating application data.
 
@@ -132,12 +132,9 @@ Development will prioritize incremental implementation, maintainable architectur
 
 - [ ] Establish Leitner box progression rules.
 - [ ] Implement card self-assessment.
-- [ ] Simulate review scheduling.
-- [ ] Display card progression.
-- [ ] Implement due-card prioritization.
-- [ ] Store temporary guest progress locally if desired.
+- [ ] All cards start from Box 1 as Guest.
 
-**Note:** Guest progress should be temporary and separate from authenticated user progress.
+**Note:** Guest progress should be temporary and the Leitner system should reset every study session.
 
 ---
 
@@ -155,7 +152,6 @@ Development will prioritize incremental implementation, maintainable architectur
 - [ ] Display average scores by flashcard set.
 - [ ] Display recently completed tests.
 - [ ] Display questions requiring additional attention.
-- [ ] Display upcoming Leitner reviews.
 - [ ] Create performance visualization components.
 - [ ] Create dashboard loading, empty, and error states.
 
@@ -163,12 +159,9 @@ Development will prioritize incremental implementation, maintainable architectur
 
 - [ ] Display all available subjects and flashcard sets.
 - [ ] Display flat question-and-answer collections.
-- [ ] Implement unrestricted card navigation.
 - [ ] Implement answer reveal functionality.
 - [ ] Implement Leitner-based study sessions.
-- [ ] Display individual card progression.
-- [ ] Display upcoming review dates.
-- [ ] Separate Study Mode activity from test statistics.
+- [ ] Initalize Leitner-based study sessions from existing mock test statistics.
 
 ## Authenticated Test Mode
 
@@ -181,7 +174,7 @@ The user selects a flashcard set and completes an assessment consisting of its a
 - [ ] Allow users to select a subject.
 - [ ] Allow users to select a flashcard set.
 - [ ] Display the number of questions in the assessment.
-- [ ] Allow users to select a timer duration.
+- [ ] Allow users to select a timer duration per question.
 - [ ] Provide a default timer of 30 seconds per question.
 - [ ] Support a configurable untimed option if desired.
 
@@ -194,10 +187,9 @@ The user selects a flashcard set and completes an assessment consisting of its a
 - [ ] Allow users to reveal the answer.
 - [ ] Allow users to self-grade using the four-point scale.
 - [ ] Prevent grading before revealing the answer.
+- [ ] Prevent users from navigating to the next question before grading.
 - [ ] Allow users to navigate to the next question.
-- [ ] Allow users to revisit previous questions before submission.
-- [ ] Preserve responses when navigating between questions.
-- [ ] Automatically handle unanswered questions when time expires.
+- [ ] Automatically handle unanswered questions when time expires and grades question with 1.
 - [ ] Display assessment completion and confirmation states.
 
 ### Timer Behavior
@@ -206,7 +198,7 @@ The user selects a flashcard set and completes an assessment consisting of its a
 - [ ] Use 30 seconds as the default.
 - [ ] Allow the user to select a custom duration.
 - [ ] Start the timer when a question becomes active.
-- [ ] Stop the timer when the user advances.
+- [ ] Restart the timer when the user advances.
 - [ ] Automatically move forward when time expires.
 - [ ] Prevent the timer from advancing multiple questions simultaneously.
 - [ ] Ensure the timer cleans up correctly when leaving or restarting a session.
@@ -222,8 +214,6 @@ The user selects a flashcard set and completes an assessment consisting of its a
 - [ ] Display time taken.
 - [ ] Provide an option to review answers.
 - [ ] Provide an option to retake the assessment.
-
-**Important:** Test Mode must not update Leitner boxes or review scheduling. It records assessment performance separately.
 
 ---
 
@@ -428,15 +418,9 @@ Practice and implement:
 
 # PHASE 9 — Study Mode and Leitner Backend
 
-**Goal:** Implement persistent user-specific spaced repetition.
+**Goal:** Implement user-specific spaced repetition.
 
-- [ ] Design user card progress table.
-- [ ] Implement card progress retrieval.
-- [ ] Implement Leitner progression service.
-- [ ] Implement assessment submission for Study Mode.
-- [ ] Calculate next review dates.
-- [ ] Retrieve cards due for review.
-- [ ] Persist progress independently per user.
+- [ ] Initialize assessment based off existing test scores, if available.
 - [ ] Integrate Study Mode frontend with backend.
 - [ ] Verify that guest activity remains separate.
 - [ ] Test progression and scheduling edge cases.
@@ -502,7 +486,6 @@ Practice and implement:
 - [ ] Calculate grade distributions.
 - [ ] Retrieve historical assessment activity.
 - [ ] Calculate performance trends over time.
-- [ ] Retrieve upcoming Leitner reviews.
 
 ### Integration
 
@@ -617,11 +600,8 @@ Practice and implement:
 These features should be considered after the initial release.
 
 - [ ] Personalized study recommendations.
-- [ ] Daily study goals and streaks.
-- [ ] Timed assessments with multiple timer presets.
 - [ ] Custom user-created flashcard sets.
 - [ ] Bookmarked questions.
-- [ ] Timed mock interview simulations.
 - [ ] Additional assessment types.
 - [ ] Exportable performance reports.
 - [ ] More advanced spaced-repetition algorithms.
@@ -640,14 +620,12 @@ The first production release is considered complete when:
 3. Users can register and authenticate securely.
 4. Authenticated users can access a personalized dashboard.
 5. Users can review all questions and answers in Study Mode.
-6. Study Mode supports persistent Leitner progression.
-7. Users can select a flashcard set and start a shuffled assessment.
-8. Test Mode presents one question at a time.
-9. Test Mode supports a configurable per-question timer with a 30-second default.
-10. Users can self-assess each question using the four-point grading scale.
-11. Test results and individual responses are saved.
-12. Test Mode does not modify Leitner progress.
-13. Dashboard statistics reflect saved assessment history.
-14. Administrators can manage subjects, sets, flashcards, and users.
-15. Administrators can access aggregated platform analytics.
-16. The application is tested, deployed, and documented.
+6. Users can select a flashcard set and start a shuffled assessment.
+7. Test Mode presents one question at a time.
+8. Test Mode supports a configurable per-question timer with a 30-second default.
+9. Users can self-assess each question using the four-point grading scale.
+10. Test results and individual responses are saved.
+11. Dashboard statistics reflect saved assessment history.
+12. Administrators can manage subjects, sets, flashcards, and users.
+13. Administrators can access aggregated platform analytics.
+14. The application is tested, deployed, and documented.

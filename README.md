@@ -1,14 +1,14 @@
 # MERN Handbook
 
-A MERN full-stack interview preparation platform designed to help aspiring software engineers, like myself, strengthen their technical knowledge through structured learning, active recall, spaced repetition, and performance tracking.
+A SWE full-stack interview preparation platform designed to help aspiring software engineers, like myself, strengthen their technical knowledge through structured learning, active recall, spaced repetition, and performance tracking.
 
 ## Overview
 
-MERN Handbook is an interactive learning platform built to help developers prepare for MERN full-stack software engineering interviews.
+SWE Handbook is an interactive learning platform built to help developers prepare for SWE full-stack software engineering interviews.
 
 The application organizes technical concepts into hierarchical flashcard collections, allowing users to study individual topics, test their understanding, and track their progress over time.
 
-Unlike traditional flashcard applications, MERN Handbook combines the Leitner spaced-repetition system with self-assessed performance tracking to help users identify knowledge gaps and prioritize areas that require additional attention.
+Unlike traditional flashcard applications, SWE Handbook combines the Leitner spaced-repetition system with self-assessed performance tracking to help users identify knowledge gaps and prioritize areas that require additional attention.
 
 The platform offers three experiences:
 
@@ -26,7 +26,7 @@ Visitors can explore the platform without creating an account.
 - **Study:** Access publicly available flashcard sets and practice using the Leitner system.
 - **Resources:** Browse curated educational resources, documentation, tutorials, and software engineering job boards.
 
-Guest progress is not recorded and does not contribute to authenticated user analytics.
+Guest progress is not recorded outside of the session and does not contribute to authenticated user analytics.
 
 ### 2. Authenticated User Experience
 
@@ -52,21 +52,19 @@ Planned metrics include:
 
 An unrestricted learning experience for reviewing technical concepts.
 
-- Browse questions and answers within each flashcard set at your own pace.
-- Navigate through cards without taking an assessment.
-- Access the complete question bank for available subjects.
-- Practice flashcards sets using the Leitner system.
+- Navigate through flashcards and review concepts without taking an assessment.
+- Engage in a study session to practice flashcards sets using the Leitner system (initialized based on existing test scores, if available).
 
-Study Mode does not affect assessment scores or performance statistics.
+Study Mode does not influence assessment scores or performance statistics.
 
 #### Test Mode
 
 An assessment experience designed to evaluate knowledge retention.
 
 - Select a subject and flashcard set.
-- Generate a shuffled selection of questions.
-- Reveal answers after attempting to recall the concept on a set timer (~30s or self-selected).
-- Self-assess each response using a four-point grading scale.
+- Generate a shuffled selection of questions, each flashcard only appearing once during the session (in contrast to Study Mode).
+- Reveal answers after attempting to recall the concept or after timer expires (~30s or self-selected).
+- Self-assess each response using our four-point grading scale.
 - Save completed test sessions and individual question responses.
 - Update progress based on self-assessment results.
 
@@ -130,20 +128,20 @@ Administrator access and permissions must be enforced on the backend.
 
 ## Spaced Repetition: Leitner System
 
-MERN Handbook uses an adapted Leitner system to prioritize flashcards based on a user's self-assessed understanding.
+SWE Handbook uses an adapted Leitner system in Study Mode to prioritize flashcards based on a user's self-assessed understanding.
 
-Cards are assigned to different review boxes. Higher boxes represent stronger retention and longer review intervals.
+Cards are assigned to different review boxes. Higher boxes represent stronger retention and longer review interval probability.
 
-The initial grading behavior will be:
+The grading behavior will translate into:
 
-- **1:** Reset to Box 1.
-- **2:** Move down one box.
-- **3:** Move up one box.
-- **4:** Move up one box and use the longer review interval.
+- **1:** Has a 75% chance of being shown until card limit is reached or card is mastered.
+- **2:** Has a 50% chance of being shown until card limit is reached or card is mastered.
+- **3:** Has a 25% chance of being shown until card limit is reached or card is mastered.
+- **4:** Card is mastered, card does not appear again.
 
-Each authenticated user maintains independent progress for each flashcard.
+If authenticated, the system will determine which cards are due for review based on their recent test grade (with grade 4 moved down to Box 3).
 
-If authenticated, the system will determine which cards are due for review based on their current box and last review date.
+Otherwise, the system will default to organizing all flashcards into Box 1.
 
 ## Technology Stack
 
@@ -191,7 +189,7 @@ Primary entities:
 | Flashcard        | Individual question and answer            |
 | TestSession      | A user's assessment attempt               |
 | TestResponse     | Individual response and self-assessment   |
-| UserCardProgress | Individual recorded progress              |
+| UserCardProgress | Individual average recorded progress      |
 | Resource         | Curated learning resources and job boards |
 
 Relationships will be designed to support independent user progress, historical assessments, and aggregated analytics.
@@ -229,7 +227,6 @@ Potential features for future releases:
 - Daily study goals and streak tracking.
 - Search and filtering across technical subjects.
 - Flashcard bookmarking.
-- Timed mock assessments.
 - User-created private flashcard sets.
 - Additional assessment types.
 - Exportable learning statistics.
