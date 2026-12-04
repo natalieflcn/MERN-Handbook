@@ -17,7 +17,7 @@ export default defineConfig([
     ],
     languageOptions: {
       globals: globals.browser,
-      ecmaVersion: 2022,
+      ecmaVersion: 2020,
     },
   },
 ]);

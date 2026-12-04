@@ -1,0 +1,11 @@
+import { Navigate, type RouteObject } from "react-router";
+
+// Children of "/admin". The admin role check wraps these in AppRouter.
+const AdminRoutes: RouteObject[] = [
+  { index: true, element: <Navigate to="dashboard" replace /> },
+  { path: "dashboard", element: <div>dashboard</div> },
+  { path: "sets", element: <div>sets</div> },
+  { path: "users", element: <div>users</div> },
+];
+
+export default AdminRoutes;
