@@ -21,7 +21,7 @@ const GRADES: Grade[] = [
     description: "I don't understand this",
     weight: 3,
     rowClass: "border-red-edge bg-red-tint",
-    badgeClass: "bg-red-100 text-light-0",
+    badgeClass: "bg-red-100 text-dark-200",
     inkClass: "text-red-0",
   },
   {
@@ -30,7 +30,7 @@ const GRADES: Grade[] = [
     description: "I understand this but can't recall it reliably",
     weight: 2,
     rowClass: "border-orange-200/50 bg-orange-200/10",
-    badgeClass: "bg-orange-100 text-light-0",
+    badgeClass: "bg-orange-100 text-dark-200",
     inkClass: "text-orange-0",
   },
   {
@@ -47,8 +47,9 @@ const GRADES: Grade[] = [
     label: "Mastered",
     description: "I can explain this exactly like an engineer",
     weight: 0,
-    rowClass: "border-green-100 bg-green-deep",
-    badgeClass: "bg-green-100 text-dark-200",
+    // The goal: a soft breathing glow draws the eye to it.
+    rowClass: "border-green-100 bg-green-deep motion-safe:animate-pulse-glow",
+    badgeClass: "bg-green-100 text-light-0",
     inkClass: "text-light-0",
   },
 ];
@@ -126,11 +127,6 @@ function LeitnerScalePreview({ className = "" }: LeitnerScalePreviewProps) {
               >
                 {g.weight}×{" "}
                 <span className="font-extralight text-base">as likely</span>
-                <span className="sr-only">
-                  {g.weight === 0
-                    ? ": mastered, it leaves the session"
-                    : " as likely to come up next"}
-                </span>
               </span>
               <WeightCards weight={g.weight} inkClass={g.inkClass} />
             </span>
