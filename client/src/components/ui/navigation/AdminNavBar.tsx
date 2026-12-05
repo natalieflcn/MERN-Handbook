@@ -2,7 +2,7 @@ import NavBar from "./NavBar";
 import type { NavItem } from "./types";
 
 const navItems: NavItem[] = [
-  { name: "Dashboard", link: "/admin/dashboard" },
+  { name: "Dashboard", link: "/study" },
   { name: "Sets", link: "/admin/sets" },
   { name: "Users", link: "/admin/users" },
   { name: "Logout", link: "/logout" },

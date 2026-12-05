@@ -22,7 +22,8 @@ const AppRouter = createBrowserRouter([
   },
   // Outside every layout, so it works for students and admins alike.
   { path: "/logout", element: <Logout /> },
-  { path: "*", element: <div>404: page not found</div> },
+  // No top-level "*": each route group defines its own 404, so it renders
+  // inside that group's layout (see PublicRoutes and AdminRoutes).
 ]);
 
 export default AppRouter;

@@ -1,13 +1,13 @@
-import { Outlet } from "react-router";
 import StudentNavBar from "../ui/navigation/StudentNavBar";
+import Footer from "./Footer";
+import MainContent from "./MainContent";
 
 function StudentLayout() {
   return (
     <>
       <StudentNavBar />
-      <main>
-        <Outlet />
-      </main>
+      <MainContent />
+      <Footer />
     </>
   );
 }

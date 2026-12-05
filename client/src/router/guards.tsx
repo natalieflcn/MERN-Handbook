@@ -20,6 +20,14 @@ export function RequireRole({ role }: { role: Role }) {
   return <Outlet />;
 }
 
+// Lets everyone through except users with `role`, who go to /unauthorized.
+// Used for pages shared by guests and students that admins shouldn't use.
+export function DenyRole({ role }: { role: Role }) {
+  const { user } = useAuth();
+  if (user?.role === role) return <Navigate to="/unauthorized" replace />;
+  return <Outlet />;
+}
+
 // Login/signup/reset-password pages: logged-in users get sent to their home page.
 export function GuestOnly() {
   const { user } = useAuth();

@@ -1,19 +1,21 @@
-import { Navigate } from "react-router";
 import { useAuth } from "../../auth/useAuth";
+import AdminLayout from "./AdminLayout";
 import MainLayout from "./MainLayout";
 import StudentLayout from "./StudentLayout";
 
 // Layout for everything under "/": picks the shell based on auth status.
-
-// Both layouts render the same <Outlet />, so shared pages (study, resources)
-
-// keep one URL and only the surrounding navigation changes.
+// All layouts render the same <Outlet />, so shared pages keep one URL and
+// only the surrounding navigation changes.
+//
+// This layout never redirects. Who may see each page is decided by the guards
+// on the routes themselves (RequireRole, DenyRole, GuestOnly), so an admin on
+// /study or /test reaches /unauthorized with the admin nav.
 function RootLayout() {
   const { user } = useAuth();
 
   if (!user) return <MainLayout />;
-  if (user.role === "student") return <StudentLayout />;
-  return <Navigate to="/admin/dashboard" replace />; // admins live under /admin
+  if (user.role === "admin") return <AdminLayout />;
+  return <StudentLayout />;
 }
 
 export default RootLayout;

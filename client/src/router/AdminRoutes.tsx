@@ -6,6 +6,8 @@ const AdminRoutes: RouteObject[] = [
   { path: "dashboard", element: <div>dashboard</div> },
   { path: "sets", element: <div>sets</div> },
   { path: "users", element: <div>users</div> },
+  // 404 for unknown /admin/* URLs, rendered inside AdminLayout.
+  { path: "*", element: <div>404: page not found</div> },
 ];
 
 export default AdminRoutes;
