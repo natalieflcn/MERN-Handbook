@@ -1,5 +1,5 @@
 import { NavLink } from "react-router";
-import type { NavBarProps, NavItem } from "../layouts/types";
+import type { NavBarProps, NavItem } from "./types";
 
 function NavBar({ navItems }: NavBarProps) {
   return (

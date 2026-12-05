@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import AdminNavBar from "./AdminNavBar";
+import AdminNavBar from "../ui/navigation/AdminNavBar";
 
 function AdminLayout() {
   return (

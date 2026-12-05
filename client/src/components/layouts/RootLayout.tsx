@@ -1,7 +1,7 @@
 import { Navigate } from "react-router";
 import { useAuth } from "../../auth/useAuth";
-import MainLayout from "./mainLayout/MainLayout";
-import StudentLayout from "./studentLayout/StudentLayout";
+import MainLayout from "./MainLayout";
+import StudentLayout from "./StudentLayout";
 
 // Layout for everything under "/": picks the shell based on auth status.
 

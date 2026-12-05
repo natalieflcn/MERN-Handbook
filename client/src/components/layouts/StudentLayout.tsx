@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import StudentNavBar from "./StudentNavBar";
+import StudentNavBar from "../ui/navigation/StudentNavBar";
 
 function StudentLayout() {
   return (

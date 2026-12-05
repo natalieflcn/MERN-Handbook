@@ -1,5 +1,5 @@
-import NavBar from "../../ui/NavBar";
-import type { NavItem } from "../types";
+import NavBar from "./NavBar";
+import type { NavItem } from "./types";
 
 const navItems: NavItem[] = [
   { name: "Dashboard", link: "/admin/dashboard" },

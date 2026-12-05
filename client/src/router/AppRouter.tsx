@@ -1,11 +1,11 @@
 import { createBrowserRouter } from "react-router";
 import RootLayout from "../components/layouts/RootLayout";
-import AdminLayout from "../components/layouts/adminLayout/AdminLayout";
+import AdminLayout from "../components/layouts/AdminLayout";
 import { RequireRole } from "./guards";
 import PublicRoutes from "./PublicRoutes";
 import StudentRoutes from "./StudentRoutes";
 import AdminRoutes from "./AdminRoutes";
-import Logout from "../pages/Logout";
+import Logout from "../features/auth/components/Logout";
 
 const AppRouter = createBrowserRouter([
   {

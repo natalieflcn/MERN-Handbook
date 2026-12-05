@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import MainNavBar from "./MainNavBar";
+import MainNavBar from "../ui/navigation/MainNavBar";
 
 function MainLayout() {
   return (
