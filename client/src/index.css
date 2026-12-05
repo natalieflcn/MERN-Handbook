@@ -53,6 +53,29 @@
   --animate-glow: glow 2.8s ease-in-out infinite;
   --animate-float: float 5s ease-in-out infinite;
   --animate-shimmer: shimmer 4s ease-in infinite;
+  --animate-marquee-left: marquee-left 100s linear infinite;
+  --animate-marquee-right: marquee-right 100s linear infinite;
+
+  /* Marquee rows hold two identical copies of their content side by side.
+     Sliding by -50% moves exactly one copy's width, so when the animation
+     restarts the second copy is where the first began: a seamless loop. */
+  @keyframes marquee-left {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes marquee-right {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
 
   /* A soft green halo that swells and fades. */
   @keyframes glow {

@@ -27,7 +27,7 @@ const SAMPLE_CARDS = [
 const GRADES = [
   {
     value: 1,
-    label: "Don't know",
+    label: "Don't Know",
     numberClass: "text-red-0",
     hoverClass:
       "enabled:hover:border-red-edge enabled:hover:bg-red-tint enabled:focus-visible:border-red-edge enabled:focus-visible:bg-red-tint",

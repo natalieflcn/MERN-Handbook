@@ -141,7 +141,7 @@ function ReportCardPreview({ className = "" }: ReportCardPreviewProps) {
       <p className="mt-6 mb-2.5 text-[13px] text-muted-200">
         Recommended Sets to Review
       </p>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-3">
         {reviewNext.map((d) => (
           <div key={d.name} className="rounded-xl bg-surface-200 p-4">
             <div className="flex items-center justify-between gap-3">

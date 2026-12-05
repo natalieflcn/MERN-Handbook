@@ -1,6 +1,6 @@
 import ButtonLink from "../../../../components/ui/ButtonLink";
 import FeatureIntro, { CheckList } from "./FeatureIntro";
-import IllustrationPlaceholder from "./IllustrationPlaceholder";
+import LeitnerScalePreview from "./LeitnerScalePreview";
 
 // Also opens the "How it works" run of sections (Study, Test, Dashboard).
 function HomePageStudy() {
@@ -21,8 +21,8 @@ function HomePageStudy() {
               After you review a question, rate each card from 1 to 4.
             </p>
             <p className="mt-4 text-muted-100">
-              The questions you struggle with will appear more often in the
-              deck, while the ones you've mastered are shuffled out.
+              The questions you struggle with will reappear sooner in the deck,
+              while the ones you've mastered are shuffled out.
             </p>
             <CheckList
               items={[
@@ -36,7 +36,7 @@ function HomePageStudy() {
             </ButtonLink>
           </FeatureIntro>
         </div>
-        <IllustrationPlaceholder className="flex-[1_1_440px]" />
+        <LeitnerScalePreview className="flex-[1_1_440px]" />
       </div>
     </section>
   );
