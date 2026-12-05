@@ -1,5 +1,6 @@
 import { FiArrowRight } from "react-icons/fi";
 import ButtonLink from "../../../../components/ui/ButtonLink";
+import GlowDot from "./GlowDot";
 import HeroFlashcard from "./HeroFlashcard";
 
 function HomePageHero() {
@@ -8,10 +9,7 @@ function HomePageHero() {
       <div className="page-container flex flex-wrap items-center gap-16 py-24">
         <div className="min-w-0 flex-[1_1_460px]">
           <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-green-edge bg-green-tint px-3 py-1.5 font-mono text-[13px] text-green-0">
-            <span
-              aria-hidden="true"
-              className="size-2 rounded-full bg-green-100"
-            />
+            <GlowDot />
             INTERVIEW PREP FOR FULL-STACK DEVELOPERS
           </p>
           <h1
@@ -30,11 +28,11 @@ function HomePageHero() {
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <ButtonLink to="/study">
-              Start studying for free
+              Start Studying for Free
               <FiArrowRight aria-hidden="true" className="size-[18px]" />
             </ButtonLink>
             <ButtonLink to="/signup" variant="secondary">
-              Create an account
+              Create an Account Now
             </ButtonLink>
           </div>
           <p className="mt-4 text-sm text-muted-200">

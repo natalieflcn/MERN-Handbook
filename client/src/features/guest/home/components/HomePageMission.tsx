@@ -1,28 +1,35 @@
+import GlowDot from "./GlowDot";
+
 const TOPICS = [
-  { tag: "JS", name: "JavaScript", concepts: "Closures · hoisting · promises" },
-  { tag: "RE", name: "React.js", concepts: "Hooks · props · rendering" },
-  { tag: "ND", name: "Node.js", concepts: "Event loop · modules · streams" },
-  { tag: "EX", name: "Express.js", concepts: "Routing · middleware · errors" },
-  { tag: "DB", name: "MongoDB", concepts: "Documents · indexes · queries" },
-  { tag: "MG", name: "Mongoose", concepts: "Schemas · models · validation" },
+  { tag: "JS", name: "JavaScript", concepts: "Closures · Hoisting · Promises" },
+  { tag: "RE", name: "React.js", concepts: "Hooks · Props · Components" },
+  { tag: "ND", name: "Node.js", concepts: "Event Loop · Modules · Streams" },
+  { tag: "EX", name: "Express.js", concepts: "Routing · Middleware · Errors" },
+  { tag: "DB", name: "MongoDB", concepts: "Documents · Indexes · Queries" },
+  { tag: "MG", name: "Mongoose", concepts: "Schemas · Models · Validation" },
 ];
 
 function HomePageMission() {
   return (
-    <section aria-labelledby="topics-heading" className="border-y border-line-100 bg-band">
+    <section
+      aria-labelledby="topics-heading"
+      className="border-y border-line-100 bg-band"
+    >
       <div className="page-container py-24 text-center">
-        <p className="font-mono text-[13px] tracking-[0.12em] text-green-0">WHAT YOU'LL COVER</p>
+        <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-green-edge bg-green-tint px-3 py-1.5 font-mono text-[13px] text-green-0">
+          <GlowDot /> OUR MISSION
+        </p>
         <h2
           id="topics-heading"
           className="mx-auto mt-3 max-w-[720px] font-display text-[clamp(1.875rem,3.6vw,2.5rem)] leading-[1.12] font-bold tracking-[-0.02em] text-light-0"
         >
-          Practice the concepts interviewers actually ask about.
+          Rehearse the concepts interviewers will remember you for.
         </h2>
-        <p className="mx-auto mt-4 max-w-[600px] text-muted-100">
-          Flashcards are organized by subject and set, so you can drill one topic before a
-          phone screen or sweep the whole stack before an onsite.
+        <p className="mx-auto mt-4 max-w-[700px] text-muted-100">
+          Flashcards are categorized by subjects and sets, so you can put your
+          knowledge to the test. Go beyond writing code and gain the confidence
+          to explain how it works.
         </p>
-
         <ul
           aria-label="Subjects covered"
           className="mt-12 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-3 text-left"
@@ -42,7 +49,9 @@ function HomePageMission() {
                 <span className="block font-display text-[17px] font-semibold text-light-0">
                   {topic.name}
                 </span>
-                <span className="block text-sm text-muted-200">{topic.concepts}</span>
+                <span className="block text-sm text-muted-200">
+                  {topic.concepts}
+                </span>
               </span>
             </li>
           ))}

@@ -7,6 +7,9 @@
   --color-red-0: #eb6868;
   --color-red-100: #db2626;
   --color-red-200: #7b0404;
+  --color-orange-0: #f4924b;
+  --color-orange-100: #ce5f0e;
+  --color-orange-200: #ad500d;
   --color-light-0: #fff;
   --color-light-100: #eee;
   --color-light-200: #cfcdcd;
@@ -44,6 +47,46 @@
   --font-sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-display: "Space Grotesk", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  /* Animations. Components apply them with the motion-safe: variant, so they
+     are off for anyone who has asked their OS for reduced motion. */
+  --animate-glow: glow 2.8s ease-in-out infinite;
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-shimmer: shimmer 4s ease-in infinite;
+
+  /* A soft green halo that swells and fades. */
+  @keyframes glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(32 182 33 / 0);
+    }
+    50% {
+      box-shadow: 0 0 6px 2px rgb(32 182 33 / 0.55);
+    }
+  }
+
+  /* A slow drift up and back down. */
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  /* One quick diagonal sweep across the element, then a pause before the
+     next. The sweep takes the first fifth of the cycle (about 1.2s). */
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%) skewX(-20deg);
+    }
+    20%,
+    100% {
+      transform: translateX(450%) skewX(-20deg);
+    }
+  }
 }
 
 /* Centered, max-width content column with side padding. Sections stay

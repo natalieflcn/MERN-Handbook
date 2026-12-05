@@ -21,26 +21,37 @@ const SAMPLE_CARDS = [
   },
 ];
 
+// Every grade starts neutral. Its color shows on hover or keyboard focus, once
+// grading is allowed (the enabled: variant skips disabled buttons), so the
+// button looks ready to press without any grade looking pre-selected.
 const GRADES = [
   {
     value: 1,
     label: "Don't know",
-    className: "border-red-edge bg-red-tint text-red-0",
+    numberClass: "text-red-0",
+    hoverClass:
+      "enabled:hover:border-red-edge enabled:hover:bg-red-tint enabled:focus-visible:border-red-edge enabled:focus-visible:bg-red-tint",
   },
   {
     value: 2,
     label: "Shaky",
-    className: "border-amber-edge bg-amber-tint text-amber-0",
+    numberClass: "text-amber-0",
+    hoverClass:
+      "enabled:hover:border-amber-edge enabled:hover:bg-amber-tint enabled:focus-visible:border-amber-edge enabled:focus-visible:bg-amber-tint",
   },
   {
     value: 3,
     label: "Almost",
-    className: "border-green-edge bg-green-tint text-green-0",
+    numberClass: "text-green-0",
+    hoverClass:
+      "enabled:hover:border-green-edge enabled:hover:bg-green-tint enabled:focus-visible:border-green-edge enabled:focus-visible:bg-green-tint",
   },
   {
     value: 4,
     label: "Mastered",
-    className: "border-green-100 bg-green-deep text-light-0",
+    numberClass: "text-light-0",
+    hoverClass:
+      "enabled:hover:border-green-100 enabled:hover:bg-green-deep enabled:focus-visible:border-green-100 enabled:focus-visible:bg-green-deep",
   },
 ];
 
@@ -57,8 +68,11 @@ function HeroFlashcard() {
     setRevealed(false);
   }
 
+  // The whole card stack floats gently to invite interaction, and holds still
+  // while the pointer is over it or focus is inside it, so it's not a moving
+  // target while someone is clicking.
   return (
-    <div className="relative">
+    <div className="relative motion-safe:animate-float hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
       <div
         aria-hidden="true"
         className="absolute inset-[27px_-15px_-16px_24px] rotate-3 rounded-[20px] border border-line-200 bg-surface-100"
@@ -89,7 +103,7 @@ function HeroFlashcard() {
           onClick={() => setRevealed((r) => !r)}
           className="mt-6 min-h-12 w-full cursor-pointer rounded-[10px] border border-line-300 bg-surface-300 text-[15px] font-semibold text-light-100 hover:bg-dark-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors"
         >
-          {revealed ? "Show question" : "Reveal answer"}
+          {revealed ? "Show Question" : "Reveal Answer"}
         </button>
 
         <p className="mt-5 mb-2.5 text-[13px] text-muted-200">
@@ -105,9 +119,11 @@ function HeroFlashcard() {
               disabled={!revealed}
               onClick={grade}
               aria-label={`Grade ${g.value}: ${g.label}`}
-              className={`min-h-14 cursor-pointer rounded-[10px] border text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 disabled:cursor-not-allowed disabled:opacity-40 motion-safe:transition-opacity ${g.className}`}
+              className={`p-1.5 min-h-14 cursor-pointer rounded-[10px] border border-line-300 bg-surface-300 text-[13px] font-semibold text-light-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 enabled:hover:-translate-y-0.5 enabled:focus-visible:-translate-y-1 disabled:cursor-not-allowed disabled:opacity-40 motion-safe:transition ${g.hoverClass}`}
             >
-              <span className="block font-display text-lg font-bold">
+              <span
+                className={`block font-display text-lg font-bold ${g.numberClass}`}
+              >
                 {g.value}
               </span>
               {g.label}

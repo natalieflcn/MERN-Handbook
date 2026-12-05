@@ -1,5 +1,4 @@
 import { Link, NavLink } from "react-router";
-import logo from "../../../assets/SWEHandbook.svg";
 import type { NavBarProps, NavItem } from "./types";
 
 const linkBase =
@@ -9,12 +8,15 @@ function NavBar({ navItems }: NavBarProps) {
   return (
     <header className="border-b border-line-100">
       <div className="page-container flex flex-wrap items-center justify-between gap-4 py-4">
+        {/* aria-label so screen readers say "SWE Handbook" rather than
+            reading out the brackets. */}
         <Link
           to="/"
-          className="flex items-center gap-2.5 font-display text-xl font-bold text-light-0"
+          aria-label="SWE Handbook"
+          className="flex items-baseline gap-2 font-display text-xl font-bold text-light-0"
         >
-          <img src={logo} alt="" className="size-9" />
-          SWE Handbook
+          <span className="font-mono font-medium text-green-100">{`{SWE}`}</span>
+          Handbook
         </Link>
         <nav aria-label="Main">
           <ul className="flex flex-wrap items-center gap-1">
@@ -26,8 +28,8 @@ function NavBar({ navItems }: NavBarProps) {
                   className={({ isActive }) =>
                     `${linkBase} ${
                       isActive
-                        ? "bg-surface-200 text-light-0"
-                        : "text-muted-100 hover:bg-surface-100 hover:text-light-0"
+                        ? " text-light-0"
+                        : "text-muted-100 hover:text-light-0"
                     }`
                   }
                 >
