@@ -3,7 +3,8 @@ import { IoIosGlobe } from "react-icons/io";
 
 function Footer() {
   return (
-    <footer className="flex justify-between align-items">
+    <footer className="border-t border-line-100">
+      <div className="page-container flex flex-wrap items-center justify-between gap-4 py-7 text-sm text-muted-200">
       <p className="flex items-center">
         Created by Natalie Falcon
         <span className=" flex align-center mx-1">
@@ -16,6 +17,7 @@ function Footer() {
         <IoIosGlobe size={25} />
         <FaLinkedin size={25} />
         <FaGithub size={25} />
+      </div>
       </div>
     </footer>
   );

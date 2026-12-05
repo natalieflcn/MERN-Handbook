@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { DenyRole, GuestOnly } from "./guards";
 import Login from "../features/auth/pages/Login";
 import HomePage from "../features/guest/home/page/HomePage";
+import Resources from "../features/guest/resources/page/Resources";
 
 // Children of "/". The surrounding layout (Main, Student or Admin) is chosen
 // by RootLayout.
@@ -11,7 +12,7 @@ const PublicRoutes: RouteObject[] = [
     element: <DenyRole role="admin" />,
     children: [
       { path: "study", element: <div>study</div> },
-      { path: "resources", element: <div>resources</div> },
+      { path: "resources", element: <Resources /> },
     ],
   },
 

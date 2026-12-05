@@ -13,39 +13,72 @@
   --color-dark-0: #747373;
   --color-dark-100: #2b2b2b;
   --color-dark-200: #0f0f0f;
+
+  /* Surfaces, from the page background up to raised elements. */
+  --color-band: #131313; /* alternate section background */
+  --color-surface-100: #161616; /* panels and cards */
+  --color-surface-200: #1c1c1c; /* tiles inside panels, hovered nav items */
+  --color-surface-300: #222222; /* raised controls */
+
+  /* Borders and dividers, from faintest to strongest. */
+  --color-line-100: #1f1f1f;
+  --color-line-200: #2a2a2a;
+  --color-line-300: #3a3a3a;
+
+  /* Secondary text. Both pass 4.5:1 contrast on every surface above
+     (dark-0 does not, so it isn't used for text). */
+  --color-muted-100: #b3b3b3;
+  --color-muted-200: #9a9a9a;
+
+  /* Tinted fills and borders for green, red and amber accents. */
+  --color-green-tint: #142014;
+  --color-green-edge: #2f4a2f;
+  --color-green-deep: #16301a;
+  --color-red-tint: #1f1414;
+  --color-red-edge: #5a2a2a;
+  --color-amber-0: #f0cf8e;
+  --color-amber-tint: #1f1b14;
+  --color-amber-edge: #5a4a2a;
+
+  /* Fonts are loaded in index.html. */
+  --font-sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+/* Centered, max-width content column with side padding. Sections stay
+   full-width so their backgrounds reach the edges; their content uses this. */
+@utility page-container {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+  box-sizing: border-box;
 }
 
 :root {
-  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
-  --heading: system-ui, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
+  color-scheme: dark;
   color: var(--color-light-100);
   background: var(--color-dark-200);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
 
   @media (max-width: 1024px) {
     font-size: 16px;
   }
 }
 
-body {
-  margin: 0;
-}
-
 #root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
 }

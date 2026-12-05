@@ -1,5 +1,5 @@
 import HomePageDashboard from "../components/HomePageDashboard";
-import HomePageFooter from "../components/HomePageFooter";
+import HomePageCTA from "../components/HomePageCTA";
 import HomePageHero from "../components/HomePageHero";
 import HomePageMission from "../components/HomePageMission";
 import HomePageResources from "../components/HomePageResources";
@@ -15,7 +15,7 @@ function HomePage() {
       <HomePageTest />
       <HomePageDashboard />
       <HomePageResources />
-      <HomePageFooter />
+      <HomePageCTA />
     </>
   );
 }
