@@ -25,7 +25,7 @@ function SessionStats({ progress, className = "" }: SessionStatsProps) {
 
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p className="font-display text-lg font-semibold text-light-0">
-          {remaining} of {total} cards left
+          {remaining} of {total} cards remaining
         </p>
         <p className="font-mono text-[12px] text-muted-200">
           {answers} {answers === 1 ? "answer" : "answers"} given
@@ -39,23 +39,17 @@ function SessionStats({ progress, className = "" }: SessionStatsProps) {
         className="mt-3 flex h-2 overflow-hidden rounded-full bg-surface-300"
       >
         <div
-          className="bg-green-100 motion-safe:transition-[width] motion-safe:duration-500"
-          style={{ width: percent(mastered) }}
-        />
-        <div
           className="bg-orange-100 motion-safe:transition-[width] motion-safe:duration-500"
           style={{ width: percent(retired) }}
         />
+        <div
+          className="bg-green-100 motion-safe:transition-[width] motion-safe:duration-500"
+          style={{ width: percent(mastered) }}
+        />
       </div>
 
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-100">
-        <li className="flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full bg-green-100"
-          />
-          {cards(mastered)} mastered
-        </li>
+      <ul className="mt-3 flex flex-wrap gap-x-25  gap-y-1 text-[13px] text-muted-100">
+        {" "}
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
@@ -63,9 +57,16 @@ function SessionStats({ progress, className = "" }: SessionStatsProps) {
           />
           {cards(retired)} retired
         </li>
+        <li className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full bg-green-100"
+          />
+          {cards(mastered)} mastered
+        </li>
       </ul>
-      <p className="mt-1.5 text-[12px] text-muted-200">
-        A card is retired after {MAX_ANSWERS} tries.
+      <p className="mt-2 text-[12px] text-muted-200">
+        A card is <strong>retired</strong> after {MAX_ANSWERS} tries.
       </p>
     </section>
   );

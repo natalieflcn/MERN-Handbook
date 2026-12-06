@@ -130,14 +130,14 @@ Administrator access and permissions must be enforced on the backend.
 
 SWE Handbook uses an adapted Leitner system in Study Mode to prioritize flashcards based on a user's self-assessed understanding.
 
-Cards are assigned to different review boxes. Higher boxes represent stronger retention and longer review interval probability.
+Each grade places the card in a review box. Lower boxes mean weaker understanding, so those cards come back sooner:
 
-The grading behavior will translate into:
+- **1 → Box 1:** comes back soonest (drawn 3 times as often as a Box 3 card).
+- **2 → Box 2:** comes back sooner than Box 3 (drawn twice as often as a Box 3 card).
+- **3 → Box 3:** comes back last.
+- **4:** Card is mastered and does not appear again this session.
 
-- **1:** Has a 75% chance of being shown until card limit is reached or card is mastered.
-- **2:** Has a 50% chance of being shown until card limit is reached or card is mastered.
-- **3:** Has a 25% chance of being shown until card limit is reached or card is mastered.
-- **4:** Card is mastered, card does not appear again.
+After every answer, the next card is drawn at random from the remaining cards, weighted by box (Box 1 ×3, Box 2 ×2, Box 3 ×1). The card you just answered is skipped unless it is the only card left. Each card can be answered at most 3 times per session, and the session ends when every card is mastered or has reached that limit.
 
 If authenticated, the system will determine which cards are due for review based on their recent test grade (with grade 4 moved down to Box 3).
 

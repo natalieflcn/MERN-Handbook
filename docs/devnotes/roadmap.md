@@ -121,18 +121,20 @@ Development will prioritize incremental implementation, maintainable architectur
 - [ ] Display available subjects.
 - [ ] Display flashcard sets within each subject.
 - [ ] Implement subject and set navigation.
-- [ ] Display flashcard questions.
-- [ ] Implement answer reveal functionality.
-- [ ] Implement previous and next card navigation.
-- [ ] Display card position within the set.
-- [ ] Implement shuffled and sequential study options.
-- [ ] Implement guest study sessions.
+- [ ] Start a Leitner study session from a selected set.
+- [ ] Prompt guests to sign up to browse a set's full question-and-answer list.
+
+**Note:** Guests cannot browse a set's questions and answers outside a study session. Browsing is reserved for authenticated users as an incentive to sign up.
 
 ## Guest Leitner Experience
 
 - [ ] Establish Leitner box progression rules.
+- [ ] Display flashcard questions one at a time.
+- [ ] Implement answer reveal functionality.
 - [ ] Implement card self-assessment.
 - [ ] All cards start from Box 1 as Guest.
+- [ ] Display session progress (cards remaining, mastered, and retired at the answer limit).
+- [ ] Display an end-of-session summary, including cards retired without being mastered.
 
 **Note:** Guest progress should be temporary and the Leitner system should reset every study session.
 
@@ -158,8 +160,11 @@ Development will prioritize incremental implementation, maintainable architectur
 ## Authenticated Study Mode
 
 - [ ] Display all available subjects and flashcard sets.
-- [ ] Display flat question-and-answer collections.
+- [ ] Display flat question-and-answer collections (browse, authenticated only).
 - [ ] Implement answer reveal functionality.
+- [ ] Implement previous and next card navigation.
+- [ ] Display card position within the set.
+- [ ] Implement shuffled and sequential browse options.
 - [ ] Implement Leitner-based study sessions.
 - [ ] Initalize Leitner-based study sessions from existing mock test statistics.
 

@@ -9,11 +9,11 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 - **Frontend:** React 19 + TypeScript 6.0, Vite, React Router v7 (import from `react-router`, not `react-router-dom`), Tailwind CSS v4 via `@tailwindcss/vite` (no `tailwind.config` file).
 - **Backend (planned):** Node + Express + TypeScript, REST.
 - **Database (planned):** PostgreSQL with **raw SQL via `pg`, no ORM**. Writing SQL by hand (joins, CTEs, aggregates, transactions) is an explicit learning goal. Always use parameterized queries.
-- **Testing (planned):** Vitest + React Testing Library.
+- **Testing:** Vitest + React Testing Library (jsdom), configured in `client/vite.config.js` with setup in `client/src/test/`.
 
 ## Current state
 
-- Very early: `client/` is a freshly scaffolded Vite app (`App.tsx` is a placeholder), and `server/` is empty.
+- Phase 1: `client/` has routing, role-based layouts and guards, mock auth, a styled and animated guest **Home page**, a data-driven **Resources page**, a guest **Study page** (`features/study/`: set picker at `/study`, Leitner session at `/study/:setId`, rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`), and placeholder `<div>`s for every other page (see [recap.md](recap.md) for details). `server/` is empty.
 - Development is **frontend-first**: Phases 1–5 build the UI against mock data and TypeScript interfaces, then Phase 6+ adds the Express/Postgres backend. Keep mock data separate from components so it can be swapped for API calls later.
 
 ## Commands
@@ -25,9 +25,12 @@ npm run dev       # Vite dev server
 npm run build     # tsc type-check, then vite build
 npm run lint      # eslint .
 npm run preview   # serve the production build
+npm test          # run all tests once (Vitest)
 ```
 
-- No test runner yet. Vitest is planned for Phase 1.
+- `npm test` runs every test once; `npm run test:watch` re-runs on save. Tests sit next to the code they cover (`*.test.ts(x)`).
+- Test helpers in `src/test/`: `renderRoutes` (in-memory router + a fixed guest/student auth value, so tests don't depend on `AuthProvider`'s hand-edited `currentUser`) and `seededRandom`/`fixedRandom` (repeatable draws; Leitner functions take `rng` as a parameter for this).
+- Test files are type-checked by `tsc`, so the ES2020 target applies to them too (no `.at()`).
 - TypeScript is pinned to `~6.0` because `typescript-eslint` doesn't support TS 7 yet. Don't upgrade TypeScript until a `typescript-eslint` release allows it.
 - ESLint lints only `**/*.{ts,tsx}` (with `typescript-eslint` recommended rules).
 - `tsconfig.json` is strict with `noUnusedLocals`/`noUnusedParameters`, so unused code fails `npm run build`.
@@ -35,21 +38,24 @@ npm run preview   # serve the production build
 ## Domain rules (easy to get wrong)
 
 - **Content hierarchy:** Subject → FlashcardSet → Flashcard. Subjects and sets have publish/archive status; guests only see published content.
+- **A set holds at most 25 cards.** This keeps Leitner sessions a manageable length. The "deal a hand of ~7 cards" idea was rejected in favor of this cap; the whole set is in the draw from the start.
 - **Self-assessment scale 1–4** is shared by Study Mode and Test Mode (1 = don't understand, 2 = understand but not memorized, 3 = memorized but needs better terminology, 4 = mastered).
 
 ### Study Mode (Leitner, never scored)
 
 - Two parts: **browse** (flip through a set's cards freely, no grading) and a **Leitner study session**.
+- **Browse is authenticated-only**, as an incentive to sign up. Guests go straight from picking a set into a Leitner session (all cards in Box 1) and are prompted to sign up to browse. Don't build guest browse (previous/next, card position, sequential/shuffled order) in Phase 2.
+- The session shows progress: cards remaining, plus cards already removed (mastered vs. retired at the answer limit). The UI says "retired" for cards that hit the limit.
+- **Never show boxes in the UI** (no "Box 1" chips or per-box counts). Boxes are internal to the draw; users only see their tries ("Try 2 of 3") and the grades they gave each try this session.
 - Leitner state belongs to **one study session**. Nothing carries over between sessions, and Study Mode **never writes test scores** or feeds assessment statistics. The backend only supplies starting grades; the session itself runs on the client.
-- A card's box is its latest grade (1–3), which sets how likely it is to be shown again:
-  - Box 1: 75% chance.
-  - Box 2: 50% chance.
-  - Box 3: 25% chance.
+- A card's box is its latest grade (1–3). The box sets **how soon** a card comes back, not **whether** it does: every card that isn't mastered is shown again until it reaches the answer limit below.
   - Grade 4: **mastered**. The card is removed from the session immediately.
 - Starting boxes:
   - Guests: every card starts in Box 1.
   - Authenticated users: each card starts at the grade from its **most recent test**, with a 4 capped to Box 3 so mastered concepts are still reviewed once. Untested cards start in Box 1.
-- Upcoming questions are **re-randomized after every answer**. Within the upcoming selection, a Box 1 card appears 3 times, a Box 2 card 2 times, and a Box 3 card once.
+- **Choosing the next card:** after every answer, the next card is drawn at random from the cards still in the session, **weighted by box**: Box 1 counts 3 times, Box 2 twice, Box 3 once. The chance a card is drawn next is its weight divided by the total weight of the remaining cards, so a Box 1 card is drawn 3 times as often as a Box 3 card. (Example: weights 3, 2, 1, 1 give 3/7, 2/7, 1/7, 1/7.)
+- **No back-to-back repeats:** the card just answered is left out of the next draw, unless it is the only card left.
+- Don't describe the boxes with percentages such as "75% chance". The weights are relative draw rates, not probabilities of a card coming back.
 - Each card gets at most **3 answers, including its first showing**. After its third answer it is removed and never considered again, mastered or not.
 - The session **ends when no cards remain**, i.e., every card is either mastered or has been answered 3 times.
 

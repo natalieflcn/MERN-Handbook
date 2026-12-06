@@ -78,10 +78,10 @@ function SessionSummary({
           tabIndex={-1}
           className="font-display text-3xl font-semibold text-light-0 focus:outline-none"
         >
-          Session complete
+          Session Complete
         </h2>
         <p className="mt-2 text-muted-100">
-          Every card was either mastered or used all three of its tries.
+          Every card was either mastered or retired.
         </p>
         <dl className="mt-5 grid grid-cols-3 gap-3">
           {byTry.map((t) => (
@@ -140,7 +140,7 @@ function GradeMix({
           id="mix-heading"
           className="font-display text-lg font-semibold text-light-0"
         >
-          Your grades
+          Report Card
         </h2>
         <p className="font-mono text-[12px] text-muted-200">
           {answers} {answers === 1 ? "answer" : "answers"}
@@ -215,22 +215,22 @@ function Insights({
 }) {
   const stats = [
     {
-      label: "Time studied",
+      label: "Time Studied",
       value: durationMs === null ? "—" : formatDuration(durationMs),
       hint: "From the first card to the last",
     },
     {
-      label: "Time per answer",
+      label: "Time Per Answer",
       value:
         durationMs === null || answers === 0
           ? "—"
           : formatDuration(durationMs / answers),
-      hint: "Average, including reading the answer",
+      hint: "Average time spent on each card",
     },
     {
-      label: "Cards improved",
+      label: "Cards Improved",
       value: String(insights.improved),
-      hint: "Graded higher on a later try",
+      hint: "Graded higher on a subsequent try",
     },
   ];
 
@@ -243,7 +243,7 @@ function Insights({
         id="insights-heading"
         className="font-display text-lg font-semibold text-light-0"
       >
-        Session insights
+        Session Insights
       </h2>
       <dl className="mt-4 grid flex-1  divide-y divide-line-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {stats.map((s) => (
@@ -294,10 +294,12 @@ function ReviewCards({ cards }: { cards: Flashcard[] }) {
         id="review-heading"
         className="font-display text-2xl font-semibold text-light-0"
       >
-        Review these next
+        Review These Next
       </h2>
       <p className="mt-1 text-muted-100">
-        You used all three tries on these without mastering them.
+        You tried all three times but didn't master
+        {cards.length > 1 ? " these" : " this"} card
+        {cards.length > 1 ? "s" : ""}.
         {cards.length > REVIEW_LIMIT &&
           ` Showing ${REVIEW_LIMIT} of ${cards.length}.`}
       </p>
@@ -365,11 +367,12 @@ function SummaryFooter({
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <div>
             <p className="font-display text-lg font-semibold text-light-0">
-              Want to see every question in this set?
+              Want to browse questions and answers from this set?
             </p>
             <p className="mt-1 text-[15px] text-light-200">
-              Create a free account to browse full question banks, take timed
-              tests, and start study sessions from your latest scores.
+              Create a free account to browse our question bank, take timed
+              tests, and tailor study sessions to your personal strengths and
+              weaknesses.
             </p>
           </div>
           <ButtonLink

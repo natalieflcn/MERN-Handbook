@@ -56,7 +56,13 @@ function StudySessionPage() {
 // right under the card. The panel wrapper is display: contents there, so its
 // two panels join the outer grid and can be ordered independently. When the
 // session ends, SessionSummary takes over with its own layout.
-function StudySession({ subject, set }: { subject: Subject; set: FlashcardSet }) {
+function StudySession({
+  subject,
+  set,
+}: {
+  subject: Subject;
+  set: FlashcardSet;
+}) {
   const { user } = useAuth();
   const {
     session,
@@ -98,7 +104,7 @@ function StudySession({ subject, set }: { subject: Subject; set: FlashcardSet })
   const header = (
     <header>
       <p className="font-mono text-[13px] text-muted-200">
-        {subject.name} · Study session
+        {subject.name} · Study Session
       </p>
       <h1 className="mt-1 font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-semibold tracking-[-0.02em] text-light-0">
         {set.title}
