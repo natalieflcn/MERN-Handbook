@@ -10,7 +10,6 @@ import {
   FiUsers,
 } from "react-icons/fi";
 
-import pic from "../../../../assets/SWEHandbook.svg";
 export interface Resource {
   name: string;
   description: string;

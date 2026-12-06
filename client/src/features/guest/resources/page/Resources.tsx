@@ -27,7 +27,7 @@ function Resources() {
   const activeId = useActiveSection(CATEGORY_IDS);
 
   return (
-    <div className="page-container py-20">
+    <div className="page-container py-15">
       <header className="max-w-[640px]">
         <h1 className="font-display text-[40px] leading-[1.1] font-semibold tracking-[-0.02em] text-light-0">
           Resources

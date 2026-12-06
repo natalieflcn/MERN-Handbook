@@ -135,6 +135,27 @@
   box-sizing: border-box;
 }
 
+/* A thin, low-contrast scrollbar for panels that scroll inside the page.
+   Firefox and Chrome use scrollbar-width/scrollbar-color; Safari still needs
+   the ::-webkit-scrollbar rules (Chrome ignores them once scrollbar-color is
+   set). Give the scrolling element some right padding so its content
+   doesn't sit under the bar. */
+@utility scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-300) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-line-300);
+    border-radius: 9999px;
+  }
+}
+
 :root {
   color-scheme: dark;
   color: var(--color-light-100);
@@ -160,4 +181,24 @@ body {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+}
+
+/* Screen-sized pages (the Study set picker). A page that puts data-fit-screen on
+   its root element fills exactly the space between the nav bar and the
+   footer on large screens. The window itself never scrolls, so the nav bar
+   and footer stay in view; the page's own panels scroll inside instead (the
+   page gives them overflow-y-auto). On smaller screens these pages scroll
+   normally. */
+@media (width >= 64rem) {
+  #root:has([data-fit-screen]) {
+    height: 100svh;
+  }
+
+  /* min-height: 0 lets <main> shrink to the space left over, so its content
+     scrolls inside rather than pushing the footer off screen. */
+  #root:has([data-fit-screen]) > main {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
 }

@@ -1,0 +1,389 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import ButtonLink from "../../../components/ui/ButtonLink";
+import type { Flashcard } from "../types";
+import type { SessionInsights, SessionProgress } from "../leitner/leitner";
+import { GRADE_OPTIONS } from "../grades";
+
+interface SessionSummaryProps {
+  // The set title block and the session stats panel, shared with the
+  // in-progress view so both look the same.
+  header: ReactNode;
+  stats: ReactNode;
+  progress: SessionProgress;
+  insights: SessionInsights;
+  durationMs: number | null;
+  retiredCards: Flashcard[];
+  isGuest: boolean;
+  onRestart: () => void;
+}
+
+const panel = "rounded-[20px] border border-line-200 bg-surface-100 p-5 sm:p-6";
+
+// The end of a session, as separate panels. From lg up it's a two-column
+// grid:
+//   row 1–2: "Session complete" (left) | set title, then session stats (right)
+//   row 3:   "Your grades" (left)      | "Session insights" (right)
+//   then full width: cards to review, then the footer (sign-up + actions)
+// Grid items stretch to their row's height, so the two panels sharing row 3
+// are always the same height. Below lg everything stacks, title first.
+function SessionSummary({
+  header,
+  stats,
+  progress,
+  insights,
+  durationMs,
+  retiredCards,
+  isGuest,
+  onRestart,
+}: SessionSummaryProps) {
+  // The study card (and the focused button inside it) just disappeared, so
+  // move focus to the heading to tell keyboard and screen reader users where
+  // they are.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  // Mastered and retired totals are already in the stats panel, so this
+  // panel breaks the mastered cards down by the try they were mastered on.
+  const byTry = [
+    {
+      label: "Mastered in 1 Try",
+      value: progress.masteredOnTry[1],
+      color: "text-green-100",
+    },
+    {
+      label: "Mastered in 2 Tries",
+      value: progress.masteredOnTry[2],
+      color: "text-green-0",
+    },
+    {
+      label: "Mastered in 3 Tries",
+      value: progress.masteredOnTry[3],
+      color: "text-light-0",
+    },
+  ];
+
+  return (
+    <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-8">
+      <div className="lg:col-start-2 lg:row-start-1">{header}</div>
+
+      <section
+        aria-labelledby="complete-heading"
+        className={`${panel} lg:col-start-1 lg:row-span-2 lg:row-start-1`}
+      >
+        <h2
+          id="complete-heading"
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-3xl font-semibold text-light-0 focus:outline-none"
+        >
+          Session complete
+        </h2>
+        <p className="mt-2 text-muted-100">
+          Every card was either mastered or used all three of its tries.
+        </p>
+        <dl className="mt-5 grid grid-cols-3 gap-3">
+          {byTry.map((t) => (
+            <div
+              key={t.label}
+              className="rounded-xl border border-line-200 bg-surface-200 p-4"
+            >
+              <dt className="text-[13px] text-muted-200">{t.label}</dt>
+              <dd className={`font-display text-3xl font-bold ${t.color}`}>
+                {t.value}{" "}
+                <span className="text-base font-semibold text-muted-100">
+                  {t.value === 1 ? "card" : "cards"}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="lg:col-start-2 lg:row-start-2">{stats}</div>
+
+      <GradeMix progress={progress} className="lg:col-start-1 lg:row-start-3" />
+      <Insights
+        insights={insights}
+        durationMs={durationMs}
+        answers={progress.answers}
+        className="lg:col-start-2 lg:row-start-3"
+      />
+
+      {/* Nothing to review when every card was mastered. */}
+      {retiredCards.length > 0 && <ReviewCards cards={retiredCards} />}
+
+      <SummaryFooter isGuest={isGuest} onRestart={onRestart} />
+    </div>
+  );
+}
+
+// How the session's answers split across the four grades: a stacked bar,
+// then one row per grade with how many times it was given, a line in the
+// grade's color, and its share of all answers.
+function GradeMix({
+  progress,
+  className,
+}: {
+  progress: SessionProgress;
+  className: string;
+}) {
+  const { answers, gradeCounts } = progress;
+  const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+  const share = (n: number) => (answers ? Math.round((n / answers) * 100) : 0);
+
+  return (
+    <section aria-labelledby="mix-heading" className={`${panel} ${className}`}>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2
+          id="mix-heading"
+          className="font-display text-lg font-semibold text-light-0"
+        >
+          Your grades
+        </h2>
+        <p className="font-mono text-[12px] text-muted-200">
+          {answers} {answers === 1 ? "answer" : "answers"}
+        </p>
+      </div>
+      <div
+        aria-hidden="true"
+        className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-surface-300"
+      >
+        {GRADE_OPTIONS.map((g) => (
+          <div
+            key={g.value}
+            className={g.fillClass}
+            style={{ width: `${share(gradeCounts[g.value])}%` }}
+          />
+        ))}
+      </div>
+      <ul className="mt-4 flex flex-col gap-3 rounded-xl bg-surface-200 px-5 py-4 text-[14px] text-light-200">
+        {GRADE_OPTIONS.map((g) => (
+          <li key={g.value} className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className={`size-2.5 flex-none rounded-full ${g.fillClass}`}
+            />
+            <span>
+              {g.outcome}{" "}
+              <span className="font-semibold text-light-0">
+                {times(gradeCounts[g.value])}
+              </span>
+            </span>
+            {/* The connecting line fills whatever space is left between the
+                words and the percentage. */}
+            <span
+              aria-hidden="true"
+              className={`h-px min-w-4 flex-1 opacity-60 ${g.fillClass}`}
+            />
+            <span className="flex-none text-[13px] text-muted-100 tabular-nums">
+              {share(gradeCounts[g.value])}%
+              <span className="hidden sm:inline"> of answers</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(1, Math.round(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+  return `${seconds}s`;
+}
+
+// Extra numbers about how the session went, from this session only. Each
+// statistic is a column, separated by a divider; the columns fill the panel's
+// height (it matches "Your grades") and center their content. On phones they
+// stack, separated by horizontal dividers instead.
+function Insights({
+  insights,
+  durationMs,
+  answers,
+  className,
+}: {
+  insights: SessionInsights;
+  durationMs: number | null;
+  answers: number;
+  className: string;
+}) {
+  const stats = [
+    {
+      label: "Time studied",
+      value: durationMs === null ? "—" : formatDuration(durationMs),
+      hint: "From the first card to the last",
+    },
+    {
+      label: "Time per answer",
+      value:
+        durationMs === null || answers === 0
+          ? "—"
+          : formatDuration(durationMs / answers),
+      hint: "Average, including reading the answer",
+    },
+    {
+      label: "Cards improved",
+      value: String(insights.improved),
+      hint: "Graded higher on a later try",
+    },
+  ];
+
+  return (
+    <section
+      aria-labelledby="insights-heading"
+      className={`${panel} flex flex-col ${className}`}
+    >
+      <h2
+        id="insights-heading"
+        className="font-display text-lg font-semibold text-light-0"
+      >
+        Session insights
+      </h2>
+      <dl className="mt-4 grid flex-1  divide-y divide-line-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="flex flex-col justify-center py-3 first:pt-0 last:pb-0 sm:px-4 sm:py-0 sm:first:pl-0 sm:last:pr-0"
+          >
+            <dt className="text-[13px] text-muted-200">{s.label}</dt>
+            <dd className="mt-2 font-display text-3xl font-bold text-light-0">
+              {s.value}
+            </dd>
+            <dd className="mt-5 text-[12px] leading-snug text-muted-200">
+              {s.hint}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+// How many retired cards to show for review.
+const REVIEW_LIMIT = 3;
+
+// Review card columns, by how many cards are shown. Columns are a fixed
+// share of the row (half from sm, a third from lg, minus the 1rem gaps)
+// rather than 1fr, so with fewer cards than columns, justify-between spreads
+// them to the row's two ends, like flex justify-between. It stays a grid (not
+// flex) because the cards are subgrids sharing the question and answer rows,
+// which is what keeps their dividers aligned. Written out in full so
+// Tailwind can find every class.
+const REVIEW_COLUMNS: Record<number, string> = {
+  1: "sm:grid-cols-[calc((100%_-_1rem)/2)] lg:grid-cols-[calc((100%_-_2rem)/3)]",
+  2: "sm:grid-cols-[repeat(2,calc((100%_-_1rem)/2))] lg:grid-cols-[repeat(2,calc((100%_-_2rem)/3))]",
+  3: "sm:grid-cols-[repeat(2,calc((100%_-_1rem)/2))] lg:grid-cols-[repeat(3,calc((100%_-_2rem)/3))]",
+};
+
+// The first few cards that ran out of tries without being mastered, one panel
+// each, with the answer under a divider. Each card is a subgrid spanning two
+// shared rows (question, answer), so every question row is as tall as the
+// longest question: the dividers line up, and the cards end level.
+function ReviewCards({ cards }: { cards: Flashcard[] }) {
+  const shown = cards.slice(0, REVIEW_LIMIT);
+
+  return (
+    <section aria-labelledby="review-heading" className="mt-4 lg:col-span-2">
+      <h2
+        id="review-heading"
+        className="font-display text-2xl font-semibold text-light-0"
+      >
+        Review these next
+      </h2>
+      <p className="mt-1 text-muted-100">
+        You used all three tries on these without mastering them.
+        {cards.length > REVIEW_LIMIT &&
+          ` Showing ${REVIEW_LIMIT} of ${cards.length}.`}
+      </p>
+      <ul
+        className={`mt-4 grid gap-4 sm:justify-evenly ${REVIEW_COLUMNS[shown.length] ?? REVIEW_COLUMNS[REVIEW_LIMIT]}`}
+      >
+        {shown.map((card) => (
+          <li
+            key={card.id}
+            className="row-span-2 grid grid-rows-subgrid gap-y-0 rounded-[20px] border border-line-200 bg-surface-100 p-5"
+          >
+            <h3 className="pb-4 font-semibold text-light-0">{card.question}</h3>
+            <p className="border-t border-line-200 pt-4 text-[15px] leading-relaxed text-light-200">
+              {card.answer}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const restartClass =
+  "inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[10px] bg-green-100 px-6 font-semibold text-dark-200 hover:bg-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors";
+
+// Guests: the sign-up panel (with a shimmer, like the landing page CTA)
+// takes three quarters of the width, and the two actions stack in the last
+// quarter, centered against it. Signed-in users get just the two actions in
+// a row.
+function SummaryFooter({
+  isGuest,
+  onRestart,
+}: {
+  isGuest: boolean;
+  onRestart: () => void;
+}) {
+  const actions = (
+    <>
+      <button type="button" onClick={onRestart} className={restartClass}>
+        Study This Set Again
+      </button>
+      <ButtonLink to="/study" variant="secondary">
+        Choose Another Set
+      </ButtonLink>
+    </>
+  );
+
+  if (!isGuest) {
+    return (
+      <div className="mt-4 flex flex-wrap gap-3 lg:col-span-2">{actions}</div>
+    );
+  }
+
+  return (
+    <div className="mt-4 grid gap-5 lg:col-span-2 lg:grid-cols-[3fr_1fr] lg:gap-x-8">
+      <div className="relative overflow-hidden rounded-[20px] border border-green-edge bg-green-tint p-5 sm:p-6">
+        {/* A soft diagonal band of light that sweeps across now and then,
+            clipped by overflow-hidden. It only exists when motion is
+            allowed, so it never sits still on the panel. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-light-0/10 to-transparent motion-safe:block motion-safe:animate-shimmer"
+        />
+        {/* relative keeps the content painted above the shimmer. */}
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div>
+            <p className="font-display text-lg font-semibold text-light-0">
+              Want to see every question in this set?
+            </p>
+            <p className="mt-1 text-[15px] text-light-200">
+              Create a free account to browse full question banks, take timed
+              tests, and start study sessions from your latest scores.
+            </p>
+          </div>
+          <ButtonLink
+            to="/signup"
+            className="flex-none self-start sm:self-auto"
+          >
+            Create an Account
+          </ButtonLink>
+        </div>
+      </div>
+
+      <div className="flex flex-col justify-center gap-3">{actions}</div>
+    </div>
+  );
+}
+
+export default SessionSummary;

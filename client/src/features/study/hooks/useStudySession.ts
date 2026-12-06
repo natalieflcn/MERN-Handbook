@@ -1,0 +1,83 @@
+import { useMemo, useState } from "react";
+import type { Flashcard } from "../types";
+import {
+  answerAndAdvance,
+  getInsights,
+  getProgress,
+  isFinished,
+  startSession,
+  type Grade,
+  type Session,
+} from "../leitner/leitner";
+
+// Runs one Leitner session over a set's cards. All rules live in leitner.ts;
+// this hook only keeps the session in React state and looks up card content.
+//
+// The random draw happens here, in event handlers, rather than inside a state
+// updater: React may call updaters twice in development (Strict Mode), and
+// two different random draws would disagree.
+export function useStudySession(cards: Flashcard[]) {
+  const [session, setSession] = useState<Session>(() =>
+    startSession(
+      cards.map((c) => c.id),
+      Math.random,
+    ),
+  );
+
+  const cardsById = useMemo(
+    () => new Map(cards.map((c) => [c.id, c])),
+    [cards],
+  );
+
+  const currentCard =
+    session.currentCardId === null
+      ? null
+      : (cardsById.get(session.currentCardId) ?? null);
+
+  const currentProgress =
+    session.cards.find((c) => c.cardId === session.currentCardId) ?? null;
+
+  // When the session started and ended, for "time studied" on the summary.
+  // Clock reads happen only in the initializer and event handlers, never
+  // while rendering.
+  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [endedAt, setEndedAt] = useState<number | null>(null);
+
+  function answer(grade: Grade) {
+    const next = answerAndAdvance(session, grade, Math.random);
+    setSession(next);
+    if (isFinished(next)) setEndedAt(Date.now());
+  }
+
+  function restart() {
+    setSession(
+      startSession(
+        cards.map((c) => c.id),
+        Math.random,
+      ),
+    );
+    setStartedAt(Date.now());
+    setEndedAt(null);
+  }
+
+  // Cards that used all their answers without being mastered: the natural
+  // "review these next" list for the end of the session.
+  const retiredCards = session.cards
+    .filter((c) => c.status === "retired")
+    .map((c) => cardsById.get(c.cardId))
+    .filter((c): c is Flashcard => c !== undefined);
+
+  return {
+    session,
+    currentCard,
+    currentProgress,
+    progress: getProgress(session),
+    insights: getInsights(session),
+    // Milliseconds from start to the last answer; null until finished.
+    durationMs: endedAt === null ? null : endedAt - startedAt,
+    finished: isFinished(session),
+    retiredCards,
+    answer,
+    restart,
+  };
+}
