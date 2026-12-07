@@ -112,7 +112,7 @@ describe("Study page (set picker)", () => {
     await user.click(screen.getByRole("link", { name: `Study ${set.title}` }));
     expect(screen.getByRole("heading", { level: 1, name: set.title })).toBeInTheDocument();
     expect(
-      screen.getByText(`${set.cards.length} of ${set.cards.length} cards left`),
+      screen.getByText(`${set.cards.length} of ${set.cards.length} cards remaining`),
     ).toBeInTheDocument();
   });
 });

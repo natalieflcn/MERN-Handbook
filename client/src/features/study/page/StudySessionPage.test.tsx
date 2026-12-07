@@ -85,7 +85,7 @@ describe("study session: one card at a time", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Four Cards" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Back to Fixture sets/ })).toBeInTheDocument();
-    expect(screen.getByText("4 of 4 cards left")).toBeInTheDocument();
+    expect(screen.getByText("4 of 4 cards remaining")).toBeInTheDocument();
     expect(screen.getByText("Try 1 of 3")).toBeInTheDocument();
     expect(screen.getByText("Question 1?")).toBeInTheDocument();
     expect(screen.queryByText("Answer 1.")).not.toBeInTheDocument();
@@ -119,7 +119,7 @@ describe("study session: one card at a time", () => {
     expect(screen.getByText("Question 2?")).toBeInTheDocument();
     expect(screen.queryByText("Question 1?")).not.toBeInTheDocument();
     expect(screen.queryByText("Answer 2.")).not.toBeInTheDocument();
-    expect(screen.getByText("3 of 4 cards left")).toBeInTheDocument();
+    expect(screen.getByText("3 of 4 cards remaining")).toBeInTheDocument();
     expect(screen.getByText("1 card mastered")).toBeInTheDocument();
     expect(screen.getByText("1 answer given")).toBeInTheDocument();
     for (const button of gradeButtons()) expect(button).toBeDisabled();
@@ -171,9 +171,9 @@ describe("session summary", () => {
     const user = renderSession();
     for (let i = 0; i < 4; i++) await revealAndGrade(user, 4);
 
-    const heading = screen.getByRole("heading", { name: "Session complete" });
+    const heading = screen.getByRole("heading", { name: "Session Complete" });
     expect(heading).toHaveFocus();
-    expect(screen.getByText("0 of 4 cards left")).toBeInTheDocument();
+    expect(screen.getByText("0 of 4 cards remaining")).toBeInTheDocument();
     expect(screen.getByText("4 cards mastered")).toBeInTheDocument();
     expect(screen.getByText("0 cards retired")).toBeInTheDocument();
 
@@ -186,7 +186,7 @@ describe("session summary", () => {
     expect(gradeRow("Didn't understand")).toHaveTextContent("0 times");
     expect(gradeRow("Didn't understand")).toHaveTextContent("0%");
 
-    expect(screen.queryByRole("heading", { name: "Review these next" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Review These Next" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Grade/ })).not.toBeInTheDocument();
   });
 
@@ -195,13 +195,13 @@ describe("session summary", () => {
     // 4 cards × 3 tries, always "Don't Know".
     for (let i = 0; i < 12; i++) await revealAndGrade(user, 1);
 
-    expect(screen.getByRole("heading", { name: "Session complete" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Session Complete" })).toBeInTheDocument();
     expect(screen.getByText("4 cards retired")).toBeInTheDocument();
     expect(screen.getByText("12 answers given")).toBeInTheDocument();
     expect(gradeRow("Didn't understand")).toHaveTextContent("12 times");
     expect(gradeRow("Didn't understand")).toHaveTextContent("100%");
 
-    const review = screen.getByRole("heading", { name: "Review these next" }).closest("section")!;
+    const review = screen.getByRole("heading", { name: "Review These Next" }).closest("section")!;
     expect(within(review).getByText(/Showing 3 of 4\./)).toBeInTheDocument();
     const items = within(review).getAllByRole("listitem");
     expect(items).toHaveLength(3);
@@ -209,7 +209,7 @@ describe("session summary", () => {
     expect(items[0]).toHaveTextContent("Answer 1.");
   });
 
-  it("counts 'Mastered in N Tries' and cards improved", async () => {
+  it("counts 'Mastered in N Tries' and 'Cards Improved'", async () => {
     const user = renderSession();
     // Q1: 1 → (later) 4 on its 2nd try. Others mastered first try.
     await revealAndGrade(user, 1); // Q1 try 1
@@ -220,7 +220,7 @@ describe("session summary", () => {
 
     expect(screen.getByText("Mastered in 1 Try").closest("div")).toHaveTextContent("3 cards");
     expect(screen.getByText("Mastered in 2 Tries").closest("div")).toHaveTextContent("1 card");
-    expect(screen.getByText("Cards improved").closest("div")).toHaveTextContent("1");
+    expect(screen.getByText("Cards Improved").closest("div")).toHaveTextContent("1");
     expect(gradeRow("Didn't understand")).toHaveTextContent("once");
     expect(gradeRow("Didn't understand")).toHaveTextContent("20%");
     expect(gradeRow("Explained it like an engineer")).toHaveTextContent("80%");
@@ -234,8 +234,8 @@ describe("session summary", () => {
     now = 30_000;
     await revealAndGrade(user, 4);
 
-    expect(screen.getByText("Time studied").closest("div")).toHaveTextContent("30s");
-    expect(screen.getByText("Time per answer").closest("div")).toHaveTextContent("30s");
+    expect(screen.getByText("Time Studied").closest("div")).toHaveTextContent("30s");
+    expect(screen.getByText("Time Per Answer").closest("div")).toHaveTextContent("30s");
   });
 
   it("restarts a fresh session with grading locked again", async () => {
@@ -243,7 +243,7 @@ describe("session summary", () => {
     for (let i = 0; i < 4; i++) await revealAndGrade(user, 4);
     await user.click(screen.getByRole("button", { name: "Study This Set Again" }));
 
-    expect(screen.getByText("4 of 4 cards left")).toBeInTheDocument();
+    expect(screen.getByText("4 of 4 cards remaining")).toBeInTheDocument();
     expect(screen.getByText("0 answers given")).toBeInTheDocument();
     for (const button of gradeButtons()) expect(button).toBeDisabled();
     expect(screen.getByRole("button", { name: "Reveal Answer" })).toHaveFocus();
@@ -261,20 +261,20 @@ describe("session summary", () => {
   it("shows guests the sign-up panel", async () => {
     const user = renderSession("solo");
     await revealAndGrade(user, 4);
-    expect(screen.getByRole("link", { name: "Create an Account" })).toHaveAttribute("href", "/signup");
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
   });
 
   it("hides the sign-up panel from signed-in students", async () => {
     const user = renderSession("solo", STUDENT);
     await revealAndGrade(user, 4);
-    expect(screen.queryByRole("link", { name: "Create an Account" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Create an account" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Study This Set Again" })).toBeInTheDocument();
   });
 
-  it("'Choose Another Set' goes back to the Study page", async () => {
+  it("'Return to {subject}' goes back to the Study page", async () => {
     const user = renderSession("solo");
     await revealAndGrade(user, 4);
-    await user.click(screen.getByRole("link", { name: "Choose Another Set" }));
+    await user.click(screen.getByRole("link", { name: "Return to Fixture" }));
     expect(screen.getByRole("heading", { level: 1, name: "Study" })).toBeInTheDocument();
   });
 });

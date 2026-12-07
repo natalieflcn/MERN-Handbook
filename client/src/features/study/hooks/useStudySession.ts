@@ -38,7 +38,8 @@ export function useStudySession(cards: Flashcard[]) {
     session.cards.find((c) => c.cardId === session.currentCardId) ?? null;
 
   // When the session started and ended, for "time studied" on the summary.
-  // Clock reads happen only in the initializer and event handlers, never
+  // The clock starts at mount, so time spent on the first card before
+  // answering counts as study time (intended). Clock reads happen only in the initializer and event handlers, never
   // while rendering.
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [endedAt, setEndedAt] = useState<number | null>(null);

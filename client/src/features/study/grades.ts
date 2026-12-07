@@ -28,8 +28,10 @@ export interface GradeOption {
   effectHoverClass: string;
 }
 
-export const GRADE_OPTIONS: GradeOption[] = [
-  {
+// Keyed by grade, so TypeScript requires all four and a lookup can't land on
+// the wrong grade if entries are reordered.
+const GRADES: Record<Grade, GradeOption> = {
+  1: {
     value: 1,
     label: "Don't Know",
     description: "I don't understand this",
@@ -43,7 +45,7 @@ export const GRADE_OPTIONS: GradeOption[] = [
     effectHoverClass:
       "group-enabled:group-hover:text-red-0 group-enabled:group-focus-visible:text-red-0",
   },
-  {
+  2: {
     value: 2,
     label: "Shaky",
     description: "I understand this but can't recall it reliably",
@@ -51,13 +53,13 @@ export const GRADE_OPTIONS: GradeOption[] = [
     outcome: "Couldn't recall reliably",
     numberClass: "text-orange-0",
     fillClass: "bg-orange-100",
-    chipClass: "border-orange-200/50 bg-orange-200/10 text-orange-0",
+    chipClass: "border-orange-edge bg-orange-tint text-orange-0",
     hoverClass:
-      "enabled:hover:border-orange-200/50 enabled:hover:bg-orange-200/10 enabled:focus-visible:border-orange-200/50 enabled:focus-visible:bg-orange-200/10",
+      "enabled:hover:border-orange-edge enabled:hover:bg-orange-tint enabled:focus-visible:border-orange-edge enabled:focus-visible:bg-orange-tint",
     effectHoverClass:
       "group-enabled:group-hover:text-orange-0 group-enabled:group-focus-visible:text-orange-0",
   },
-  {
+  3: {
     value: 3,
     label: "Almost",
     description: "I know this but need sharper terminology",
@@ -71,7 +73,7 @@ export const GRADE_OPTIONS: GradeOption[] = [
     effectHoverClass:
       "group-enabled:group-hover:text-green-0 group-enabled:group-focus-visible:text-green-0",
   },
-  {
+  4: {
     value: 4,
     label: "Mastered",
     description: "I can explain this exactly like an engineer",
@@ -85,8 +87,12 @@ export const GRADE_OPTIONS: GradeOption[] = [
     effectHoverClass:
       "group-enabled:group-hover:text-green-100 group-enabled:group-focus-visible:text-green-100",
   },
-];
+};
+
+// In grade order, for components that render the whole scale. Object.values
+// lists integer keys in ascending order.
+export const GRADE_OPTIONS: GradeOption[] = Object.values(GRADES);
 
 export function gradeOption(grade: Grade): GradeOption {
-  return GRADE_OPTIONS[grade - 1];
+  return GRADES[grade];
 }

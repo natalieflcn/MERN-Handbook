@@ -3,10 +3,10 @@
 
 const SUBJECT = "React.js";
 const SETS = [
-  { name: "Components, Props, and JSX", score: 93 },
-  { name: "State and Hooks", score: 72 },
-  { name: "Performance Optimization", score: 57 },
-  { name: "Effects and Data Fetching", score: 39 },
+  { name: "Components, Props, and JSX", score: 94 },
+  { name: "State and Hooks", score: 75 },
+  { name: "Effects and Data Fetching", score: 58 },
+  { name: "Performance Optimization", score: 39 },
 ];
 // The mean of the set scores, rounded to a whole percent.
 const OVERALL_AVERAGE = Math.round(

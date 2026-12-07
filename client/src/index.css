@@ -39,6 +39,9 @@
   --color-green-deep: #16301a;
   --color-red-tint: #1f1414;
   --color-red-edge: #5a2a2a;
+  /* orange-200 at 10% / 50% over surface-100, as solid colors. */
+  --color-orange-tint: #251c15;
+  --color-orange-edge: #693611;
   --color-amber-0: #f0cf8e;
   --color-amber-tint: #1f1b14;
   --color-amber-edge: #5a4a2a;

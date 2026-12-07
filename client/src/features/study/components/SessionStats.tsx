@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { MAX_ANSWERS, type SessionProgress } from "../leitner/leitner";
 
 const cards = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
@@ -13,19 +14,20 @@ interface SessionStatsProps {
 function SessionStats({ progress, className = "" }: SessionStatsProps) {
   const { total, remaining, mastered, retired, answers } = progress;
   const percent = (n: number) => `${(n / total) * 100}%`;
+  const headingId = useId();
 
   return (
     <section
-      aria-labelledby="session-heading"
+      aria-labelledby={headingId}
       className={`rounded-[20px] border border-line-200 bg-surface-100 p-5 ${className}`}
     >
-      <h2 id="session-heading" className="sr-only">
+      <h2 id={headingId} className="sr-only">
         Session progress
       </h2>
 
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p className="font-display text-lg font-semibold text-light-0">
-          {remaining} of {total} cards remaining
+          {remaining} of {cards(total)} remaining
         </p>
         <p className="font-mono text-[12px] text-muted-200">
           {answers} {answers === 1 ? "answer" : "answers"} given
@@ -48,8 +50,7 @@ function SessionStats({ progress, className = "" }: SessionStatsProps) {
         />
       </div>
 
-      <ul className="mt-3 flex flex-wrap gap-x-25  gap-y-1 text-[13px] text-muted-100">
-        {" "}
+      <ul className="mt-3 flex flex-wrap gap-x-25 gap-y-1 text-[13px] text-muted-100">
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"

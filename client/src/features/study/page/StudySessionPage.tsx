@@ -33,8 +33,6 @@ function StudySessionPage() {
       </Link>
 
       {found ? (
-        // key: moving between sets (e.g. with the back button) reuses this
-        // page, so a new key is needed to start a fresh session.
         <StudySession key={found.set.id} {...found} />
       ) : (
         <div className="mt-8">
@@ -123,6 +121,7 @@ function StudySession({
         durationMs={durationMs}
         retiredCards={retiredCards}
         isGuest={user === null}
+        subject={subject}
         onRestart={handleRestart}
       />
     );

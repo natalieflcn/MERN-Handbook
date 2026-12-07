@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { buttonClass } from "../../../../components/ui/buttonStyles";
 
 const SAMPLE_CARDS = [
   {
@@ -106,9 +107,10 @@ function HeroFlashcard() {
         <button
           type="button"
           onClick={() => setRevealed((r) => !r)}
-          className={`mt-6 min-h-12 w-full cursor-pointer rounded-[10px] border border-line-300 bg-surface-300 text-[15px] font-semibold text-light-100 hover:bg-dark-100 outline-2 outline-offset-2 focus-visible:outline-green-0 group-hover:outline-green-0 motion-safe:transition-colors duration-300 ease-in-out ${
-            revealed ? "outline-green-0" : "outline-transparent"
-          }`}
+          className={buttonClass(
+            "reveal",
+            `mt-6 group-hover:outline-green-0 duration-300 ease-in-out ${revealed ? "outline-green-0" : "outline-transparent"}`,
+          )}
         >
           {revealed ? "Show Question" : "Reveal Answer"}
         </button>

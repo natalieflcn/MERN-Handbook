@@ -113,7 +113,7 @@ function HomePageTest() {
     >
       {/* wrap-reverse puts the preview on the left on wide screens and the text
           first on narrow ones. */}
-      <div className="page-container flex flex-wrap-reverse items-center py-28">
+      <div className="page-container flex flex-wrap-reverse items-center py-28 gap-16">
         <TestPreview />
         <div className="min-w-0 flex-[1_1_400px]">
           <FeatureIntro

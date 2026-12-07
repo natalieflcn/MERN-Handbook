@@ -14,6 +14,7 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 ## Current state
 
 - Phase 1: `client/` has routing, role-based layouts and guards, mock auth, a styled and animated guest **Home page**, a data-driven **Resources page**, a guest **Study page** (`features/study/`: set picker at `/study`, Leitner session at `/study/:setId`, rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`), and placeholder `<div>`s for every other page (see [recap.md](recap.md) for details). `server/` is empty.
+- Shared UI looks: button styles come from `client/src/components/ui/buttonStyles.ts` (`buttonClass(variant)`: primary / secondary / reveal), used by `ButtonLink` and by plain `<button>`s; grade wording and colors from `features/study/grades.ts`. Use `useId` for `aria-labelledby`/`aria-describedby` ids, not hardcoded strings.
 - Development is **frontend-first**: Phases 1–5 build the UI against mock data and TypeScript interfaces, then Phase 6+ adds the Express/Postgres backend. Keep mock data separate from components so it can be swapped for API calls later.
 
 ## Commands

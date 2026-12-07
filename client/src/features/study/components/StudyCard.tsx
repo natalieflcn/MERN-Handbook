@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { buttonClass } from "../../../components/ui/buttonStyles";
 import type { Flashcard } from "../types";
 import { MAX_ANSWERS, type CardProgress, type Grade } from "../leitner/leitner";
 import { gradeOption } from "../grades";
@@ -20,9 +22,14 @@ function StudyCard({
   onToggleAnswer,
   className = "",
 }: StudyCardProps) {
+  // Names the card after its question, and is read after the Reveal button
+  // when focus lands there on a new card. The live region below can't
+  // announce the question: it mounts with the question already inside.
+  const questionId = useId();
+
   return (
     <article
-      aria-label="Flashcard"
+      aria-labelledby={questionId}
       className={`flex min-h-80 flex-col rounded-[20px] border border-line-200 bg-surface-200 p-6 shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-8 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[13px]">
@@ -34,7 +41,10 @@ function StudyCard({
           the bottom. A long answer makes the card taller instead of
           scrolling inside it. */}
       <div aria-live="polite" className="mt-3 mb-6 flex-1">
-        <p className="font-display text-[clamp(1.5rem,3vw,2rem)] leading-tight font-semibold text-light-0">
+        <p
+          id={questionId}
+          className="font-display text-[clamp(1.5rem,3vw,2rem)] leading-tight font-semibold text-light-0"
+        >
           {card.question}
         </p>
 
@@ -50,14 +60,18 @@ function StudyCard({
         )}
       </div>
 
-      {/* autoFocus puts keyboard focus here on every new card, since the
-          grade button that was just pressed no longer exists. */}
       <button
         type="button"
         autoFocus
         onClick={onToggleAnswer}
         aria-expanded={revealed}
-        className="min-h-12 w-full cursor-pointer rounded-[10px] border border-line-300 bg-surface-300 text-[15px] font-semibold text-light-100 hover:bg-dark-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors"
+        aria-describedby={questionId}
+        // Green ring on hover and keyboard focus, and kept while the answer is
+        // shown, so "Hide Answer" reads as the active state.
+        className={buttonClass(
+          "reveal",
+          `hover:outline-green-0 ${revealed ? "outline-green-0" : "outline-transparent"}`,
+        )}
       >
         {revealed ? "Hide Answer" : "Reveal Answer"}
       </button>

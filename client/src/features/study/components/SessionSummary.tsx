@@ -1,7 +1,13 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import ButtonLink from "../../../components/ui/ButtonLink";
-import type { Flashcard } from "../types";
-import type { SessionInsights, SessionProgress } from "../leitner/leitner";
+import { buttonClass } from "../../../components/ui/buttonStyles";
+import type { Flashcard, Subject } from "../types";
+import {
+  MAX_ANSWERS,
+  type SessionInsights,
+  type SessionProgress,
+} from "../leitner/leitner";
+import type { StudyLocationState } from "../page/Study";
 import { GRADE_OPTIONS } from "../grades";
 
 interface SessionSummaryProps {
@@ -14,6 +20,8 @@ interface SessionSummaryProps {
   durationMs: number | null;
   retiredCards: Flashcard[];
   isGuest: boolean;
+  // Where "Back to …" in the footer returns to.
+  subject: Pick<Subject, "id" | "name">;
   onRestart: () => void;
 }
 
@@ -34,12 +42,14 @@ function SessionSummary({
   durationMs,
   retiredCards,
   isGuest,
+  subject,
   onRestart,
 }: SessionSummaryProps) {
   // The study card (and the focused button inside it) just disappeared, so
   // move focus to the heading to tell keyboard and screen reader users where
   // they are.
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingId = useId();
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -69,11 +79,11 @@ function SessionSummary({
       <div className="lg:col-start-2 lg:row-start-1">{header}</div>
 
       <section
-        aria-labelledby="complete-heading"
+        aria-labelledby={headingId}
         className={`${panel} lg:col-start-1 lg:row-span-2 lg:row-start-1`}
       >
         <h2
-          id="complete-heading"
+          id={headingId}
           ref={headingRef}
           tabIndex={-1}
           className="font-display text-3xl font-semibold text-light-0 focus:outline-none"
@@ -114,7 +124,11 @@ function SessionSummary({
       {/* Nothing to review when every card was mastered. */}
       {retiredCards.length > 0 && <ReviewCards cards={retiredCards} />}
 
-      <SummaryFooter isGuest={isGuest} onRestart={onRestart} />
+      <SummaryFooter
+        isGuest={isGuest}
+        subject={subject}
+        onRestart={onRestart}
+      />
     </div>
   );
 }
@@ -131,13 +145,17 @@ function GradeMix({
 }) {
   const { answers, gradeCounts } = progress;
   const times = (n: number) => (n === 1 ? "once" : `${n} times`);
-  const share = (n: number) => (answers ? Math.round((n / answers) * 100) : 0);
+  // Exact for the bar's widths, so the segments always add up to the full
+  // bar; rounded only for the percentages shown as text.
+  const exactShare = (n: number) => (answers ? (n / answers) * 100 : 0);
+  const share = (n: number) => Math.round(exactShare(n));
+  const headingId = useId();
 
   return (
-    <section aria-labelledby="mix-heading" className={`${panel} ${className}`}>
+    <section aria-labelledby={headingId} className={`${panel} ${className}`}>
       <div className="flex items-baseline justify-between gap-4">
         <h2
-          id="mix-heading"
+          id={headingId}
           className="font-display text-lg font-semibold text-light-0"
         >
           Report Card
@@ -154,7 +172,7 @@ function GradeMix({
           <div
             key={g.value}
             className={g.fillClass}
-            style={{ width: `${share(gradeCounts[g.value])}%` }}
+            style={{ width: `${exactShare(gradeCounts[g.value])}%` }}
           />
         ))}
       </div>
@@ -213,6 +231,7 @@ function Insights({
   answers: number;
   className: string;
 }) {
+  const headingId = useId();
   const stats = [
     {
       label: "Time Studied",
@@ -230,17 +249,17 @@ function Insights({
     {
       label: "Cards Improved",
       value: String(insights.improved),
-      hint: "Graded higher on a subsequent try",
+      hint: "Last grade higher than the first",
     },
   ];
 
   return (
     <section
-      aria-labelledby="insights-heading"
+      aria-labelledby={headingId}
       className={`${panel} flex flex-col ${className}`}
     >
       <h2
-        id="insights-heading"
+        id={headingId}
         className="font-display text-lg font-semibold text-light-0"
       >
         Session Insights
@@ -268,13 +287,7 @@ function Insights({
 // How many retired cards to show for review.
 const REVIEW_LIMIT = 3;
 
-// Review card columns, by how many cards are shown. Columns are a fixed
-// share of the row (half from sm, a third from lg, minus the 1rem gaps)
-// rather than 1fr, so with fewer cards than columns, justify-between spreads
-// them to the row's two ends, like flex justify-between. It stays a grid (not
-// flex) because the cards are subgrids sharing the question and answer rows,
-// which is what keeps their dividers aligned. Written out in full so
-// Tailwind can find every class.
+// Review card columns, by how many cards are shown.
 const REVIEW_COLUMNS: Record<number, string> = {
   1: "sm:grid-cols-[calc((100%_-_1rem)/2)] lg:grid-cols-[calc((100%_-_2rem)/3)]",
   2: "sm:grid-cols-[repeat(2,calc((100%_-_1rem)/2))] lg:grid-cols-[repeat(2,calc((100%_-_2rem)/3))]",
@@ -287,17 +300,18 @@ const REVIEW_COLUMNS: Record<number, string> = {
 // longest question: the dividers line up, and the cards end level.
 function ReviewCards({ cards }: { cards: Flashcard[] }) {
   const shown = cards.slice(0, REVIEW_LIMIT);
+  const headingId = useId();
 
   return (
-    <section aria-labelledby="review-heading" className="mt-4 lg:col-span-2">
+    <section aria-labelledby={headingId} className="mt-4 lg:col-span-2">
       <h2
-        id="review-heading"
+        id={headingId}
         className="font-display text-2xl font-semibold text-light-0"
       >
         Review These Next
       </h2>
       <p className="mt-1 text-muted-100">
-        You tried all three times but didn't master
+        You used all {MAX_ANSWERS} tries but didn't master
         {cards.length > 1 ? " these" : " this"} card
         {cards.length > 1 ? "s" : ""}.
         {cards.length > REVIEW_LIMIT &&
@@ -322,27 +336,29 @@ function ReviewCards({ cards }: { cards: Flashcard[] }) {
   );
 }
 
-const restartClass =
-  "inline-flex min-h-12 cursor-pointer items-center justify-center rounded-[10px] bg-green-100 px-6 font-semibold text-dark-200 hover:bg-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors";
-
 // Guests: the sign-up panel (with a shimmer, like the landing page CTA)
 // takes three quarters of the width, and the two actions stack in the last
 // quarter, centered against it. Signed-in users get just the two actions in
 // a row.
 function SummaryFooter({
   isGuest,
+  subject,
   onRestart,
 }: {
   isGuest: boolean;
+  subject: Pick<Subject, "id" | "name">;
   onRestart: () => void;
 }) {
+  // Reopens this set's subject on the Study page, like the back link at the
+  // top. With the planned /study/:subjectId URLs this becomes a plain link.
+  const backState: StudyLocationState = { subjectId: subject.id };
   const actions = (
     <>
-      <button type="button" onClick={onRestart} className={restartClass}>
+      <button type="button" onClick={onRestart} className={buttonClass()}>
         Study This Set Again
       </button>
-      <ButtonLink to="/study" variant="secondary">
-        Choose Another Set
+      <ButtonLink to="/study" state={backState} variant="secondary">
+        Return to {subject.name}
       </ButtonLink>
     </>
   );
