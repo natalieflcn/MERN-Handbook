@@ -6,8 +6,7 @@ interface ResourceSectionProps {
 }
 
 // A titled group of resource cards. The id lets the page's jump menu scroll to
-// it and observe it; tabIndex={-1} lets the menu move focus here (not reachable
-// with Tab).
+// it; tabIndex={-1} lets the menu move focus here (not reachable with Tab).
 function ResourceSection({ category }: ResourceSectionProps) {
   const { id, title, description, Icon, items } = category;
   const headingId = `${id}-heading`;

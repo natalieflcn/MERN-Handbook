@@ -113,14 +113,14 @@
   }
 
   /* One quick diagonal sweep across the element, then a pause before the
-     next. The sweep takes the first fifth of the cycle (about 1.2s). */
+     next.  */
   @keyframes shimmer {
     0% {
       transform: translateX(-100%) skewX(-20deg);
     }
     20%,
     100% {
-      transform: translateX(450%) skewX(-20deg);
+      transform: translateX(450%) skewX(-30deg);
     }
   }
 }

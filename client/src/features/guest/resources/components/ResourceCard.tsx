@@ -7,29 +7,22 @@ interface ResourceCardProps {
 
 // One external link. The whole card is the <a>, so the click target is large.
 function ResourceCard({ resource }: ResourceCardProps) {
-  const { name, description, url, poster } = resource;
+  const { name, description, url } = resource;
 
   return (
     <a
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="group flex h-full flex-col rounded-2xl border border-line-200 bg-surface-100 p-5 transition-colors hover:border-green-edge hover:bg-surface-200 focus-visible:border-green-edge"
+      className="group flex h-full flex-col rounded-2xl border border-line-200 bg-surface-100 p-5 transition-colors hover:border-green-edge hover:bg-surface-200 focus-visible:border-green-edge focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
     >
-      {poster && (
-        <img
-          src={poster}
-          alt=""
-          className="mb-4 aspect-video w-full rounded-lg object-cover"
-        />
-      )}
       <span className="flex items-start justify-between gap-3">
         <span className="font-display text-[17px] font-semibold text-light-0">
           {name}
         </span>
         <FiArrowUpRight
           aria-hidden="true"
-          className="mt-0.5 size-5 flex-none text-muted-100 transition-colors group-hover:text-green-100"
+          className="mt-0.5 size-5 flex-none text-muted-100 transition-colors group-hover:text-green-100 group-focus-visible:text-green-100"
         />
       </span>
       <span className="mt-2 text-[15px] text-muted-100">{description}</span>

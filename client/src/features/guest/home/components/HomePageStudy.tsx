@@ -32,7 +32,7 @@ function HomePageStudy() {
               ]}
             />
             <ButtonLink to="/study" variant="secondary" className="mt-7">
-              Start Studying Now
+              Start studying now
             </ButtonLink>
           </FeatureIntro>
         </div>

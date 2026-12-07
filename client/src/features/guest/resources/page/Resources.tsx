@@ -1,8 +1,5 @@
 import ResourceSection from "../components/ResourceSection";
 import { RESOURCE_CATEGORIES } from "../data/resources";
-import { useActiveSection } from "../hooks/useActiveSection";
-
-const CATEGORY_IDS = RESOURCE_CATEGORIES.map(({ id }) => id);
 
 // Scrolls to a section without changing the URL (no #hash). scrollIntoView
 // respects the section's scroll-margin (scroll-mt-*). Focus moves to the
@@ -24,8 +21,6 @@ function scrollToSection(id: string) {
 // Links to documentation, tutorials, courses, interview prep, job boards and
 // more. All content lives in data/resources.ts; this page only lays it out.
 function Resources() {
-  const activeId = useActiveSection(CATEGORY_IDS);
-
   return (
     <div className="page-container py-15">
       <header className="max-w-[640px]">
@@ -40,14 +35,13 @@ function Resources() {
       </header>
 
       <nav aria-label="Resource categories" className="mt-8">
-        <ul className="flex flex-wrap justify-center gap-3 ">
+        <ul className="flex flex-wrap justify-center gap-3">
           {RESOURCE_CATEGORIES.map(({ id, title }) => (
             <li key={id}>
               <button
                 type="button"
                 onClick={() => scrollToSection(id)}
-                aria-current={activeId === id ? "true" : undefined}
-                className="inline-block cursor-pointer rounded-full border border-line-200 bg-surface-100 px-3.5 py-1.5 text-[14px] text-light-200 transition-colors hover:border-green-edge hover:text-green-0 aria-[current]:border-green-edge aria-[current]:bg-green-tint aria-[current]:text-green-0"
+                className="inline-block cursor-pointer rounded-full border border-line-200 bg-surface-100 px-3.5 py-1.5 text-[14px] text-light-200 transition-colors hover:border-green-edge hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
               >
                 {title}
               </button>

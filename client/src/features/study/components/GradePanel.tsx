@@ -31,7 +31,7 @@ function GradePanel({ enabled, onGrade, className = "" }: GradePanelProps) {
         </p>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-1">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-1">
         {GRADE_OPTIONS.map((g) => (
           <button
             key={g.value}

@@ -1,30 +1,13 @@
-import {
-  FiArrowRight,
-  FiBookOpen,
-  FiBriefcase,
-  FiPlayCircle,
-} from "react-icons/fi";
+import { FiArrowRight } from "react-icons/fi";
 import ButtonLink from "../../../../components/ui/ButtonLink";
+import { RESOURCE_CATEGORIES } from "../../resources/data/resources";
 import FeatureIntro from "./FeatureIntro";
 
-const RESOURCE_TYPES = [
-  {
-    Icon: FiBookOpen,
-    title: "Documentation",
-    description: "The official references worth bookmarking for every subject.",
-  },
-  {
-    Icon: FiPlayCircle,
-    title: "Tutorials & Courses",
-    description: "Hand-picked walkthroughs for when a flashcard isn't enough.",
-  },
-  {
-    Icon: FiBriefcase,
-    title: "Job Boards",
-    description:
-      "Where to look for software engineering roles once you're ready.",
-  },
-];
+// The categories previewed here, read from the Resources page's data so the
+// titles, icons and descriptions always match it. They show in the order
+// they have there.
+const FEATURED_IDS = ["documentation", "interview-prep", "job-boards"];
+const FEATURED = RESOURCE_CATEGORIES.filter((c) => FEATURED_IDS.includes(c.id));
 
 function HomePageResources() {
   return (
@@ -42,22 +25,22 @@ function HomePageResources() {
               as="h2"
             >
               <p className="mt-4 text-muted-100">
-                A curated list of documentation, tutorials and job boards we
+                A curated list of documentation, job boards, and more tools we
                 recommend, so you can sharpen your skills and strengthen your
                 answers for the interview.
               </p>
             </FeatureIntro>
           </div>
           <ButtonLink to="/resources" variant="secondary">
-            Browse Resources
+            Browse resources
             <FiArrowRight aria-hidden="true" className="size-[18px]" />
           </ButtonLink>
         </div>
 
         <ul className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4">
-          {RESOURCE_TYPES.map(({ Icon, title, description }) => (
+          {FEATURED.map(({ id, Icon, title, description }) => (
             <li
-              key={title}
+              key={id}
               className="rounded-2xl border border-line-200 bg-surface-100 p-6"
             >
               <Icon aria-hidden="true" className="size-7 text-green-100" />

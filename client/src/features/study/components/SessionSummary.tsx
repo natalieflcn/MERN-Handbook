@@ -379,7 +379,7 @@ function SummaryFooter({
             to="/signup"
             className="flex-none self-start sm:self-auto"
           >
-            Create an Account
+            Create an account
           </ButtonLink>
         </div>
       </div>

@@ -3,41 +3,10 @@ import { FiClock } from "react-icons/fi";
 import { useLoopingCountdown } from "../hooks/useLoopingCountdown";
 import CheckList from "./CheckList";
 import FeatureIntro from "./FeatureIntro";
+import { GRADE_OPTIONS } from "../../../study/grades";
+import type { Grade } from "../../../study/leitner/leitner";
 
 const TIMER_SECONDS = 30;
-
-// className colors the number. hoverClass and selectedClass are written out
-// in full (not built from pieces) so Tailwind can find them in the source.
-const SCALE = [
-  {
-    value: 1,
-    label: "I don't understand this",
-    className: "text-red-0",
-    hoverClass: "enabled:hover:border-red-edge enabled:hover:bg-red-tint",
-    selectedClass: "border-red-edge bg-red-tint",
-  },
-  {
-    value: 2,
-    label: "I understand this but can't recall it reliably",
-    className: "text-amber-0",
-    hoverClass: "enabled:hover:border-amber-edge enabled:hover:bg-amber-tint",
-    selectedClass: "border-amber-edge bg-amber-tint",
-  },
-  {
-    value: 3,
-    label: "I know this but need sharper terminology",
-    className: "text-green-0",
-    hoverClass: "enabled:hover:border-green-edge enabled:hover:bg-green-tint",
-    selectedClass: "border-green-edge bg-green-tint",
-  },
-  {
-    value: 4,
-    label: "I can explain this exactly like an engineer",
-    className: "text-light-0",
-    hoverClass: "enabled:hover:border-green-100 enabled:hover:bg-green-deep",
-    selectedClass: "border-green-100 bg-green-deep",
-  },
-];
 
 function formatTime(seconds: number) {
   return `0:${String(seconds).padStart(2, "0")}`;
@@ -47,7 +16,7 @@ function formatTime(seconds: number) {
 // until a grade is picked; picking one locks that grade in and stops the
 // timer for good.
 function TestPreview() {
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Grade | null>(null);
   const secondsLeft = useLoopingCountdown(TIMER_SECONDS, selected === null);
   const percentLeft = (secondsLeft / TIMER_SECONDS) * 100;
 
@@ -102,25 +71,27 @@ function TestPreview() {
         When does a useEffect cleanup function run?
       </p>
       <div className="mt-7 flex flex-col gap-2">
-        {SCALE.map((s) => {
-          const isSelected = selected === s.value;
+        {/* The label sets its own color so the text color in chipClass
+            (meant for chips) doesn't tint it when the button is selected. */}
+        {GRADE_OPTIONS.map((g) => {
+          const isSelected = selected === g.value;
           return (
             <button
-              key={s.value}
+              key={g.value}
               type="button"
               aria-pressed={isSelected}
               disabled={selected !== null && !isSelected}
-              onClick={() => setSelected(s.value)}
+              onClick={() => setSelected(g.value)}
               className={`flex items-center gap-3.5 rounded-[10px] border px-3.5 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition ${
                 isSelected
-                  ? `${s.selectedClass} cursor-default`
-                  : `cursor-pointer border-transparent bg-surface-200 enabled:hover:translate-x-1 disabled:cursor-not-allowed disabled:opacity-40 ${s.hoverClass}`
+                  ? `${g.chipClass} cursor-default`
+                  : `cursor-pointer border-transparent bg-surface-200 enabled:hover:translate-x-1 disabled:cursor-not-allowed disabled:opacity-40 ${g.hoverClass}`
               }`}
             >
-              <span className={`w-5 font-display font-bold ${s.className}`}>
-                {s.value}
+              <span className={`w-5 font-display font-bold ${g.numberClass}`}>
+                {g.value}
               </span>
-              <span className="text-[15px]">{s.label}</span>
+              <span className="text-[15px] text-light-0">{g.description}</span>
             </button>
           );
         })}
@@ -142,7 +113,7 @@ function HomePageTest() {
     >
       {/* wrap-reverse puts the preview on the left on wide screens and the text
           first on narrow ones. */}
-      <div className="page-container flex flex-wrap-reverse items-center gap-15 py-28">
+      <div className="page-container flex flex-wrap-reverse items-center py-28">
         <TestPreview />
         <div className="min-w-0 flex-[1_1_400px]">
           <FeatureIntro

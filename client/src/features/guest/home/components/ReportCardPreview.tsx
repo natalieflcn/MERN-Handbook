@@ -1,27 +1,32 @@
 // A sample report card for the Dashboard section of the landing page. The
-// numbers are made up for display, and the card says "Sample" so it isn't
-// mistaken for real results.
+// numbers are made up for display.
 
 const SUBJECT = "React.js";
-const OVERALL_AVERAGE = 70;
-const DOMAINS = [
-  { name: "Components, Props, and JSX", score: 82 },
+const SETS = [
+  { name: "Components, Props, and JSX", score: 93 },
   { name: "State and Hooks", score: 72 },
-  { name: "Performance Optimization", score: 67 },
-  { name: "Effects and Data Fetching", score: 44 },
+  { name: "Performance Optimization", score: 57 },
+  { name: "Effects and Data Fetching", score: 39 },
 ];
+// The mean of the set scores, rounded to a whole percent.
+const OVERALL_AVERAGE = Math.round(
+  SETS.reduce((sum, set) => sum + set.score, 0) / SETS.length,
+);
 
-const byScore = [...DOMAINS].sort((a, b) => b.score - a.score);
+const byScore = [...SETS].sort((a, b) => b.score - a.score);
 const strongest = byScore[0];
 const weakest = byScore[byScore.length - 1];
 const reviewNext = byScore.slice(-2).reverse(); // the two lowest, weakest first
 
-// Fill color by score band. Every bar also shows its percentage as text, so
-// the color is never the only way to read it.
+// Colors by score band, using the grade palette: the two greens of grades 4
+// and 3, the orange of grade 2, then two reds. Every bar and the donut also
+// show the percentage as text, so color is never the only way to read it.
 function scoreTone(score: number) {
-  if (score >= 70) return { bar: "bg-green-100", stroke: "stroke-green-100" };
+  if (score >= 90) return { bar: "bg-green-100", stroke: "stroke-green-100" };
+  if (score >= 70) return { bar: "bg-green-0", stroke: "stroke-green-0" };
   if (score >= 60) return { bar: "bg-orange-100", stroke: "stroke-orange-100" };
-  return { bar: "bg-red-100", stroke: "stroke-red-200" };
+  if (score >= 40) return { bar: "bg-red-0", stroke: "stroke-red-0" };
+  return { bar: "bg-red-100", stroke: "stroke-red-100" };
 }
 
 function ScoreBar({ score }: { score: number }) {
@@ -68,7 +73,7 @@ function Donut({ score }: { score: number }) {
   );
 }
 
-function DomainTile({
+function SetTile({
   label,
   name,
   score,
@@ -100,8 +105,8 @@ interface ReportCardPreviewProps {
 function ReportCardPreview({ className = "" }: ReportCardPreviewProps) {
   const label =
     `Sample report card for ${SUBJECT}. Overall average ${OVERALL_AVERAGE}%. ` +
-    `Strongest domain: ${strongest.name}, ${strongest.score}%. ` +
-    `Weakest domain: ${weakest.name}, ${weakest.score}%. ` +
+    `Strongest set: ${strongest.name}, ${strongest.score}%. ` +
+    `Weakest set: ${weakest.name}, ${weakest.score}%. ` +
     `Review next: ${reviewNext.map((d) => `${d.name}, ${d.score}%`).join("; ")}.`;
 
   return (
@@ -110,7 +115,7 @@ function ReportCardPreview({ className = "" }: ReportCardPreviewProps) {
       aria-label={label}
       className={`min-w-0 rounded-[20px] border border-line-200 bg-surface-100 p-6 sm:p-7 ${className}`}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start ">
         <div>
           <p className="text-sm text-muted-200">Dashboard</p>
           <p className="font-display text-[28px] leading-tight font-bold text-light-0">
@@ -126,13 +131,13 @@ function ReportCardPreview({ className = "" }: ReportCardPreviewProps) {
             <Donut score={OVERALL_AVERAGE} />
           </div>
         </div>
-        <DomainTile
-          label="Strongest Domain"
+        <SetTile
+          label="Strongest Set"
           name={strongest.name}
           score={strongest.score}
         />
-        <DomainTile
-          label="Weakest Domain"
+        <SetTile
+          label="Weakest Set"
           name={weakest.name}
           score={weakest.score}
         />

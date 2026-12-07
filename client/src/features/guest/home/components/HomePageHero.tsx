@@ -26,11 +26,11 @@ function HomePageHero() {
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <ButtonLink to="/study">
-              Start Studying for Free
+              Start studying for free
               <FiArrowRight aria-hidden="true" className="size-[18px]" />
             </ButtonLink>
             <ButtonLink to="/signup" variant="secondary">
-              Create an Account Now
+              Create an account now
             </ButtonLink>
           </div>
           <p className="mt-4 text-sm text-muted-200">

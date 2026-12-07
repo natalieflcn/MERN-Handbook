@@ -14,12 +14,9 @@ export interface Resource {
   name: string;
   description: string;
   url: string;
-  // Optional image (logo or thumbnail) path/URL. Cards render without it.
-  poster?: string;
 }
 
 export interface ResourceCategory {
-  // Used as the section's anchor (#id) and React key, so keep it unique.
   id: string;
   title: string;
   description: string;
@@ -27,7 +24,7 @@ export interface ResourceCategory {
   items: Resource[];
 }
 
-// Placeholder picks: edit, reorder or remove freely. The page renders the
+// The page renders the
 // categories in this order.
 export const RESOURCE_CATEGORIES: ResourceCategory[] = [
   {
@@ -50,7 +47,7 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
       },
       {
         name: "TypeScript Handbook",
-        description: "The official documentation for Typescript.",
+        description: "The official documentation for TypeScript.",
         url: "https://www.typescriptlang.org/docs",
       },
       {
@@ -64,7 +61,6 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
         description: "The official documentation for MongoDB.",
         url: "https://www.mongodb.com/docs",
       },
-
       {
         name: "PostgreSQL",
         description:

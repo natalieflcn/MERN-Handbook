@@ -14,22 +14,22 @@ function HomePageCTA() {
           />
           {/* relative keeps the content painted above the shimmer. */}
           <div className="relative">
-          <h2
-            id="cta-heading"
-            className="mx-auto max-w-[640px] font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.1] font-bold tracking-[-0.025em] text-light-0"
-          >
-            Get ready for your SWE interview today.
-          </h2>
-          <p className="mx-auto mt-4 max-w-[530px] text-light-200">
-            Create a free account to take timed tests, track your performance,
-            and see exactly what to focus on next.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <ButtonLink to="/signup">Create an Account Now</ButtonLink>
-            <ButtonLink to="/login" variant="secondary">
-              Login
-            </ButtonLink>
-          </div>
+            <h2
+              id="cta-heading"
+              className="mx-auto max-w-[640px] font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.1] font-bold tracking-[-0.025em] text-light-0"
+            >
+              Get ready for your SWE interview today.
+            </h2>
+            <p className="mx-auto mt-4 max-w-[530px] text-light-200">
+              Create a free account to take timed tests, track your performance,
+              and see exactly what to focus on next.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <ButtonLink to="/signup">Create an account now</ButtonLink>
+              <ButtonLink to="/login" variant="secondary">
+                Login
+              </ButtonLink>
+            </div>
           </div>
         </div>
       </div>
