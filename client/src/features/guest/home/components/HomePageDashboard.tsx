@@ -1,4 +1,5 @@
-import FeatureIntro, { CheckList } from "./FeatureIntro";
+import CheckList from "./CheckList";
+import FeatureIntro from "./FeatureIntro";
 import ReportCardPreview from "./ReportCardPreview";
 
 function HomePageDashboard() {

@@ -1,71 +1,69 @@
 # Session Recap
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-06_
 
 Stable project facts and domain rules (Study/Leitner, Test Mode, stack, commands, testing) are in [project-overview.md](project-overview.md). This file covers what's built, why, and what's open. Older recaps are archived in [history.md](history.md).
 
 ## Where things stand
 
-Phase 1–2 frontend, against mock data. Done: guest **Home**, **Resources**, and now the guest **Study feature** (set picker + Leitner session + end-of-session summary), committed by the user as `11d2504`. The first test suite exists (Vitest + RTL, 479 tests, all passing). Uncommitted: only `.claude/` docs, README, roadmap and mockup PNGs. Still placeholders: `/login`, `/signup`, dashboards, `/test`, admin pages. `server/` is empty. Likely next: auth pages, or the Phase 3 authenticated Study (browse mode + starting boxes from test scores) / Test Mode. Ask the user.
+Phase 1–2 frontend, against mock data: guest **Home**, **Resources** and **Study** (set picker + Leitner session + summary) are built. `server/` is empty. Last commit `e329b21`; **everything below from this session is uncommitted** (the user commits themselves).
+
+**This session was a code walkthrough, not feature work.** The user let Claude build the Study feature autonomously last time and lost track of the codebase, so they're now reading the code file by file with Claude. Covered so far, all on the Home page: `HomePageHero`, `HeroFlashcard`, `HomePageMission`, `FeatureIntro` (+ `HomePageStudy`), `LeitnerScalePreview`. Several refactors and design changes came out of it (below).
+
+**Next: continue the walkthrough with [HomePageTest.tsx](../../client/src/features/guest/home/components/HomePageTest.tsx), together with `TestPreview` and the `useLoopingCountdown` hook** (`features/guest/home/hooks/useLoopingCountdown.ts`), the first custom hook. Then `HomePageDashboard` + `ReportCardPreview`, `HomePageResources`, `HomePageCTA`, then the Resources page (`data/resources.ts` → `ResourceSection`/`ResourceCard` → `useActiveSection`), then the Study feature in this order: `types.ts` + `mockStudyData.ts` → `Study.tsx`/`SubjectSidebar`/`SetCard` → `StudySessionPage` + `useStudySession` → `leitner.ts` + `grades.ts` → `StudyCard`/`GradePanel`/`SessionStats`/`SessionSummary`. Skip routing/auth/guards and `HomePage.tsx`/`index.css` basics: the user set those up and knows them.
+
+**Walkthrough format that works:** one file per message; explain with short code excerpts and numbered points (what it does, why, the React/TS concept, how data flows); flag small issues found; end with 1–2 "Check" questions; grade the user's answers next message (say plainly when an answer is half-right and why). The user often asks for changes mid-walkthrough: make them, verify, then continue.
 
 ## Code architecture (as built)
 
-All paths under `client/src/`.
+All paths under `client/src/`. Routing/auth/guards/layouts unchanged; see history.md.
 
-**Auth, routing, guards** (unchanged): mock auth in `auth/` (`AuthContext` with `user: User | null`, `AuthProvider` with a hand-edited `currentUser`, `useAuth` throws outside a provider, `homePathFor`). `router/AppRouter.tsx` → `RootLayout` picks Main/Student/Admin layout (each = NavBar + `MainContent` `<main className="flex-1">` + `Footer`, rendered as direct children of `#root`). Guards in `router/guards.tsx` (`RequireRole`, `DenyRole`, `GuestOnly`). `PublicRoutes.tsx`: under `DenyRole admin`: `study` → `Study`, `study/:setId` → `StudySessionPage`, `resources`.
+**Home (`features/guest/home/components/`)**, changed this session:
+- `Eyebrow.tsx` (new): the green pill label with the pulsing dot (was `GlowDot.tsx`, now **deleted**). Props `children`, `className` (parent passes margin: Hero `mb-5`, Mission `mb-2`, FeatureIntro `mb-3`).
+- `CheckList.tsx` (new, default export): extracted from `FeatureIntro.tsx`; imported by `HomePageStudy`, `HomePageTest`, `HomePageDashboard`.
+- `FeatureIntro.tsx`: eyebrow (uppercased) + heading (`as: Heading = "h3"`, Resources passes `as="h2"`) + `children`.
+- `HeroFlashcard.tsx`: floats (`motion-safe:animate-float`) and pauses **only on hover** (focus-within pause removed at user's request). The Reveal button has an always-present `outline-2 outline-offset-2` whose color is `outline-transparent`, or `outline-green-0` when `revealed`, on `group-hover` (wrapper is `group`), or on `focus-visible`; `transition-colors duration-300 ease-in-out` fades it. `group-focus-within` was removed because mouse focus kept the ring on after clicking "Show Question".
+- `LeitnerScalePreview.tsx`: rebuilt from user mockup `docs/mockups/revisions/Home_Study.png`. Panel title `<p>` "Grade yourself on how well you know the answer"; one-column `<ol>` built from `GRADE_OPTIONS` (no local data): badge (`fillClass` + `text-dark-200`, size-11), description (sr-only "Grade N:" prefix), effect in `numberClass` color. Row tint = `chipClass`; grade 4 adds `motion-safe:animate-pulse-glow`. **No grade names (Don't Know/Shaky…) and no weights/card slots** (user removed both). Footer: "You get {MAX_ANSWERS} tries to master a card before it gets retired." (user's wording).
+- `HomePageStudy.tsx`: left text restored to the user's three paragraphs (Leitner intro; rate 1–4; struggle → sooner); preview `flex-[1_1_400px]`.
+- `HomePageMission.tsx`: hover pause on marquee rows was removed by the user on purpose; comments revised by the user.
 
-**Styling (`index.css`)**: user palette + Claude tokens (`surface-*`, `line-*`, `muted-*`, `green/red/amber` tint/edge), fonts, animations (`animate-shimmer`, `pulse-glow`, `float`, `marquee-*`), `@utility page-container` (1120px). Added this session:
-- `@utility scrollbar-subtle`: thin `line-300` scrollbar (standard + `::-webkit-scrollbar`); pair with right padding.
-- `data-fit-screen`: from 1024px, `#root:has([data-fit-screen])` gets `height: 100svh` and `> main` becomes a shrinkable flex column, so that page fills the space between nav and footer and its panels scroll internally. Used **only by the set picker** (`Study.tsx`), which also needs `lg:min-h-0 lg:flex-1` on its root.
+**Study (`features/study/`)**, changed this session:
+- `grades.ts` `GradeOption`: `effect` is now "Returns for review soonest" / "…sooner" / "…later" / "Leaves the deck" (shared by Study and the landing preview). New field `effectHoverClass` per grade (`group-enabled:group-hover:text-X group-enabled:group-focus-visible:text-X`; X = red-0, orange-0, green-0, green-100). Other fields: `label`, `description`, `outcome`, `numberClass`, `fillClass`, `chipClass`, `hoverClass`.
+- `components/GradePanel.tsx`: button is a `group`. Number is a solid badge (`size-8 rounded-lg`, `fillClass`, `text-dark-200`). From `sm` up: one column, description with the effect on the line below; effect is `text-muted-200`, turning to `effectHoverClass` on hover/keyboard focus once enabled. Phones: 2×2 grid with one-word labels (unchanged). `aria-label` = "Grade N: {description}. {effect}".
 
-**Home (`features/guest/home/`) and Resources (`features/guest/resources/`)**: unchanged; see history.md for details (Hero flashcard demo, marquee Mission, `LeitnerScalePreview`, `TestPreview`, `ReportCardPreview`, CTA with shimmer; Resources is data-driven from `data/resources.ts` with a jump menu of `<button>`s + `useActiveSection`).
-
-**Study feature (`features/study/`)**:
-- `types.ts`: `Flashcard`, `FlashcardSet` (≤25 cards), `Subject` (nested sets). `data/mockStudyData.ts`: 4 subjects (JavaScript, React.js, Node.js, SQL), 7 sets, 32 cards; `countCards`, `findSet(setId) → { subject, set } | null`.
-- `leitner/leitner.ts` (pure, no React; randomness passed in as `rng`): types `Grade 1–4`, `Box 1–3`, `CardProgress { cardId, box, status: active|mastered|retired, grades: Grade[] }`, `Session { cards, currentCardId, lastAnsweredId, turn }`; `MAX_ANSWERS = 3`, `BOX_WEIGHTS {1:3,2:2,3:1}`; `createSession(ids, startingBoxes?)`, `drawNextCard` (weighted "dart" over active cards, excluding `lastAnsweredId` unless it's the only one), `recordAnswer`, `startSession`, `answerAndAdvance`, `isFinished`, `getProgress` (total, remaining, mastered, retired, boxes, `answers`, `gradeCounts` per answer, `masteredOnTry {1,2,3}`), `getInsights` (`improved`: last grade > first).
-- `hooks/useStudySession.ts`: `useState` session (not useReducer: the draw happens in handlers with `Math.random`, and a reducer would only receive the finished state); `startedAt`/`endedAt` via `Date.now()` in initializer/handlers → `durationMs`; `answer`, `restart`, `retiredCards`, `insights`.
-- `hooks/useGradeShortcuts.ts`: keys 1–4 grade when enabled; ignores repeat, modifiers, and typing in fields (checks `target instanceof Element` first: fixed a crash when the target is `window`).
-- `grades.ts`: `GRADE_OPTIONS` per grade: `label` (phones), `description` (full wording), `effect` ("Back soonest"…"Leaves the deck"), `outcome` (summary wording: "Didn't understand", "Couldn't recall reliably", "Needed sharper wording", "Explained it like an engineer"), color classes (`numberClass`, `fillClass`, `chipClass`, `hoverClass`); `gradeOption(grade)`.
-- `page/Study.tsx` (`/study`, `data-fit-screen`): `SubjectSidebar` (fixed, list scrolls with `scrollbar-subtle pr-4`; subject button selects (selected = green text only, no bg) + separate caret button toggles `aria-expanded`/`hidden` set list; selected subject starts expanded; selecting also expands) and a scrolling content column with subject header and `SetCard`s (Study `ButtonLink` with `aria-label="Study {title}"`; guests also get a locked "Sign up to browse" link to `/signup`). Initial subject can come from router state `StudyLocationState { subjectId }` (no URL params).
-- `page/StudySessionPage.tsx` (`/study/:setId`, **normal page scroll**, no internal scrolling): back link "Back to {Subject} sets" passes `state.subjectId`; `StudySession` keyed by set id. Reveal state lives here as `shownTurn`/`seenTurn` compared with `session.turn` (resets per card automatically; `handleRestart` clears them because turn numbers repeat after restart). In-progress grid (lg): `StudyCard` left spanning 2 rows (key = turn → autoFocus on Reveal); right: header, then a `contents lg:flex` wrapper with `SessionStats` (`order-last` on mobile) and `GradePanel`. Mobile order: title, card, grading, stats.
-- `components/StudyCard.tsx`: "QUESTION" + `TryHistory` (Try N of 3 + 3 squares: past grades colored with sr-only "Try 1: graded 2, Shaky", dashed "now", faint "not yet"); question at top; answer under a divider when revealed; Reveal/Hide toggle.
-- `components/GradePanel.tsx`: heading "Reveal the answer to grade" → "How well did you know it?", "Keys 1–4" hint (sm+); rows with full wording + effect (sm+), 2×2 one-word grid on phones.
-- `components/SessionStats.tsx`: "x of y cards left", "N answers given", mastered/retired bar, legend "N cards mastered / N cards retired", note "A card is retired after 3 tries."
-- `components/SessionSummary.tsx` (whole end-of-session layout; receives `header` and `stats` nodes): lg grid rows: "Session complete" (left, spans 2) | title, stats; then `GradeMix` | `Insights` in one row (equal height). "Session complete" tiles: "Mastered in 1 Try / 2 Tries / 3 Tries" with "N cards" (user set the labels and colors green-100 / green-0 / light-0). `GradeMix`: header "N answers", bar, single-column rows: dot, outcome + "N times"/"once", grade-colored line (`h-px flex-1 opacity-60`), "X% of answers". `Insights`: 3 divided columns: Time studied, Time per answer, Cards improved. `ReviewCards`: only if retired cards exist; first `REVIEW_LIMIT = 3`, "Showing 3 of N."; each card is `row-span-2 grid-rows-subgrid` so dividers align; `REVIEW_COLUMNS` fixed-share columns + `sm:justify-between` spread fewer cards to the row ends. `SummaryFooter`: guests get a 3fr/1fr grid: sign-up panel with shimmer (text left, "Create an Account" right) + stacked, centered "Study This Set Again" / "Choose Another Set"; students get just the two buttons in a row.
-
-**Tests**: config in `vite.config.js` (`test: { environment: "jsdom", setupFiles: "./src/test/setup.ts" }`); `src/test/setup.ts` (jest-dom matchers, cleanup + `vi.restoreAllMocks`), `renderWithProviders.tsx` (`renderRoutes(routes, { user, route })`, `STUDENT`), `seededRandom.ts` (`seededRandom`, `fixedRandom`). Test files: `leitner.test.ts` (431, incl. 400 seeded full sessions), `StudySessionPage.test.tsx` (17, mocks `../data/mockStudyData` with a fixture: subjects Alpha + Fixture with sets `four` and `solo`, `Math.random` mocked to 0), `Study.test.tsx` (9, real data), `useGradeShortcuts.test.tsx`, `mockStudyData.test.ts`. A mutation check (REVIEW_LIMIT 4, no seen reset on restart) was caught by the tests.
+Rest of Study (leitner.ts, useStudySession, StudyCard, SessionStats, SessionSummary, tests) unchanged from the previous recap; see history.md for details.
 
 ## Decisions and their reasons
 
-- **Browse is signed-in only** (incentive to sign up); guests go straight to a session. Roadmap Phase 2/3 and overview updated.
-- **Set cap 25** instead of dealing a hand of ~7 (rejected). Known trade-off accepted: early in a big guest session a failed card competes with many unseen Box 1 cards.
-- **Weighted draw = one card with a weight**, not copies; per-card percentages were rejected (they don't select one next card and the user's numbers were inverted).
-- **Never show boxes**; users see tries and grades. "Retired" is the user-facing word ("out of tries" was rejected as confusing).
-- **Rules in plain TS, React only via hooks** (testability, reuse for authenticated starting boxes).
-- **Session page scrolls normally**; internal scrolling in card/right panels was removed because it felt awkward. Fixed-screen layout only on the set picker.
-- **"Your grades" counts answers** ("N times", "% of answers"). A per-card "last grade" version was tried and reverted when the user moved to "times" wording; the user's longer draft wording was shortened (kept parallel to the 1–4 scale, leaves room for the line + %).
-- **Summary removed**: "Tries to master" (vague), "Toughest card", mastered/retired tiles (duplicated in stats), carets on review cards (plain question/divider/answer instead).
-- **Review row stays a grid** (not flex) so subgrid divider alignment survives; justify-between done with grid.
-- Earlier decisions still stand: dark-only theme, grade colors 1 red / 2 orange / 3 light green / 4 green, "3×/2×/1×/0×" wording on landing page, no URL hashes/params for in-page navigation, TS pinned ~6.0, per-group 404s.
+- **Leitner constants stay in `features/study/leitner/leitner.ts`** (`BOX_WEIGHTS`, `MAX_ANSWERS`) and are imported where needed. A global `utils/constants.ts` was proposed by the user and declined after discussion: keeps rules next to the code and tests that use them; avoids a junk drawer. `utils/` is for domain-free helpers only (the folder exists, empty).
+- **One source for grade wording/colors**: `grades.ts`. The landing preview reads from it, so it can't drift from the app.
+- **Landing preview copy**: "Comes back"/"N× as likely"/weight slots were all dropped as too complicated; the user's simplified one-column mockup won. Effect wording "Soonest/Sooner/Later" ("Soon" for grade 3 rejected: implies fast; "Retired" avoided for mastered cards).
+- **Study effect line muted, not hover-only**: hover doesn't exist on tablets (effect shows from `sm`), and appearing text would shift rows. On hover it takes the badge hue in the readable shade (`red-100`/`orange-100` fail contrast as small text).
+- **Hero/Mission keep their own headings**; only the pill was shared (`Eyebrow`). Making `FeatureIntro` configurable for h1/centered was rejected as harder to read.
+- **Mastered badge contrast fixed**: `text-dark-200` (was white on green-100, ~2.6:1).
+- Earlier decisions still stand (see history.md): dark-only theme; grade colors 1 red / 2 orange / 3 light green / 4 green; browse is signed-in only; set cap 25; never show boxes; "retired" wording; rules in plain TS; session page scrolls normally; no URL hashes; TS pinned ~6.0; per-group 404s.
 
 ## Open items
 
-- **No browser check by Claude** of the Study pages: fixed sidebar heights, equal panels, subgrid alignment, shimmer, phone widths, keyboard-only flow. jsdom tests can't see layout.
-- Offered, unanswered: two review cards leave an empty middle third (could fill as halves); fade hint for scrollable areas.
-- Older, still open: `LeitnerScalePreview` Mastered badge `bg-green-100 text-light-0` fails contrast (suggested `text-dark-200`); "accomodate" typo in `HomePageStudy.tsx`; shimmer comment in `index.css` says ~1.2s (actual ~0.8s with the 4s cycle); `NavItem` can't style Login as a button; Footer icons aren't links; `assets/SWEHandbook.svg` unused.
-- Older suggestions not acted on (don't push): folder naming inconsistencies (`features/auth/pages` vs `page`), two auth locations, optional typecheck script.
-- Phase 3 groundwork: `createSession(ids, startingBoxes)` already accepts boxes; test grade 4 must be capped to Box 3 when building them. Definition to confirm with user: each card's most recent grade across all tests (Claude's recommendation) vs. only the latest test of that set.
+- **8 Study tests fail** (`Study.test.tsx` 1, `StudySessionPage.test.tsx` 7). Cause: the user's commit `e329b21` reworded the Study UI and the tests still look for old text ("4 of 4 cards left", "Session complete" heading, "Time studied", "Cards improved"). Not caused by this session's changes (verified with stash). Plan agreed: update them when the walkthrough reaches those files, so the user sees what each test checks (offered to fix earlier; user didn't ask).
+- **Not checked in a browser by Claude**: all of this session's visual changes (Eyebrow spacing, preview panel, GradePanel badge/muted effect, hero ring fade). The user tests manually.
+- `docs/mockups/v2/*.png` were deleted by the user and `docs/mockups/revisions/` added (uncommitted); treat as intentional.
+- Older, still open: shimmer comment in `index.css` says ~1.2s (actual ~0.8s); `NavItem` can't style Login as a button; Footer icons aren't links; `assets/SWEHandbook.svg` unused; Study summary with two review cards leaves an empty third; fade hint for scrollable areas; README has a stale description of `UserCardProgress`.
+- Older suggestions not acted on (don't push): folder naming (`features/auth/pages` vs `page`), two auth locations.
+- Phase 3 groundwork: `createSession(ids, startingBoxes)` accepts boxes; definition of starting boxes to confirm with the user (most recent grade across all tests vs latest test of that set).
 
 ## Working with this user
 
-- Learning project: explain the "why" briefly; they ask conceptual questions (probability, why logic isn't in React).
-- **They edit files constantly, including mid-task** (labels, colors, copy). Re-read before editing; treat their changes as intended. Point out problems (e.g. a `<p>` inside `<ul>`) and make minimal fixes.
-- They iterate visually: send screenshots with red-pen markups and mockups in `docs/mockups/v2/`. Implement the markup, improve where sensible, and say when a literal request conflicts with an earlier one (offer the alternative that satisfies both).
-- They send clarifications mid-turn; fold them in.
-- They own product decisions; give a recommendation, then let them choose. When asked "what do you think", answer and usually implement the recommendation.
-- Verify every change with `npx tsc -p .`, `npm run lint`, `npm run build`, and now `npm test`; say plainly that nothing was checked in a browser.
+- **New working mode (also in Claude memory)**: Claude writes the code, but the user approves each decision and reads code in small slices. No long autonomous runs across a feature. Propose → wait for OK → build one file/layer → explain → pause.
+- Learning project: they want to understand everything and to be able to explain it (e.g. in interviews / a LinkedIn post Claude drafted this session). Writing some backend SQL themselves was suggested.
+- Estimates given: rest of walkthrough ~2–3 h of Study plus remaining Home/Resources; project in this mode ~5–7 weeks at 3–4 h/day.
+- They edit files constantly, including mid-task (copy, sizes, comments). Re-read before editing; treat their changes as intended.
+- They iterate visually with mockups (`docs/mockups/revisions/`); implement them, and say plainly when part of a mockup has a problem (e.g. "soon" wording).
+- When asked "what do you think / you decide", give a recommendation with reasons and implement it.
+- When an instruction is ambiguous, pick the most consistent reading, do it, and state the interpretation so they can correct it.
+- Verify every change with `npx tsc -p .`, `npm run lint`, `npm run build`, `npm test` (from `client/`); say plainly that nothing was checked in a browser. Run Prettier on files Claude rewrites.
 - They commit themselves; don't commit unless asked.
 
 ## Verification status
 
-At the time of writing (2026-12-05, after commit `11d2504`): `npx tsc -p .` passes, `npm run lint` passes, `npm run build` passes, `npm test` passes (5 files, 479 tests). The earlier build break (unused `pic` import in `resources.ts`) is resolved.
+At the time of writing (2026-12-06, uncommitted changes on top of `e329b21`): `npx tsc -p .` passes, `npm run lint` passes, `npm run build` passes, `npm test`: 471 passed, 8 failed (the stale-wording Study tests above).

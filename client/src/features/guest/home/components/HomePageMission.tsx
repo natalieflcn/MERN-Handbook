@@ -1,4 +1,4 @@
-import GlowDot from "./GlowDot";
+import Eyebrow from "./Eyebrow";
 
 interface Topic {
   tag: string;
@@ -62,8 +62,7 @@ interface MarqueeRowProps {
 }
 
 // One endlessly scrolling row. The topics are rendered twice so the loop is
-// seamless (see the marquee keyframes in index.css). Hovering pauses the row
-// so a card can be read.
+// seamless (see the marquee keyframes in index.css).
 //
 // With reduced motion turned on, the row doesn't move: the second copy is
 // hidden and the cards wrap onto centered lines instead.
@@ -79,7 +78,7 @@ function MarqueeRow({ topics, direction }: MarqueeRowProps) {
         className={`flex w-max  motion-reduce:w-full motion-reduce:justify-center ${animation} `}
       >
         {[0, 1].map((copy) => (
-          // pr-3 matches gap-3, so the space between the two copies equals
+          // pr-4 matches gap-4, so the space between the two copies equals
           // the space between cards and the -50% shift lands exactly.
           <div
             key={copy}
@@ -104,9 +103,7 @@ function HomePageMission() {
       className="border-y border-line-100 bg-band py-24"
     >
       <div className="page-container text-center">
-        <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-green-edge bg-green-tint px-3 py-1.5 font-mono text-[13px] text-green-0">
-          <GlowDot /> OUR MISSION
-        </p>
+        <Eyebrow className="mb-2">OUR MISSION</Eyebrow>
         <h2
           id="topics-heading"
           className="mx-auto mt-3 max-w-[720px] font-display text-[clamp(1.875rem,3.6vw,2.5rem)] leading-[1.12] font-bold tracking-[-0.02em] text-light-0"

@@ -1,8 +1,8 @@
 import ButtonLink from "../../../../components/ui/ButtonLink";
-import FeatureIntro, { CheckList } from "./FeatureIntro";
+import CheckList from "./CheckList";
+import FeatureIntro from "./FeatureIntro";
 import LeitnerScalePreview from "./LeitnerScalePreview";
 
-// Also opens the "How it works" run of sections (Study, Test, Dashboard).
 function HomePageStudy() {
   return (
     <section aria-labelledby="study-heading">
@@ -28,7 +28,7 @@ function HomePageStudy() {
               items={[
                 "Available for everyone, with no account required",
                 "Sign up to browse concepts outside of Study Mode",
-                "Flashcards can accomodate your strengths and weaknesses recorded in test results",
+                "Flashcards can accommodate your strengths and weaknesses recorded in test results",
               ]}
             />
             <ButtonLink to="/study" variant="secondary" className="mt-7">
@@ -36,7 +36,7 @@ function HomePageStudy() {
             </ButtonLink>
           </FeatureIntro>
         </div>
-        <LeitnerScalePreview className="flex-[1_1_440px]" />
+        <LeitnerScalePreview className="flex-[1_1_400px]" />
       </div>
     </section>
   );

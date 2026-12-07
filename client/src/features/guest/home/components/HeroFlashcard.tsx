@@ -69,10 +69,15 @@ function HeroFlashcard() {
   }
 
   // The whole card stack floats gently to invite interaction, and holds still
-  // while the pointer is over it or focus is inside it, so it's not a moving
-  // target while someone is clicking.
+  // only while the pointer is over it, so it's not a moving target while
+  // someone is clicking. Focus inside the card doesn't pause it.
+  //
+  // The Reveal button shows a green ring while the card is hovered or the
+  // answer is showing. It deliberately ignores mouse focus: after a click the
+  // button keeps focus, and the ring would otherwise stay on. Keyboard focus
+  // (focus-visible) still shows it.
   return (
-    <div className="relative motion-safe:animate-float hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
+    <div className="group relative motion-safe:animate-float hover:[animation-play-state:paused]">
       <div
         aria-hidden="true"
         className="absolute inset-[27px_-15px_-16px_24px] rotate-3 rounded-[20px] border border-line-200 bg-surface-100"
@@ -101,7 +106,9 @@ function HeroFlashcard() {
         <button
           type="button"
           onClick={() => setRevealed((r) => !r)}
-          className="mt-6 min-h-12 w-full cursor-pointer rounded-[10px] border border-line-300 bg-surface-300 text-[15px] font-semibold text-light-100 hover:bg-dark-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors"
+          className={`mt-6 min-h-12 w-full cursor-pointer rounded-[10px] border border-line-300 bg-surface-300 text-[15px] font-semibold text-light-100 hover:bg-dark-100 outline-2 outline-offset-2 focus-visible:outline-green-0 group-hover:outline-green-0 motion-safe:transition-colors duration-300 ease-in-out ${
+            revealed ? "outline-green-0" : "outline-transparent"
+          }`}
         >
           {revealed ? "Show Question" : "Reveal Answer"}
         </button>

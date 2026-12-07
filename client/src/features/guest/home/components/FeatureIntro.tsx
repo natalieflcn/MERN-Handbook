@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { FiCheck } from "react-icons/fi";
-import GlowDot from "./GlowDot";
+import Eyebrow from "./Eyebrow";
 
 interface FeatureIntroProps {
   eyebrow: string;
@@ -21,10 +20,7 @@ function FeatureIntro({
 }: FeatureIntroProps) {
   return (
     <>
-      <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-green-edge bg-green-tint px-3 py-1.5 font-mono text-[13px] text-green-0">
-        <GlowDot />
-        {eyebrow.toUpperCase()}
-      </p>
+      <Eyebrow className="mb-3">{eyebrow.toUpperCase()}</Eyebrow>
       <Heading
         id={headingId}
         className="mt-2.5 font-display text-[34px] leading-[1.15] font-semibold tracking-[-0.015em] text-light-0"
@@ -33,27 +29,6 @@ function FeatureIntro({
       </Heading>
       {children}
     </>
-  );
-}
-
-interface CheckListProps {
-  items: string[];
-}
-
-export function CheckList({ items }: CheckListProps) {
-  return (
-    <ul className="mt-6 flex flex-col gap-2.5 text-light-200">
-      {items.map((item) => (
-        <li key={item} className="flex items-start gap-2.5">
-          <FiCheck
-            aria-hidden="true"
-            className="mt-1 size-5 flex-none text-green-100"
-            strokeWidth={2.5}
-          />
-          {item}
-        </li>
-      ))}
-    </ul>
   );
 }
 

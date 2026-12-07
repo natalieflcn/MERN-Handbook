@@ -1,6 +1,6 @@
 import { FiArrowRight } from "react-icons/fi";
 import ButtonLink from "../../../../components/ui/ButtonLink";
-import GlowDot from "./GlowDot";
+import Eyebrow from "./Eyebrow";
 import HeroFlashcard from "./HeroFlashcard";
 
 function HomePageHero() {
@@ -8,10 +8,9 @@ function HomePageHero() {
     <section aria-labelledby="hero-heading">
       <div className="page-container flex flex-wrap items-center gap-16 py-24">
         <div className="min-w-0 flex-[1_1_460px]">
-          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-green-edge bg-green-tint px-3 py-1.5 font-mono text-[13px] text-green-0">
-            <GlowDot />
+          <Eyebrow className="mb-5">
             INTERVIEW PREP FOR FULL-STACK DEVELOPERS
-          </p>
+          </Eyebrow>
           <h1
             id="hero-heading"
             className="font-display text-[clamp(2.5rem,6vw,4rem)] leading-[1.05] font-bold tracking-[-0.025em] text-light-0"
@@ -23,7 +22,6 @@ function HomePageHero() {
             flashcards –– spaced-repetition study sessions and timed self-tests.
           </p>
           <p className="mt-6 max-w-[520px] text-[19px] text-muted-100">
-            {" "}
             Everything you need, in one place.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { FiClock } from "react-icons/fi";
 import { useLoopingCountdown } from "../hooks/useLoopingCountdown";
-import FeatureIntro, { CheckList } from "./FeatureIntro";
+import CheckList from "./CheckList";
+import FeatureIntro from "./FeatureIntro";
 
 const TIMER_SECONDS = 30;
 
