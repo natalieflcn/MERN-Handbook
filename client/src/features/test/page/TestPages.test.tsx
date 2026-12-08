@@ -160,24 +160,32 @@ describe("test picker and setup", () => {
   });
 
   it("opens an attempt's questions grouped worst first, without answers", async () => {
-    const latest = getAttempts(getTestHistory(), set.id)[0];
+    // The newest attempt at the set, with its questions.
+    const latest = getTestHistory().find((t) => t.setId === set.id)!;
+    type Response = (typeof latest.responses)[number];
     const user = await render(setup);
+    // Closed dialogs are empty until opened.
+    expect(screen.queryByText(latest.responses[0].question)).not.toBeInTheDocument();
+
     await user.click(screen.getAllByRole("button", { name: /^View Results/ })[0]);
     const dialog = screen.getByRole("dialog", { name: /^Results from/ });
     // The full date, e.g. "Results from December 5th, 2026 at 11:14 AM".
     expect(within(dialog).getByRole("heading", { level: 2 })).toHaveTextContent(
       /^Results from [A-Z][a-z]+ \d{1,2}(st|nd|rd|th), \d{4} at \d{1,2}:\d{2} [AP]M$/,
     );
+    // A spinner while the questions are fetched.
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Loading");
 
     // Expired first, then grades 1 to 4, leaving out empty groups.
     const groups = [
-      { title: "Expired", has: (r: (typeof latest.responses)[number]) => r.expired },
+      { title: "Expired", has: (r: Response) => r.expired },
       ...GRADE_OPTIONS.map((g) => ({
         title: g.label,
-        has: (r: (typeof latest.responses)[number]) => !r.expired && r.grade === g.value,
+        has: (r: Response) => !r.expired && r.grade === g.value,
       })),
     ].filter((g) => latest.responses.some(g.has));
-    const headings = within(dialog).getAllByRole("heading", { level: 3 });
+    const headings = await within(dialog).findAllByRole("heading", { level: 3 });
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
     expect(headings).toHaveLength(groups.length);
     headings.forEach((h, i) => expect(h).toHaveTextContent(groups[i].title));
 
@@ -188,6 +196,12 @@ describe("test picker and setup", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(latest.responses[0].question)).not.toBeInTheDocument();
+
+    // Reopening shows the questions straight away, without fetching again.
+    await user.click(screen.getAllByRole("button", { name: /^View Results/ })[0]);
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+    expect(within(dialog).getAllByText(latest.responses[0].question).length).toBeGreaterThan(0);
   });
 
   it.each(["Track Record", "Test History"])(

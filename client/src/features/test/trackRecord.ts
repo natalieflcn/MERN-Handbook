@@ -1,4 +1,4 @@
-import type { TestResponseRecord, TestSessionRecord } from "./data/testHistory";
+import type { TestSessionRecord } from "./data/testHistory";
 import { testScore, totalClockMs } from "./testSession";
 
 // A student's history with one set, for the Track Record panel on its test
@@ -51,7 +51,9 @@ export function latestScore(
   return latest ? testScore(latest.responses) : null;
 }
 
-// One finished attempt at a set, as a row of the test history table.
+// One finished attempt at a set, as a row of the test history table. Its
+// questions aren't included: the results dialog fetches them when opened
+// (fetchAttemptResponses), so a page of rows stays small.
 export interface Attempt {
   id: string;
   // Epoch milliseconds the attempt ended.
@@ -63,7 +65,6 @@ export interface Attempt {
   total: number;
   // Time on the clock for the whole test.
   clockMs: number;
-  responses: readonly TestResponseRecord[];
 }
 
 // Every attempt at a set, newest first like `history`. Each one's change is
@@ -82,7 +83,6 @@ export function getAttempts(
     expired: t.responses.filter((r) => r.expired).length,
     total: t.responses.length,
     clockMs: totalClockMs(t.responses),
-    responses: t.responses,
   }));
 }
 

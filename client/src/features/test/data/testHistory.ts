@@ -66,11 +66,17 @@ function seed(
 
 // Newest first. The first set has twelve attempts, mostly improving over
 // time, so its track record has something to show and its test history
-// table has a second page; most sets have none.
+// table has a second page. For the dashboard: Event Loop is mastered (its
+// latest attempt is 100%), Rendering and Joins score under 60% (Needs
+// Review), and days 1 to 3 make a test streak. Closures stays untested.
 let history: TestSessionRecord[] = [
   seed(1, 0, [3, 4, 4, 2], 1),
+  seed(2, 0, [4], 2),
   seed(0, 0, [4, 3, 2, 4, 1], 3),
+  seed(1, 1, [3, 1, 2, 1], 5),
+  seed(3, 0, [1, 0, 2, 1], 6),
   seed(0, 0, [3, 2, 3, 0, 2], 8),
+  seed(2, 0, [3, 4, 4, 2], 12),
   seed(0, 0, [2, 0, 1, 3, 0], 15),
   seed(0, 0, [2, 1, 2, 0, 3], 19),
   seed(0, 0, [1, 2, 0, 2, 1], 22),

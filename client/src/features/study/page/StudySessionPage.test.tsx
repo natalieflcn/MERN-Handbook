@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderRoutes, STUDENT } from "../../../test/renderWithProviders";
 import { studyRoute } from "../studyRoute";
 import type { Subject } from "../types";
+import { saveStudySession } from "../data/studyHistory";
 
 // A small, fixed set of content so the tests can predict exactly what shows.
 // "Fixture" is the second subject, so going back to it proves the link names
@@ -42,6 +43,18 @@ vi.mock("../data/mockStudyData", () => {
     findSubject: (id: string) => SUBJECTS.find((s) => s.id === id),
   };
 });
+
+// The real stores seed sessions from the real content, which the fixture
+// above replaces, so both start empty: no test history means every card
+// starts in Box 1. The spy lets the tests see what a finished study session
+// saves.
+vi.mock("../data/studyHistory", () => ({
+  getStudyHistory: () => [],
+  saveStudySession: vi.fn(),
+}));
+vi.mock("../../test/data/testHistory", () => ({
+  getTestHistory: () => [],
+}));
 
 const routes = [studyRoute];
 
@@ -299,5 +312,28 @@ describe("session summary", () => {
     await user.click(screen.getByRole("link", { name: "Return to Fixture" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Study" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Fixture" })).toBeInTheDocument();
+  });
+});
+
+describe("recording study activity", () => {
+  beforeEach(() => vi.mocked(saveStudySession).mockClear());
+
+  it("saves a student's session once, when the last card is answered", async () => {
+    const user = await renderSession("four", STUDENT);
+    for (let i = 0; i < 3; i++) await revealAndGrade(user, 4);
+    expect(saveStudySession).not.toHaveBeenCalled();
+
+    await revealAndGrade(user, 4);
+    expect(saveStudySession).toHaveBeenCalledTimes(1);
+    const record = vi.mocked(saveStudySession).mock.calls[0][0];
+    expect(record).toMatchObject({ subjectId: "fixture", setId: "four", cardCount: 4 });
+    expect(record.endedAt).toBeGreaterThanOrEqual(record.startedAt);
+  });
+
+  it("doesn't save a guest's session", async () => {
+    const user = await renderSession("solo");
+    await revealAndGrade(user, 4);
+    expect(screen.getByRole("button", { name: "Study This Set Again" })).toBeInTheDocument();
+    expect(saveStudySession).not.toHaveBeenCalled();
   });
 });

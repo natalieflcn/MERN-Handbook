@@ -7,6 +7,7 @@ import type { SetData } from "./loaders";
 import { useStudySession } from "../hooks/useStudySession";
 import { startingBoxes } from "../leitner/startingBoxes";
 import { getTestHistory } from "../../test/data/testHistory";
+import { saveStudySession } from "../data/studyHistory";
 import { useGradeShortcuts } from "../hooks/useGradeShortcuts";
 import StudyCard from "../components/StudyCard";
 import TryHistory from "../components/TryHistory";
@@ -86,7 +87,19 @@ function StudySession({
     finished,
     retiredCards,
     answer,
-  } = useStudySession(set.cards, boxes);
+  } = useStudySession(set.cards, boxes, (startedAt, endedAt) => {
+    // Students' finished sessions count toward the dashboard's study
+    // calendar. Guests have no account to keep them in.
+    if (user !== null) {
+      saveStudySession({
+        subjectId: subject.id,
+        setId: set.id,
+        startedAt,
+        endedAt,
+        cardCount: set.cards.length,
+      });
+    }
+  });
 
   const inProgress = !finished && currentCard && currentProgress;
 

@@ -28,7 +28,8 @@ function newSession(
 // Runs one Leitner session over a set's cards. All rules live in leitner.ts;
 // this hook only keeps the session in React state and looks up card content.
 // `startingBoxes` is read once, when the session starts (cards not in it
-// start in Box 1).
+// start in Box 1). `onFinish` is called once, from the final answer, with
+// the session's start and end times.
 //
 // The random draw happens here, in event handlers, rather than inside a state
 // updater: React may call updaters twice in development (Strict Mode), and
@@ -36,6 +37,7 @@ function newSession(
 export function useStudySession(
   cards: Flashcard[],
   startingBoxes: Partial<Record<string, Box>> = {},
+  onFinish?: (startedAt: number, endedAt: number) => void,
 ) {
   const [session, setSession] = useState<Session>(() =>
     newSession(cards, startingBoxes),
@@ -64,7 +66,11 @@ export function useStudySession(
   function answer(grade: Grade) {
     const next = answerAndAdvance(session, grade, Math.random);
     setSession(next);
-    if (isFinished(next)) setEndedAt(Date.now());
+    if (isFinished(next)) {
+      const now = Date.now();
+      setEndedAt(now);
+      onFinish?.(startedAt, now);
+    }
   }
 
   // Cards that used all their answers without being mastered: the natural

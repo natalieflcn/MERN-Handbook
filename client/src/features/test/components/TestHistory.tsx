@@ -11,7 +11,8 @@ import { scoreTone } from "../../../components/ui/scoreTone";
 import { GRADE_OPTIONS } from "../../study/grades";
 import { formatDuration } from "../../study/formatDuration";
 import type { TestResponseRecord } from "../data/testHistory";
-import { fetchAttemptPage } from "../data/attemptsApi";
+import { fetchAttemptPage, fetchAttemptResponses } from "../data/attemptsApi";
+import Spinner from "../../../components/ui/Spinner";
 import type { Attempt, AttemptPage } from "../trackRecord";
 import ScoringInfo from "./ScoringInfo";
 import {
@@ -322,11 +323,18 @@ function groupResponses(responses: readonly TestResponseRecord[]): Group[] {
   return [expired, ...graded].filter((g) => g.questions.length > 0);
 }
 
+const questions = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
+
 // The View Results button and its dialog: the attempt's questions, grouped
 // by how they went, without answers (this is an overview of what to work
 // on, not a review). A native <dialog>, like ScoringInfo: showModal() traps
 // focus, Esc closes it, focus returns to the button, and a backdrop click
 // closes it. `label` names the attempt for screen readers.
+//
+// A closed dialog is empty: its contents render only while it's open, so
+// ten rows don't keep ten question lists in the page. The questions are
+// fetched the first time it opens (a spinner shows while they load) and
+// kept, so opening it again is instant.
 function AttemptResults({
   attempt: a,
   label,
@@ -336,17 +344,25 @@ function AttemptResults({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const groups = groupResponses(a.responses);
-  const when = takenAtParts(a.endedAt);
-  const questions = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
+  const [open, setOpen] = useState(false);
+  const [responses, setResponses] = useState<
+    readonly TestResponseRecord[] | null
+  >(null);
+  // Set on the first open, so a second click while loading doesn't fetch
+  // again.
+  const requested = useRef(false);
+
+  async function openResults() {
+    dialogRef.current?.showModal();
+    setOpen(true);
+    if (requested.current) return;
+    requested.current = true;
+    setResponses(await fetchAttemptResponses(a.id));
+  }
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => dialogRef.current?.showModal()}
-        className={smallButton}
-      >
+      <button type="button" onClick={openResults} className={smallButton}>
         View Results
         <span className="sr-only"> from {label}</span>
       </button>
@@ -354,86 +370,117 @@ function AttemptResults({
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
+        onClose={() => setOpen(false)}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
         className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-[20px] border border-line-200 bg-surface-100 text-left text-light-200 backdrop:bg-dark-200/75"
       >
-        <div className="p-6 sm:p-7">
-          <h2
-            id={titleId}
-            className="font-display text-xl font-semibold text-light-0"
-          >
-            Results from {when.month} {when.day}
-            <sup>{when.suffix}</sup>, {when.year} at {when.time}
-          </h2>
-          <p className="mt-1 text-[14px] text-muted-100">
-            {a.score}% · {questions(a.total)} · {formatDuration(a.clockMs)} on
-            the clock
-          </p>
-
-          {/* A thin line between groups (divide-y), none above the first or
-              below the last. */}
-          <div className="mt-6 flex flex-col divide-y divide-line-200">
-            {groups.map((g) => (
-              <section
-                key={g.key}
-                aria-labelledby={`${titleId}-${g.key}`}
-                className="py-5 first:pt-0 last:pb-0"
-              >
-                {/* Keyword and meaning on the left, count on the right. */}
-                <div className="flex items-end justify-between gap-4">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                    <h3 id={`${titleId}-${g.key}`}>
-                      {g.srPrefix && (
-                        <span className="sr-only">{g.srPrefix}, </span>
-                      )}
-                      <span className={`text-[15px] font-bold ${g.textClass}`}>
-                        {g.title}
-                      </span>
-                    </h3>
-                    <p className="text-[13px] text-light-200">
-                      {g.description}
-                    </p>
-                  </div>
-                  <p className="flex-none text-[13px] text-muted-100">
-                    {questions(g.questions.length)}
-                  </p>
-                </div>
-
-                <ul className="mt-2.5 flex flex-col gap-2">
-                  {g.questions.map((r) => (
-                    <li
-                      key={r.cardId}
-                      className="flex items-center gap-3 rounded-xl bg-surface-200 px-3 py-2.5 text-[15px] text-light-0"
-                    >
-                      {/* The group's heading already says the grade. */}
-                      <span
-                        aria-hidden="true"
-                        className={`grid size-7 flex-none place-items-center rounded-md border text-[13px] font-bold ${g.chipClass}`}
-                      >
-                        {g.badge}
-                      </span>
-                      {r.question}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
-
-          <div className="mt-6 flex justify-end">
-            <button
-              type="button"
-              onClick={() => dialogRef.current?.close()}
-              className={buttonClass("secondary")}
-            >
-              Close
-            </button>
-          </div>
-        </div>
+        {open && (
+          <ResultsContent
+            attempt={a}
+            responses={responses}
+            titleId={titleId}
+            onClose={() => dialogRef.current?.close()}
+          />
+        )}
       </dialog>
     </>
+  );
+}
+
+// Inside an open results dialog. The title and summary come from the row,
+// so they show at once; the groups wait for `responses` (null while
+// loading).
+function ResultsContent({
+  attempt: a,
+  responses,
+  titleId,
+  onClose,
+}: {
+  attempt: Attempt;
+  responses: readonly TestResponseRecord[] | null;
+  titleId: string;
+  onClose: () => void;
+}) {
+  const when = takenAtParts(a.endedAt);
+
+  return (
+    <div className="p-6 sm:p-7">
+      <h2
+        id={titleId}
+        className="font-display text-xl font-semibold text-light-0"
+      >
+        Results from {when.month} {when.day}
+        <sup>{when.suffix}</sup>, {when.year} at {when.time}
+      </h2>
+      <p className="mt-1 text-[14px] text-muted-100">
+        {a.score}% · {questions(a.total)} · {formatDuration(a.clockMs)} on the
+        clock
+      </p>
+
+      {/* A thin line between groups (divide-y), none above the first or
+              below the last. */}
+      {responses === null ? (
+        <Spinner className="py-10" />
+      ) : (
+        <div className="mt-6 flex flex-col divide-y divide-line-200">
+          {groupResponses(responses).map((g) => (
+            <section
+              key={g.key}
+              aria-labelledby={`${titleId}-${g.key}`}
+              className="py-5 first:pt-0 last:pb-0"
+            >
+              {/* Keyword and meaning on the left, count on the right. */}
+              <div className="flex items-end justify-between gap-4">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <h3 id={`${titleId}-${g.key}`}>
+                    {g.srPrefix && (
+                      <span className="sr-only">{g.srPrefix}, </span>
+                    )}
+                    <span className={`text-[15px] font-bold ${g.textClass}`}>
+                      {g.title}
+                    </span>
+                  </h3>
+                  <p className="text-[13px] text-light-200">{g.description}</p>
+                </div>
+                <p className="flex-none text-[13px] text-muted-100">
+                  {questions(g.questions.length)}
+                </p>
+              </div>
+
+              <ul className="mt-2.5 flex flex-col gap-2">
+                {g.questions.map((r) => (
+                  <li
+                    key={r.cardId}
+                    className="flex items-center gap-3 rounded-xl bg-surface-200 px-3 py-2.5 text-[15px] text-light-0"
+                  >
+                    {/* The group's heading already says the grade. */}
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-7 flex-none place-items-center rounded-md border text-[13px] font-bold ${g.chipClass}`}
+                    >
+                      {g.badge}
+                    </span>
+                    {r.question}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-6 flex justify-end">
+        <button
+          type="button"
+          onClick={onClose}
+          className={buttonClass("secondary")}
+        >
+          Close
+        </button>
+      </div>
+    </div>
   );
 }
 

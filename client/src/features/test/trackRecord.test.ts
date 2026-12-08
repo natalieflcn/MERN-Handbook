@@ -70,23 +70,12 @@ describe("getAttempts", () => {
   });
 
   it("lists the set's attempts newest first, each compared with the one before", () => {
-    const attempts = getAttempts(history, "scope");
-    expect(
-      attempts.map(({ id, endedAt, score, change, expired, total, clockMs }) => ({
-        id,
-        endedAt,
-        score,
-        change,
-        expired,
-        total,
-        clockMs,
-      })),
-    ).toEqual([
+    // Rows only: the questions are fetched separately (fetchAttemptResponses).
+    expect(getAttempts(history, "scope")).toEqual([
       { id: "scope-3000", endedAt: 3_000, score: 100, change: 30, expired: 0, total: 2, clockMs: 10_000 },
       { id: "scope-2000", endedAt: 2_000, score: 70, change: 50, expired: 0, total: 2, clockMs: 18_000 },
       { id: "scope-1000", endedAt: 1_000, score: 20, change: null, expired: 1, total: 2, clockMs: 40_000 },
     ]);
-    expect(attempts[2].responses).toBe(history[3].responses);
   });
 });
 

@@ -13,8 +13,8 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 
 ## Current state
 
-- Phases 1–3 in progress: `client/` has routing (data router with loaders, a shared `RouteError`), role-based layouts and guards, mock auth (`features/auth/`), a styled guest **Home page**, a data-driven **Resources page**, **Study** (`features/study/`: `/study`, `/study/:subjectId`, set overview `/study/:subjectId/:setId`, Leitner session `.../session`; rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`; **complete for guests and students**) and **Test Mode** (`features/test/`, students only: `/test`, `/test/:subjectId`, setup `/test/:subjectId/:setId` with a Track Record panel, test `.../session?timer=N`; rules in `testSession.ts`, track record in `trackRecord.ts`, history in `data/testHistory.ts`). Next up: auth pages (login, signup, forgot/reset password) and the Dashboard. Dashboard and admin pages are placeholder `<div>`s (see [recap.md](recap.md)). `server/` is empty.
-- Shared UI looks: button styles come from `client/src/components/ui/buttonStyles.ts` (`buttonClass(variant)`: primary / secondary / reveal), used by `ButtonLink` and by plain `<button>`s; grade wording and colors from `features/study/grades.ts`. Use `useId` for `aria-labelledby`/`aria-describedby` ids, not hardcoded strings.
+- Phases 1–3 in progress: `client/` has routing (data router with loaders, a shared `RouteError`), role-based layouts and guards, mock auth (`features/auth/`), a styled guest **Home page**, a data-driven **Resources page**, **Study** (`features/study/`: `/study`, `/study/:subjectId`, set overview `/study/:subjectId/:setId`, Leitner session `.../session`; rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`; **complete for guests and students**) and **Test Mode** (`features/test/`, students only: `/test`, `/test/:subjectId`, setup `/test/:subjectId/:setId` with a Track Record panel and a paginated Test History table, test `.../session?timer=N`; rules in `testSession.ts`, track record and attempts in `trackRecord.ts`, history in `data/testHistory.ts`; **complete**) and the **Dashboard** (`features/dashboard/`, students only, `/dashboard`; **in progress**: calculations in `scores.ts` / `activity.ts`, `loader.ts`, page is a temporary readout until the panels are built from the mockups in `docs/mockups/revisions/dashboard/`). Auth pages (login, signup, forgot/reset password) wait until the backend starts. Admin pages are placeholder `<div>`s (see [recap.md](recap.md)). `server/` is empty.
+- Shared UI looks: button styles come from `client/src/components/ui/buttonStyles.ts` (`buttonClass(variant)`: primary / secondary / reveal), used by `ButtonLink` and by plain `<button>`s; grade wording and colors from `features/study/grades.ts`; **score (percentage) colors only from `client/src/components/ui/scoreTone.ts`** (donuts, bars, table numbers, and the Dashboard). Use `useId` for `aria-labelledby`/`aria-describedby` ids, not hardcoded strings.
 - Development is **frontend-first**: Phases 1–5 build the UI against mock data and TypeScript interfaces, then Phase 6+ adds the Express/Postgres backend. Keep mock data separate from components so it can be swapped for API calls later.
 
 ## Commands
@@ -49,6 +49,7 @@ npm test          # run all tests once (Vitest)
 - The session shows progress: cards remaining, plus cards already removed (mastered vs. retired at the answer limit). The UI says "retired" for cards that hit the limit.
 - **Never show boxes in the UI** (no "Box 1" chips or per-box counts). Boxes are internal to the draw; users only see their tries ("Try 2 of 3") and the grades they gave each try this session.
 - Leitner state belongs to **one study session**. Nothing carries over between sessions, and Study Mode **never writes test scores** or feeds assessment statistics. The backend only supplies starting grades; the session itself runs on the client.
+- **Study activity is recorded, grades are not:** when a student finishes a session (last card answered), a `StudySessionRecord` (set, start/end time, card count) is saved for the dashboard's study calendar. Guests' and abandoned sessions aren't recorded.
 - A card's box is its latest grade (1–3). The box sets **how soon** a card comes back, not **whether** it does: every card that isn't mastered is shown again until it reaches the answer limit below.
   - Grade 4: **mastered**. The card is removed from the session immediately.
 - Starting boxes:
@@ -67,7 +68,19 @@ npm test          # run all tests once (Vitest)
 - No grading before the answer is revealed, and no advancing before grading. When the timer runs out before the reveal, the question **expires**: it's recorded as grade 1 with `expired: true` (UI wording is "expired", not "timed out"), and the test moves on. Expired stays grade 1 rather than 0, because grades are 1–4 everywhere and Study's starting boxes need a real grade. Guard against the timer advancing more than one question at a time, and clean it up on leave/restart.
 - **Score:** each question earns 4 = 100%, 3 = 80%, 2 = 60%, 1 = 40%, expired = 0%; a test's score is the mean, rounded to a whole percent (`testScore`). Explained in the ⓘ dialog (`ScoringInfo`) beside every score.
 - **Time on the clock:** each response stores `clockMs`, how long its timer ran before the reveal (full timer if expired). Results and the Track Record use it, not wall-clock time, so reading answers and grading don't count.
+- **Score colors** (`scoreTone`), six bands with edges at the all-one-grade scores: 90–100 saturated green, 80–89 light green, 70–79 yellow, 60–69 orange, 40–59 lighter red, 0–39 saturated red (only reachable with expired questions).
+- **Leaving a test in progress asks first** (`useLeaveWarning`), for reloads/closing the tab and for in-app navigation.
+- **Test history is paginated, 10 attempts per page.** The page number stays out of the URL: the loader sends page 1, and page buttons carry `data-page` and fetch other pages from the API (mocked by `fetchAttemptPage`).
 - Saves `TestSession` + `TestResponse` (with question/answer snapshots) to the user's history. These scores are the user's only recorded progress. They drive the dashboard "report card" (averages, strongest/weakest subjects and concepts), admin analytics, and the starting boxes for authenticated study sessions.
+
+### Dashboard (students only)
+
+- **A set's score is its latest attempt** (not the all-time average), so improving takes a set out of Needs Review. A **subject's score** is the mean of its tested sets; untested sets don't count. Subjects with no tested set are left out.
+- **Overall average** = mean of every tested set's score (each set counts once, not the mean of subject scores).
+- **Questions Answered** = every answer ever graded in a test, retakes included. **Questions Mastered** = cards whose latest test grade is 4 (not expired). **Tests Taken** = number of tests.
+- **Needs Review** = tested sets scoring **below 60%** (sets only, not subjects), lowest first. **Mastered Sets** = sets whose latest test is 100%. **Test History** (dashboard table) = every tested set, most recently tested first.
+- Strongest/weakest subject; best/worst set per subject (no "worst" when only one is tested).
+- **Two activity calendars** side by side (Study, Tests), **26 weeks** each, GitHub layout (week columns, Sun–Sat rows), local-time days. **Streak rule:** the current streak counts through today, or through yesterday if today has no activity yet; it breaks only after a full day without activity.
 
 ### General
 

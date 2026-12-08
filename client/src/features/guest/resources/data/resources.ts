@@ -313,6 +313,24 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
         url: "https://jobright.ai/",
       },
       {
+        name: "Hacker News: Who's Hiring",
+        description:
+          "Hacker News's monthly Who is hiring? threads feature direct job postings from companies across different tech stacks.",
+        url: "https://hnhiring.com/",
+      },
+      {
+        name: "YCombinator",
+        description:
+          "A prominent startup accelerator and venture capital firm that funds early-stage companies.",
+        url: "https://www.ycombinator.com/jobs",
+      },
+      {
+        name: "ZipRecruiter",
+        description:
+          "An online employment marketplace that connects job seekers with employers using AI-driven matching technology.",
+        url: "https://www.ziprecruiter.com/",
+      },
+      {
         name: "EchoJobs",
         description:
           "A job board just for software engineers, searchable by tech stack, level and location.",
