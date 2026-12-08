@@ -5,7 +5,8 @@ import { renderRoutes, STUDENT } from "../../../test/renderWithProviders";
 import { SUBJECTS } from "../../study/data/mockStudyData";
 import { testRoute } from "../testRoute";
 import { getTestHistory } from "../data/testHistory";
-import { getTrackRecord, latestScore } from "../trackRecord";
+import { ATTEMPTS_PER_PAGE, getAttempts, getTrackRecord, latestScore } from "../trackRecord";
+import { GRADE_OPTIONS } from "../../study/grades";
 
 // Uses the real mock content. Math.random is pinned just under 1, so the
 // shuffle leaves every set in its written order and the tests know which
@@ -110,7 +111,7 @@ describe("test picker and setup", () => {
     const panel = screen.getByRole("region", { name: "Track Record" });
     expect(within(panel).getByText(new RegExp(`${record.attempts} attempts`))).toBeInTheDocument();
     expect(within(panel).getByText("Latest Score")).toBeInTheDocument();
-    expect(within(panel).queryByText("No attempts yet")).not.toBeInTheDocument();
+    expect(within(panel).queryByText("No Attempts Yet")).not.toBeInTheDocument();
   });
 
   it("asks for a first attempt on a set that has never been tested", async () => {
@@ -118,23 +119,95 @@ describe("test picker and setup", () => {
     expect(getTrackRecord(getTestHistory(), untested.id)).toBeNull();
     await render(`/test/${subject.id}/${untested.id}`);
     const panel = screen.getByRole("region", { name: "Track Record" });
-    expect(within(panel).getByText("No attempts yet")).toBeInTheDocument();
+    expect(within(panel).getByText("No Attempts Yet")).toBeInTheDocument();
   });
 
-  it("explains the scoring scale in a dialog", async () => {
+  it("lists the newest ten attempts, and fetches the next page from its button", async () => {
+    const attempts = getAttempts(getTestHistory(), set.id);
+    expect(attempts.length).toBeGreaterThan(ATTEMPTS_PER_PAGE); // the seed has two pages
     const user = await render(setup);
-    await user.click(screen.getByRole("button", { name: "How are Tests Scored?" }));
-    const dialog = screen.getByRole("dialog", { name: "How are Tests Scored?" });
-    expect(within(dialog).getByText("Expired")).toBeInTheDocument();
-    expect(within(dialog).getByText("0%")).toBeInTheDocument();
+    const history = screen.getByRole("region", { name: "Test History" });
+    const rows = () => within(history).getAllByRole("row").slice(1); // skip the header row
+
+    expect(history).toHaveTextContent(`${attempts.length} Total Attempts`);
+    expect(history).toHaveTextContent(`Showing 1 – ${ATTEMPTS_PER_PAGE}`);
+    expect(rows()).toHaveLength(ATTEMPTS_PER_PAGE);
+    rows().forEach((row, i) => {
+      expect(row).toHaveTextContent(`${attempts[i].score}%`);
+      expect(row).toHaveTextContent(`${attempts[i].expired} of ${attempts[i].total}`);
+    });
+
+    const pages = within(history).getByRole("navigation", { name: "Test history pages" });
+    expect(within(pages).getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+    expect(within(pages).getByRole("button", { name: "Previous" })).toHaveAttribute("aria-disabled", "true");
+    expect(within(pages).getByRole("button", { name: "Next" })).toHaveAttribute("data-page", "2");
+
+    await user.click(within(pages).getByRole("button", { name: "Next" }));
+    expect(await within(history).findByText(`Showing ${ATTEMPTS_PER_PAGE + 1} – ${attempts.length}`)).toBeInTheDocument();
+    expect(rows()).toHaveLength(attempts.length - ATTEMPTS_PER_PAGE);
+    // The oldest attempt has nothing to compare with.
+    expect(rows()[rows().length - 1]).toHaveTextContent("First");
+    expect(within(pages).getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
+    expect(within(pages).getByRole("button", { name: "Next" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("says where attempts will appear when there are none", async () => {
+    const untested = subject.sets[1];
+    await render(`/test/${subject.id}/${untested.id}`);
+    const history = screen.getByRole("region", { name: "Test History" });
+    expect(within(history).queryByRole("table")).not.toBeInTheDocument();
+    expect(history).toHaveTextContent("Every attempt at this set will be listed here");
+  });
+
+  it("opens an attempt's questions grouped worst first, without answers", async () => {
+    const latest = getAttempts(getTestHistory(), set.id)[0];
+    const user = await render(setup);
+    await user.click(screen.getAllByRole("button", { name: /^View Results/ })[0]);
+    const dialog = screen.getByRole("dialog", { name: /^Results from/ });
+    // The full date, e.g. "Results from December 5th, 2026 at 11:14 AM".
+    expect(within(dialog).getByRole("heading", { level: 2 })).toHaveTextContent(
+      /^Results from [A-Z][a-z]+ \d{1,2}(st|nd|rd|th), \d{4} at \d{1,2}:\d{2} [AP]M$/,
+    );
+
+    // Expired first, then grades 1 to 4, leaving out empty groups.
+    const groups = [
+      { title: "Expired", has: (r: (typeof latest.responses)[number]) => r.expired },
+      ...GRADE_OPTIONS.map((g) => ({
+        title: g.label,
+        has: (r: (typeof latest.responses)[number]) => !r.expired && r.grade === g.value,
+      })),
+    ].filter((g) => latest.responses.some(g.has));
+    const headings = within(dialog).getAllByRole("heading", { level: 3 });
+    expect(headings).toHaveLength(groups.length);
+    headings.forEach((h, i) => expect(h).toHaveTextContent(groups[i].title));
+
+    for (const r of latest.responses) {
+      expect(within(dialog).getAllByText(r.question).length).toBeGreaterThan(0);
+    }
+    expect(within(dialog).queryByText(latest.responses[0].answer)).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it.each(["Track Record", "Test History"])(
+    "explains the scoring scale in a dialog from the %s title",
+    async (panelName) => {
+      const user = await render(setup);
+      const panel = screen.getByRole("region", { name: panelName });
+      await user.click(within(panel).getByRole("button", { name: "How are Tests Scored?" }));
+      const dialog = screen.getByRole("dialog", { name: "How are Tests Scored?" });
+      expect(within(dialog).getByText("Expired")).toBeInTheDocument();
+      expect(within(dialog).getByText("0%")).toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
+
   it("shows the not-found page, beside the sidebar, for an unknown set", async () => {
     await render(`/test/${subject.id}/nope`);
-    expect(screen.getByRole("heading", { level: 1, name: "Not found" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Not Found" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: `Back to ${subject.name} sets` })).toHaveAttribute(
       "href",
       `/test/${subject.id}`,
@@ -267,6 +340,32 @@ describe("taking a test", () => {
       "href",
       setup,
     );
+  });
+
+  it("asks before leaving mid-test, and stays if the user cancels", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = await render(session());
+
+    await user.click(screen.getByRole("link", { name: `Back to ${set.title}` }));
+    expect(confirm).toHaveBeenCalledWith("End this session? Your peformance during this test won't be saved.");
+    expect(reveal()).toBeInTheDocument();
+  });
+
+  it("leaves mid-test when the user confirms", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = await render(session());
+
+    await user.click(screen.getByRole("link", { name: `Back to ${set.title}` }));
+    expect(await screen.findByRole("button", { name: "Begin Test" })).toBeInTheDocument();
+  });
+
+  it("leaves without asking once the results show", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    const user = await render(session());
+    for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 4);
+
+    await user.click(screen.getByRole("link", { name: `Back to ${set.title}` }));
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it("uses 30 seconds when the URL's timer is invalid", async () => {

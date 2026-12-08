@@ -9,6 +9,7 @@ import { useGradeShortcuts } from "../../study/hooks/useGradeShortcuts";
 import type { TestSessionData } from "../loaders";
 import { useTestSession } from "../hooks/useTestSession";
 import { useQuestionTimer } from "../hooks/useQuestionTimer";
+import { useLeaveWarning } from "../hooks/useLeaveWarning";
 import { getTestHistory, saveTestSession } from "../data/testHistory";
 import { latestScore } from "../trackRecord";
 import type { TestResponse } from "../testSession";
@@ -85,6 +86,13 @@ function TestRun({
   // Shown (and announced) after a question expires, until the next grade.
   // The visible copy also fades out on its own, gone after 3 seconds.
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Leaving mid-test throws the attempt away, so the page asks first. Once
+  // the results show, the attempt is saved and leaving is safe.
+  useLeaveWarning(
+    !test.finished,
+    "End this session? Your peformance during this test won't be saved.",
+  );
 
   const header = (
     <header>

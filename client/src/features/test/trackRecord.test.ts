@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Grade } from "../study/leitner/leitner";
 import type { TestSessionRecord } from "./data/testHistory";
-import { getTrackRecord, latestScore } from "./trackRecord";
+import { getAttemptPage, getAttempts, getTrackRecord, latestScore } from "./trackRecord";
 
 // A test at `setId` ending at `endedAt`, with one response per entry of
 // `grades` (0 = expired), each taking `clockMs` on the clock.
@@ -61,5 +61,65 @@ describe("latestScore", () => {
     expect(latestScore(history, "scope")).toBe(100);
     expect(latestScore(history, "other")).toBe(40);
     expect(latestScore(history, "closures")).toBeNull();
+  });
+});
+
+describe("getAttempts", () => {
+  it("is empty for a set that has never been tested", () => {
+    expect(getAttempts(history, "closures")).toEqual([]);
+  });
+
+  it("lists the set's attempts newest first, each compared with the one before", () => {
+    const attempts = getAttempts(history, "scope");
+    expect(
+      attempts.map(({ id, endedAt, score, change, expired, total, clockMs }) => ({
+        id,
+        endedAt,
+        score,
+        change,
+        expired,
+        total,
+        clockMs,
+      })),
+    ).toEqual([
+      { id: "scope-3000", endedAt: 3_000, score: 100, change: 30, expired: 0, total: 2, clockMs: 10_000 },
+      { id: "scope-2000", endedAt: 2_000, score: 70, change: 50, expired: 0, total: 2, clockMs: 18_000 },
+      { id: "scope-1000", endedAt: 1_000, score: 20, change: null, expired: 1, total: 2, clockMs: 40_000 },
+    ]);
+    expect(attempts[2].responses).toBe(history[3].responses);
+  });
+});
+
+describe("getAttemptPage", () => {
+  // Pages of 2, so the three "scope" attempts make two pages.
+  const ids = (page: number) =>
+    getAttemptPage(history, "scope", page, 2).attempts.map((a) => a.id);
+
+  it("slices the attempts into pages, keeping changes across the page break", () => {
+    expect(getAttemptPage(history, "scope", 1, 2)).toMatchObject({
+      total: 3,
+      page: 1,
+      pageCount: 2,
+      pageSize: 2,
+    });
+    expect(ids(1)).toEqual(["scope-3000", "scope-2000"]);
+    expect(ids(2)).toEqual(["scope-1000"]);
+    // The second row compares with the first row of page 2.
+    expect(getAttemptPage(history, "scope", 1, 2).attempts[1].change).toBe(50);
+  });
+
+  it("clamps a page out of range to the nearest real page", () => {
+    expect(getAttemptPage(history, "scope", 9, 2).page).toBe(2);
+    expect(getAttemptPage(history, "scope", 0, 2).page).toBe(1);
+    expect(getAttemptPage(history, "scope", NaN, 2).page).toBe(1);
+  });
+
+  it("has one empty page for a set that has never been tested", () => {
+    expect(getAttemptPage(history, "closures", 1)).toMatchObject({
+      attempts: [],
+      total: 0,
+      page: 1,
+      pageCount: 1,
+    });
   });
 });

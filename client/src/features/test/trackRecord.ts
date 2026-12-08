@@ -1,4 +1,4 @@
-import type { TestSessionRecord } from "./data/testHistory";
+import type { TestResponseRecord, TestSessionRecord } from "./data/testHistory";
 import { testScore, totalClockMs } from "./testSession";
 
 // A student's history with one set, for the Track Record panel on its test
@@ -49,4 +49,79 @@ export function latestScore(
 ): number | null {
   const latest = history.find((t) => t.setId === setId);
   return latest ? testScore(latest.responses) : null;
+}
+
+// One finished attempt at a set, as a row of the test history table.
+export interface Attempt {
+  id: string;
+  // Epoch milliseconds the attempt ended.
+  endedAt: number;
+  score: number;
+  // Points up or down from the attempt before it; null for the first.
+  change: number | null;
+  expired: number;
+  total: number;
+  // Time on the clock for the whole test.
+  clockMs: number;
+  responses: readonly TestResponseRecord[];
+}
+
+// Every attempt at a set, newest first like `history`. Each one's change is
+// measured against the next entry, the attempt that came before it.
+export function getAttempts(
+  history: readonly TestSessionRecord[],
+  setId: string,
+): Attempt[] {
+  const tests = history.filter((t) => t.setId === setId);
+  const scores = tests.map((t) => testScore(t.responses));
+  return tests.map((t, i) => ({
+    id: t.id,
+    endedAt: t.endedAt,
+    score: scores[i],
+    change: i + 1 < scores.length ? scores[i] - scores[i + 1] : null,
+    expired: t.responses.filter((r) => r.expired).length,
+    total: t.responses.length,
+    clockMs: totalClockMs(t.responses),
+    responses: t.responses,
+  }));
+}
+
+// How many attempts one page of the test history table shows.
+export const ATTEMPTS_PER_PAGE = 10;
+
+// One page of a set's attempts, shaped like the response the API will send:
+// the rows, plus what the table needs to label and page through them.
+export interface AttemptPage {
+  attempts: Attempt[];
+  // Every attempt at the set, across all pages.
+  total: number;
+  // 1-based, and always a real page (see getAttemptPage).
+  page: number;
+  pageCount: number;
+  pageSize: number;
+}
+
+// Page `page` of getAttempts. Changes are worked out over the whole history
+// first, so the last row on a page still compares with the first row of the
+// next. A page past the end shows the last page; anything below 1 (or not a
+// number) shows the first. A set with no attempts has one empty page.
+export function getAttemptPage(
+  history: readonly TestSessionRecord[],
+  setId: string,
+  page: number,
+  pageSize = ATTEMPTS_PER_PAGE,
+): AttemptPage {
+  const all = getAttempts(history, setId);
+  const pageCount = Math.max(1, Math.ceil(all.length / pageSize));
+  const current = Number.isInteger(page)
+    ? Math.min(Math.max(page, 1), pageCount)
+    : 1;
+  const start = (current - 1) * pageSize;
+  return {
+    attempts: all.slice(start, start + pageSize),
+    total: all.length,
+    page: current,
+    pageCount,
+    pageSize,
+  };
 }

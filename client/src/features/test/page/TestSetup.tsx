@@ -4,6 +4,7 @@ import { FiArrowLeft, FiCheck } from "react-icons/fi";
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import type { TestSetupData } from "../loaders";
 import TrackRecordPanel from "../components/TrackRecordPanel";
+import TestHistory from "../components/TestHistory";
 import {
   DEFAULT_TIMER_SECONDS,
   MAX_TIMER_SECONDS,
@@ -35,10 +36,10 @@ const customChosen = "border-green-100 bg-green-tint text-green-0";
 
 // /test/:subjectId/:setId — what the test covers, the rules, and the time
 // per question, with the student's track record beside it (below it on
-// narrower screens). Begin starts the test at .../session?timer=N; the
+// narrower screens), then a table of every past attempt. Begin starts the test at .../session?timer=N; the
 // timer is in the URL so a refresh keeps it. Shown inside SubjectLayout.
 function TestSetup() {
-  const { subject, set, trackRecord } = useLoaderData<TestSetupData>();
+  const { subject, set, trackRecord, history } = useLoaderData<TestSetupData>();
   const navigate = useNavigate();
   const count = set.cards.length;
 
@@ -65,11 +66,17 @@ function TestSetup() {
   }
 
   return (
-    // From xl the track record sits beside the form. Grid items stretch by
-    // default, so it runs from just below the back link (mt-8) to the
-    // bottom of the form, whichever column is taller.
+    // From xl the track record sits beside the form, and their bottom edges
+    // always line up, whichever is longer:
+    // - Grid items stretch by default, so when the left column is taller,
+    //   the track record runs from just below the back link (mt-8) down to
+    //   the bottom of the form.
+    // - When the track record is taller, the left column (stretched the same
+    //   way) is a flex column and the form grows (flex-1) to fill it. Inside
+    //   the form the fieldset takes the extra height, so Begin Test sits at
+    //   the bottom, level with the track record's last row.
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <div>
+      <div className="xl:flex xl:flex-col">
         <header>
           <Link
             to={`/test/${subject.id}`}
@@ -102,9 +109,9 @@ function TestSetup() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-5 max-w-[640px] rounded-[20px] border border-line-200 bg-surface-100 p-6 sm:px-7"
+          className="mt-5 max-w-[640px] rounded-[20px] border border-line-200 bg-surface-100 p-6 sm:px-7 xl:flex xl:flex-1 xl:flex-col"
         >
-          <fieldset aria-labelledby={legendId}>
+          <fieldset aria-labelledby={legendId} className="xl:flex-1">
             {/* A <legend> can't be laid out freely, so a heading-styled <p>
               names the group through aria-labelledby instead. */}
             <p
@@ -181,13 +188,20 @@ function TestSetup() {
             )}
           </fieldset>
 
-          <button type="submit" className={buttonClass("primary", "mt-3")}>
+          <button
+            type="submit"
+            className={buttonClass("primary", "mt-3 self-start")}
+          >
             Begin Test
           </button>
         </form>
       </div>
 
       <TrackRecordPanel record={trackRecord} className="xl:mt-8" />
+
+      {/* Spans both columns: as wide as the form's column and the track
+          record together. */}
+      <TestHistory setId={set.id} history={history} className="xl:col-span-2" />
     </div>
   );
 }

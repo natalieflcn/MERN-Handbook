@@ -131,11 +131,13 @@ function NoAttempts() {
       <div className="absolute inset-0 grid place-items-center rounded-xl bg-linear-to-b from-dark-200/40 to-dark-200/90 p-2">
         <div className="rounded-[20px] border border-green-edge bg-green-tint p-5 text-center shadow-2xl shadow-dark-200">
           <p className="font-display text-lg font-semibold text-light-0">
-            No attempts yet
+            No Attempts Yet
           </p>
-          <p className="mt-2 text-[14px] text-light-200">
-            Take this test once to start your track record. Your scores and
-            times will appear here.
+          <p className="mt-2 text-[14px] px-1 text-light-200">
+            Take this test once to begin tracking your progress.
+          </p>
+          <p className="mt-2 text-[14px] px-2 text-light-200">
+            Your scores and times will appear here.
           </p>
         </div>
       </div>

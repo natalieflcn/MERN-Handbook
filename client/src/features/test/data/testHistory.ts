@@ -64,13 +64,23 @@ function seed(
   };
 }
 
-// Newest first. The first set has three attempts, improving over time, so
-// its track record has something to show; most sets have none.
+// Newest first. The first set has twelve attempts, mostly improving over
+// time, so its track record has something to show and its test history
+// table has a second page; most sets have none.
 let history: TestSessionRecord[] = [
   seed(1, 0, [3, 4, 4, 2], 1),
   seed(0, 0, [4, 3, 2, 4, 1], 3),
   seed(0, 0, [3, 2, 3, 0, 2], 8),
   seed(0, 0, [2, 0, 1, 3, 0], 15),
+  seed(0, 0, [2, 1, 2, 0, 3], 19),
+  seed(0, 0, [1, 2, 0, 2, 1], 22),
+  seed(0, 0, [2, 2, 1, 1, 0], 26),
+  seed(0, 0, [1, 0, 2, 1, 0], 29),
+  seed(0, 0, [0, 1, 1, 2, 0], 33),
+  seed(0, 0, [1, 1, 0, 0, 2], 36),
+  seed(0, 0, [0, 0, 1, 1, 0], 40),
+  seed(0, 0, [1, 0, 0, 1, 0], 43),
+  seed(0, 0, [0, 0, 0, 1, 0], 47),
 ];
 
 export function getTestHistory(): readonly TestSessionRecord[] {

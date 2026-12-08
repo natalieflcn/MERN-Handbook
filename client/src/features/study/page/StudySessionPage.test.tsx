@@ -151,7 +151,7 @@ describe("study session: one card at a time", () => {
 
   it("shows the not-found page for an unknown set, linking back to its subject", async () => {
     await renderSession("nope");
-    expect(screen.getByRole("heading", { level: 1, name: "Not found" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Not Found" })).toBeInTheDocument();
     expect(screen.getByText("This set doesn't exist in Fixture.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Fixture sets" })).toHaveAttribute(
       "href",

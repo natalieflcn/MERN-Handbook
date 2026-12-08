@@ -169,10 +169,10 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
         url: "https://leetcode.com/",
       },
       {
-        name: "HackerRank",
+        name: "JavaScript Interview Hell",
         description:
-          "Coding challenges and an Interview Preparation Kit organized by topic, used by many companies for real assessments.",
-        url: "https://www.hackerrank.com/interview/interview-preparation-kit",
+          "Prepare for your next developer job with this free JavaScript interview quiz to boost your front-end development skills.",
+        url: "https://www.javascript-interview-hell.com/",
       },
       {
         name: "Skilled.dev",

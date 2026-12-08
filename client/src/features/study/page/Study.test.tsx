@@ -80,7 +80,7 @@ describe("Study page (set picker)", () => {
 
   it("shows the not-found page for an unknown subject, beside the sidebar", async () => {
     await renderRoutes(routes, { route: "/study/nope" });
-    expect(screen.getByRole("heading", { level: 1, name: "Not found" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Not Found" })).toBeInTheDocument();
     expect(screen.getByText("This subject doesn't exist.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to all subjects" })).toHaveAttribute(
       "href",
@@ -229,7 +229,7 @@ describe("set overview", () => {
 
   it("shows the not-found page for a set that isn't in that subject", async () => {
     await renderRoutes(routes, { route: `/study/${big.subject.id}/nope` });
-    expect(screen.getByRole("heading", { level: 1, name: "Not found" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Not Found" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: `Back to ${big.subject.name} sets` })).toBeInTheDocument();
     // The sidebar stays: the subject is highlighted, none of its sets are.
     expect(within(sidebar()).getByRole("link", { name: big.subject.name })).toHaveAttribute(

@@ -65,7 +65,7 @@ function CardList({
           {/* Phones: a line above the answer. From sm up: a line between
               the two columns instead. */}
           <div className="border-t border-line-200 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8">
-            <p className="font-mono text-[12px] tracking-[0.12em] text-muted-200">
+            <p className="font-mono text-[12px] tracking-[0.12em] text-green-0">
               ANSWER
             </p>
             <p className="mt-2 text-[15px] text-muted-100">{card.answer}</p>
@@ -96,21 +96,31 @@ function GuestPreview({ cards }: { cards: Flashcard[] }) {
       </div>
 
       <div className="absolute inset-0 grid place-items-center p-4">
-        <div className="max-w-md rounded-[20px] border border-green-edge bg-green-tint p-6 text-center shadow-2xl shadow-dark-200 sm:p-8">
-          <p className="font-display text-lg font-semibold text-light-0">
-            Sign up or log in to review questions
-          </p>
-          <p className="mt-2 text-[15px] text-light-200">
-            Create a free account to see every question and answer in this set,
-            take timed tests, and keep your progress between sessions.
-          </p>
-          <div className="flex gap-3 justify-center">
-            <ButtonLink to="/signup" className="mt-5">
-              Create an account
-            </ButtonLink>
-            <ButtonLink to="/login" className="mt-5" variant="secondary">
-              Login
-            </ButtonLink>
+        <div className="relative max-w-md overflow-hidden rounded-[20px] border border-green-edge bg-green-tint p-6 text-center shadow-2xl shadow-dark-200 sm:p-8">
+          {/* The same shimmer as the session summary's sign-up panel: a
+              soft band of light that sweeps across now and then, clipped by
+              overflow-hidden, and only there when motion is allowed. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/4 bg-linear-to-r from-transparent via-light-0/10 to-transparent motion-safe:block motion-safe:animate-shimmer"
+          />
+          {/* relative keeps the content painted above the shimmer. */}
+          <div className="relative">
+            <p className="font-display text-lg font-semibold text-light-0">
+              Sign up or log in to review questions
+            </p>
+            <p className="mt-2 text-[15px] text-light-200">
+              Create a free account to see every question and answer in this
+              set, take timed tests, and keep your progress between sessions.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <ButtonLink to="/signup" className="mt-5">
+                Create an account
+              </ButtonLink>
+              <ButtonLink to="/login" className="mt-5" variant="secondary">
+                Login
+              </ButtonLink>
+            </div>
           </div>
         </div>
       </div>

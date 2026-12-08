@@ -27,7 +27,9 @@ function RouteError({ contained = false }: { contained?: boolean }) {
   const back = details?.back ?? { to: "/", label: "Back to home" };
 
   return (
-    <div className="flex flex-col gap-5 ">
+    <div
+      className={`flex flex-col gap-5 ${contained ? "" : "page-container py-10"}`}
+    >
       <Link
         to={back.to}
         className="inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
