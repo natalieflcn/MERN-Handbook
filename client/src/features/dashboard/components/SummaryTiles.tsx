@@ -21,7 +21,7 @@ function SummaryTiles({ overview }: { overview: Overview }) {
   ] as const;
 
   return (
-    <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
       <div className={tile}>
         <div className="flex items-center justify-center gap-1">
           <h2 className={tileLabel}>Overall Average</h2>
@@ -70,11 +70,18 @@ function SubjectTile({
   return (
     <div className={`${tile} flex flex-col items-center text-center`}>
       <h2 className={tileLabel}>{label}</h2>
-      <p className="grid flex-1 place-items-center py-5 font-display text-[28px] font-semibold text-light-0">
-        {subject?.name ?? "—"}
-      </p>
+      <div className="flex flex-1 flex-col items-center justify-center py-4">
+        <p className="font-display text-[28px] font-semibold text-light-0">
+          {subject?.name ?? "—"}
+        </p>
+        {subject && (
+          <p className=" text-[13px] text-muted-200">
+            Average score: {subject.score}%
+          </p>
+        )}
+      </div>
       {subject && (
-        <div className="flex gap-3">
+        <div className="flex gap-3 mt-2">
           <Link
             to={`/study/${subject.subjectId}`}
             aria-label={`Study ${subject.name}`}

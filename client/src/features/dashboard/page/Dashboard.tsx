@@ -1,5 +1,5 @@
 import { useLoaderData } from "react-router";
-import { buttonClass } from "../../../components/ui/buttonStyles";
+import ButtonLink from "../../../components/ui/ButtonLink";
 import type { DashboardData } from "../loader";
 import SummaryTiles from "../components/SummaryTiles";
 import ActivityCalendar from "../components/ActivityCalendar";
@@ -33,7 +33,7 @@ function Dashboard() {
 
       <SummaryTiles overview={overview} />
 
-      <div className="grid gap-7 lg:grid-cols-2">
+      <div className="grid gap-8 lg:grid-cols-2">
         <ActivityCalendar
           title="Study Streak"
           unit="study session"
@@ -47,11 +47,8 @@ function Dashboard() {
       <MasteredSets sets={masteredSets} />
       <TestHistory sets={testedSets} />
 
-      {/* Not wired up yet: Account Settings has no page. */}
       <div className="flex justify-end">
-        <button type="button" className={buttonClass("primary")}>
-          Account Settings
-        </button>
+        <ButtonLink to="/account">Account Settings</ButtonLink>
       </div>
     </div>
   );

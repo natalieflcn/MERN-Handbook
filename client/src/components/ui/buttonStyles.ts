@@ -5,7 +5,7 @@
 // Each variant sets its own size and padding, so no two classes in one list
 // fight over the same property (Tailwind doesn't let the later class win).
 
-export type ButtonVariant = "primary" | "secondary" | "reveal";
+export type ButtonVariant = "primary" | "secondary" | "reveal" | "danger";
 
 const base =
   "inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] font-semibold motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0";
@@ -20,6 +20,8 @@ export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   // there; callers set its color (transparent, or green when it should show).
   reveal:
     "w-full text-[15px] border border-line-300 bg-surface-300 text-light-100 outline-2 outline-offset-2 hover:bg-dark-100",
+  // Actions that destroy data: Delete Account. White on red-100 is 4.9:1.
+  danger: "px-6 text-base bg-red-100 text-light-0 hover:bg-red-200",
 };
 
 export function buttonClass(

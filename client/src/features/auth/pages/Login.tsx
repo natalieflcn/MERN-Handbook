@@ -1,18 +1,74 @@
+import { Link } from "react-router";
+import { buttonClass } from "../../../components/ui/buttonStyles";
 import { useAuth } from "../useAuth";
+import * as authApi from "../authApi";
+import { useAuthForm } from "../hooks/useAuthForm";
+import { validateCurrentPassword, validateEmail } from "../validation";
+import AuthCard from "../components/AuthCard";
+import FormField from "../components/FormField";
+import PasswordField from "../components/PasswordField";
+import { FormAlert } from "../components/FormMessages";
+import { busy, textLink } from "../components/authStyles";
 
-// Placeholder until the real login form exists. Logs in whichever mock user
-// `currentUser` points to in AuthProvider. GuestOnly then redirects to their home.
+// /login — email and password. Once login() sets the user, GuestOnly
+// redirects: back to the page that sent the guest here, or to their home.
 function Login() {
   const { login } = useAuth();
+  const form = useAuthForm({
+    initial: { email: "", password: "" },
+    validate: (v) => ({
+      email: validateEmail(v.email),
+      password: validateCurrentPassword(v.password),
+    }),
+    onSubmit: async (v) => login(await authApi.login(v.email, v.password)),
+  });
 
   return (
-    <button
-      type="button"
-      onClick={login}
-      className="cursor-pointer rounded border border-light-200 px-4 py-2 hover:bg-dark-100"
+    <AuthCard
+      title="Log in"
+      description="Welcome back. Pick up where you left off."
+      footer={
+        <>
+          Don&apos;t have an account?{" "}
+          <Link to="/signup" className={textLink}>
+            Sign up
+          </Link>
+        </>
+      }
     >
-      Log in (mock)
-    </button>
+      <form
+        onSubmit={form.handleSubmit}
+        noValidate
+        className="flex flex-col gap-5"
+      >
+        <FormAlert message={form.formError} />
+        <FormField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          {...form.field("email")}
+        />
+        <div>
+          <PasswordField
+            label="Password"
+            autoComplete="current-password"
+            {...form.field("password")}
+          />
+          <p className="mt-2 text-right text-[14px]">
+            <Link to="/forgot-password" className={textLink}>
+              Forgot password?
+            </Link>
+          </p>
+        </div>
+        <button
+          type="submit"
+          aria-disabled={form.submitting || undefined}
+          className={buttonClass("primary", `w-full ${busy}`)}
+        >
+          {form.submitting ? "Logging in…" : "Log in"}
+        </button>
+      </form>
+    </AuthCard>
   );
 }
 

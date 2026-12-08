@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Navigate, Outlet, useLocation, type Location } from "react-router";
 import { useAuth } from "../features/auth/useAuth";
 import type { Role } from "../features/auth/AuthContext";
 import { homePathFor } from "../features/auth/homePath";
@@ -28,9 +28,22 @@ export function DenyRole({ role }: { role: Role }) {
   return <Outlet />;
 }
 
-// Login/signup/reset-password pages: logged-in users get sent to their home page.
+// Login/signup/reset-password pages: logged-in users get sent to their home
+// page, or back to the page RequireRole sent them away from (state.from).
+//
+// This is also how logging in redirects: Login only calls login(), and this
+// guard sends the user on. Login navigating too would start a second,
+// competing navigation.
 export function GuestOnly() {
   const { user } = useAuth();
-  if (user) return <Navigate to={homePathFor(user.role)} replace />;
+  const location = useLocation();
+
+  if (user) {
+    const from = (location.state as { from?: Location } | null)?.from;
+    const to = from
+      ? { pathname: from.pathname, search: from.search, hash: from.hash }
+      : homePathFor(user.role);
+    return <Navigate to={to} replace />;
+  }
   return <Outlet />;
 }

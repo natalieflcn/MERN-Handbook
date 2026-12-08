@@ -1,6 +1,9 @@
 import type { RouteObject } from "react-router";
 import { DenyRole, GuestOnly } from "./guards";
 import Login from "../features/auth/pages/Login";
+import Signup from "../features/auth/pages/Signup";
+import ForgotPassword from "../features/auth/pages/ForgotPassword";
+import ResetPassword from "../features/auth/pages/ResetPassword";
 import HomePage from "../features/guest/home/page/HomePage";
 import Resources from "../features/guest/resources/page/Resources";
 import { studyRoute } from "../features/study/studyRoute";
@@ -23,9 +26,9 @@ const PublicRoutes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> }, // "/" for guests
       { path: "login", element: <Login /> },
-      { path: "signup", element: <div>signup</div> },
-      { path: "forgot-password", element: <div>forgot-password</div> },
-      { path: "reset-password", element: <div>reset-password</div> },
+      { path: "signup", element: <Signup /> },
+      { path: "forgot-password", element: <ForgotPassword /> },
+      { path: "reset-password", element: <ResetPassword /> },
     ],
   },
 

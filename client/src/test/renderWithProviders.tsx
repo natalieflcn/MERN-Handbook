@@ -18,7 +18,9 @@ interface Options {
 export const STUDENT: User = {
   id: "u1",
   name: "Test Student",
+  email: "student@example.com",
   role: "student",
+  joinedAt: new Date(2026, 10, 2).getTime(),
 };
 
 // Renders the given routes inside an in-memory data router (so loaders run)
@@ -49,7 +51,14 @@ export async function renderRoutes(
   }
 
   return render(
-    <AuthContext.Provider value={{ user, login: () => {}, logout: () => {} }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        login: () => {},
+        logout: () => {},
+        updateUser: () => {},
+      }}
+    >
       <RouterProvider router={router} />
     </AuthContext.Provider>,
   );

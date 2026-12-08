@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import SummaryTiles from "./SummaryTiles";
-import { overview } from "./fixtures";
+import { overview, subjectScore } from "./fixtures";
 import type { Overview } from "../scores";
 
 const setup = (data: Overview) =>
@@ -22,7 +22,7 @@ describe("SummaryTiles", () => {
   });
 
   it("says there are no tests yet instead of an average", () => {
-    setup(overview({ average: null }));
+    setup(overview({ average: null, strongest: null, weakest: null }));
     expect(screen.getByText("No tests yet")).toBeInTheDocument();
     expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
   });
@@ -44,10 +44,24 @@ describe("SummaryTiles", () => {
     expect(screen.getByRole("link", { name: "Test JavaScript" })).toHaveAttribute("href", "/test/javascript");
   });
 
+  it("shows each subject's average score under its name", () => {
+    setup(
+      overview({
+        strongest: subjectScore({ subjectId: "react", name: "React.js", score: 90 }),
+        weakest: subjectScore({ score: 48 }),
+      }),
+    );
+    const strongest = screen.getByRole("heading", { name: "Strongest Subject" }).parentElement!;
+    const weakest = screen.getByRole("heading", { name: "Weakest Subject" }).parentElement!;
+    expect(strongest).toHaveTextContent("React.jsAverage score: 90%");
+    expect(weakest).toHaveTextContent("JavaScriptAverage score: 48%");
+  });
+
   it("shows a dash and no buttons for a missing subject", () => {
     setup(overview({ weakest: null }));
     const weakest = screen.getByRole("heading", { name: "Weakest Subject" }).parentElement!;
     expect(weakest).toHaveTextContent("Weakest Subject—");
+    expect(weakest).not.toHaveTextContent("Average score");
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
