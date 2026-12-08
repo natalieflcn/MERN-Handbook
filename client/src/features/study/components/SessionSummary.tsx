@@ -7,8 +7,8 @@ import {
   type SessionInsights,
   type SessionProgress,
 } from "../leitner/leitner";
-import type { StudyLocationState } from "../page/Study";
 import { GRADE_OPTIONS } from "../grades";
+import { formatDuration } from "../formatDuration";
 
 interface SessionSummaryProps {
   // The set title block and the session stats panel, shared with the
@@ -206,16 +206,6 @@ function GradeMix({
   );
 }
 
-function formatDuration(ms: number): string {
-  const totalSeconds = Math.max(1, Math.round(ms / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  if (minutes > 0) return `${minutes}m ${seconds}s`;
-  return `${seconds}s`;
-}
-
 // Extra numbers about how the session went, from this session only. Each
 // statistic is a column, separated by a divider; the columns fill the panel's
 // height (it matches "Your grades") and center their content. On phones they
@@ -349,15 +339,12 @@ function SummaryFooter({
   subject: Pick<Subject, "id" | "name">;
   onRestart: () => void;
 }) {
-  // Reopens this set's subject on the Study page, like the back link at the
-  // top. With the planned /study/:subjectId URLs this becomes a plain link.
-  const backState: StudyLocationState = { subjectId: subject.id };
   const actions = (
     <>
       <button type="button" onClick={onRestart} className={buttonClass()}>
         Study This Set Again
       </button>
-      <ButtonLink to="/study" state={backState} variant="secondary">
+      <ButtonLink to={`/study/${subject.id}`} variant="secondary">
         Return to {subject.name}
       </ButtonLink>
     </>

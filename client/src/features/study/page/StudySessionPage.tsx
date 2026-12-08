@@ -1,49 +1,51 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import { FiArrowLeft } from "react-icons/fi";
-import { useAuth } from "../../../auth/useAuth";
+import { useAuth } from "../../auth/useAuth";
 import type { FlashcardSet, Subject } from "../types";
-import { findSet } from "../data/mockStudyData";
+import type { SetData } from "./loaders";
 import { useStudySession } from "../hooks/useStudySession";
 import { useGradeShortcuts } from "../hooks/useGradeShortcuts";
-import type { StudyLocationState } from "./Study";
 import StudyCard from "../components/StudyCard";
+import TryHistory from "../components/TryHistory";
 import GradePanel from "../components/GradePanel";
 import SessionStats from "../components/SessionStats";
 import SessionSummary from "../components/SessionSummary";
 
-// /study/:setId — a Leitner session over one set. Guests start every card
-// fresh, and the session resets when they leave or refresh the page.
+// /study/:subjectId/:setId/session — a Leitner session over one set. The
+// loader has already checked the set exists in that subject. Guests start
+// every card fresh, and the session resets when they leave or refresh the
+// page.
 function StudySessionPage() {
-  const { setId = "" } = useParams();
-  const found = findSet(setId);
-  const backState: StudyLocationState = { subjectId: found?.subject.id };
+  const { subject, set } = useLoaderData<SetData>();
+
+  // Counts restarts. It's part of StudySession's key, so "Study This Set
+  // Again" remounts the session: the hook, the reveal state and the clock
+  // all start over from their initial values, with nothing to reset by hand.
+  const [run, setRun] = useState(0);
 
   return (
     // This page scrolls normally (no data-fit-screen), so nothing inside it
     // needs its own scrollbar.
     <div className="page-container flex flex-col py-6">
+      {/* Back to the set's overview, where the session was started. */}
       <Link
-        to="/study"
-        state={backState}
+        to={`/study/${subject.id}/${set.id}`}
         className="self-start inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
       >
         <FiArrowLeft aria-hidden="true" />
-        {found ? `Back to ${found.subject.name} sets` : "Back to all sets"}
+        Back to {set.title}
       </Link>
 
-      {found ? (
-        <StudySession key={found.set.id} {...found} />
-      ) : (
-        <div className="mt-8">
-          <h1 className="font-display text-3xl font-semibold text-light-0">
-            Set not found
-          </h1>
-          <p className="mt-2 text-muted-100">
-            This set doesn't exist or isn't available.
-          </p>
-        </div>
-      )}
+      {/* A new key means a fresh session: when the set changes (going
+          straight from one set's session to another's keeps this page
+          mounted) and on every restart. */}
+      <StudySession
+        key={`${set.id}-${run}`}
+        subject={subject}
+        set={set}
+        onRestart={() => setRun((r) => r + 1)}
+      />
     </div>
   );
 }
@@ -57,9 +59,11 @@ function StudySessionPage() {
 function StudySession({
   subject,
   set,
+  onRestart,
 }: {
   subject: Subject;
   set: FlashcardSet;
+  onRestart: () => void;
 }) {
   const { user } = useAuth();
   const {
@@ -72,7 +76,6 @@ function StudySession({
     finished,
     retiredCards,
     answer,
-    restart,
   } = useStudySession(set.cards);
 
   const inProgress = !finished && currentCard && currentProgress;
@@ -88,13 +91,6 @@ function StudySession({
   function toggleAnswer() {
     setShownTurn(revealed ? null : session.turn);
     setSeenTurn(session.turn);
-  }
-
-  // A restarted session counts turns from 0 again, so clear these too.
-  function handleRestart() {
-    setShownTurn(null);
-    setSeenTurn(null);
-    restart();
   }
 
   useGradeShortcuts(Boolean(inProgress) && seen, answer);
@@ -122,7 +118,7 @@ function StudySession({
         retiredCards={retiredCards}
         isGuest={user === null}
         subject={subject}
-        onRestart={handleRestart}
+        onRestart={onRestart}
       />
     );
   }
@@ -138,7 +134,7 @@ function StudySession({
         key={session.turn}
         className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
         card={currentCard}
-        progress={currentProgress}
+        meta={<TryHistory grades={currentProgress.grades} />}
         revealed={revealed}
         onToggleAnswer={toggleAnswer}
       />

@@ -7,7 +7,7 @@ const MOCK_USERS: Record<Role, User> = {
 };
 
 // Change this to MOCK_USERS.admin to test the admin experience.
-const currentUser: User = MOCK_USERS.admin;
+const currentUser: User = MOCK_USERS.student;
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);

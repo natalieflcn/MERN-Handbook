@@ -1,12 +1,12 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import type { Flashcard } from "../types";
-import { MAX_ANSWERS, type CardProgress, type Grade } from "../leitner/leitner";
-import { gradeOption } from "../grades";
 
 interface StudyCardProps {
   card: Flashcard;
-  progress: CardProgress;
+  // Shown top right, opposite the QUESTION label: the try history in a
+  // study session, the countdown in a test.
+  meta?: ReactNode;
   revealed: boolean;
   onToggleAnswer: () => void;
   className?: string;
@@ -14,10 +14,10 @@ interface StudyCardProps {
 
 // The card itself: question, then the answer once revealed. Grading lives in
 // GradePanel, so on large screens the card gets its own column and nothing
-// competes with it.
+// competes with it. Used by study sessions and tests alike.
 function StudyCard({
   card,
-  progress,
+  meta,
   revealed,
   onToggleAnswer,
   className = "",
@@ -34,7 +34,7 @@ function StudyCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[13px]">
         <span className="text-xs tracking-[0.12em] text-green-0">QUESTION</span>
-        <TryHistory grades={progress.grades} />
+        {meta}
       </div>
 
       {/* The text starts at the top of the card; flex-1 keeps the button at
@@ -76,55 +76,6 @@ function StudyCard({
         {revealed ? "Hide Answer" : "Reveal Answer"}
       </button>
     </article>
-  );
-}
-
-// "Try 2 of 3" plus one small square per try: tries already made show the
-// grade given this session in its color, the current try is outlined, and
-// tries not yet reached are faint.
-function TryHistory({ grades }: { grades: Grade[] }) {
-  const current = grades.length + 1;
-
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="text-muted-200">
-        Try {current} of {MAX_ANSWERS}
-      </span>
-      <ol aria-label="Grades given to this card" className="flex gap-1">
-        {Array.from({ length: MAX_ANSWERS }, (_, i) => {
-          const grade = grades[i];
-          const option = grade ? gradeOption(grade) : null;
-          const isNow = i === grades.length;
-
-          if (option) {
-            return (
-              <li
-                key={i}
-                className={`grid size-6 place-items-center rounded-md border text-[12px] font-bold ${option.chipClass}`}
-              >
-                <span aria-hidden="true">{option.value}</span>
-                <span className="sr-only">
-                  Try {i + 1}: graded {option.value}, {option.label}
-                </span>
-              </li>
-            );
-          }
-          return (
-            <li
-              key={i}
-              aria-current={isNow ? "step" : undefined}
-              className={`size-6 rounded-md border ${
-                isNow ? "border-muted-200 border-dashed" : "border-line-300"
-              }`}
-            >
-              <span className="sr-only">
-                Try {i + 1}: {isNow ? "now" : "not yet"}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
   );
 }
 

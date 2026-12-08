@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import { useAuth } from "../auth/useAuth";
-import type { Role } from "../auth/AuthContext";
-import { homePathFor } from "../auth/homePath";
+import { useAuth } from "../features/auth/useAuth";
+import type { Role } from "../features/auth/AuthContext";
+import { homePathFor } from "../features/auth/homePath";
 
 // Only lets users with `role` through. Guests go to /login (remembering where
 // they were headed); logged-in users with the wrong role go to /unauthorized.

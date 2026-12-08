@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SUBJECTS, countCards, findSet } from "./mockStudyData";
+import { SUBJECTS, countCards, findSubject } from "./mockStudyData";
 
 // Guards the content file, since it's edited by hand: ids must be unique (the
 // pages and sessions look things up by id) and sets must respect the rules.
@@ -29,11 +29,9 @@ describe("mock study data", () => {
     }
   });
 
-  it("finds a set with its subject, and returns null for unknown ids", () => {
-    const found = findSet("react-hooks");
-    expect(found?.subject.id).toBe("react");
-    expect(found?.set.title).toBe("Hooks");
-    expect(findSet("does-not-exist")).toBeNull();
+  it("finds a subject by id, and returns undefined for unknown ids", () => {
+    expect(findSubject("react")?.name).toBe("React.js");
+    expect(findSubject("does-not-exist")).toBeUndefined();
   });
 
   it("counts every card in a subject", () => {

@@ -1,4 +1,4 @@
-import { useAuth } from "../../../auth/useAuth";
+import { useAuth } from "../useAuth";
 
 // Placeholder until the real login form exists. Logs in whichever mock user
 // `currentUser` points to in AuthProvider. GuestOnly then redirects to their home.

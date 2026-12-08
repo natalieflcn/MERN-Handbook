@@ -4,19 +4,38 @@ import { FiChevronDown } from "react-icons/fi";
 import type { Subject } from "../types";
 
 interface SubjectSidebarProps {
+  // Which section the links go to: "/study" or "/test".
+  basePath: string;
   subjects: Subject[];
-  selectedId: string;
-  onSelect: (subjectId: string) => void;
+  // The subject whose page or set is open. None when the URL names a
+  // subject that doesn't exist.
+  selectedId?: string;
+  // The set whose overview is open, if any.
+  selectedSetId?: string;
 }
 
 // Every subject, each with a caret to show or hide its sets. On large screens
 // the Study page fits the screen, so the sidebar fills its column's full
 // height without moving and only its list scrolls.
-function SubjectSidebar({ subjects, selectedId, onSelect }: SubjectSidebarProps) {
+function SubjectSidebar({
+  basePath,
+  subjects,
+  selectedId,
+  selectedSetId,
+}: SubjectSidebarProps) {
   // Which subjects are expanded. Starts with the selected one open.
   const [expanded, setExpanded] = useState<Set<string>>(
-    () => new Set([selectedId]),
+    () => new Set(selectedId ? [selectedId] : []),
   );
+
+  // Selecting a subject (a link, or the browser's back button) also opens
+  // it, so its sets are visible. This runs during render, not in an effect:
+  // React re-renders straight away with the new state, before painting.
+  const [openedFor, setOpenedFor] = useState(selectedId);
+  if (openedFor !== selectedId) {
+    setOpenedFor(selectedId);
+    if (selectedId) setExpanded((prev) => new Set(prev).add(selectedId));
+  }
 
   function toggle(subjectId: string) {
     setExpanded((prev) => {
@@ -25,12 +44,6 @@ function SubjectSidebar({ subjects, selectedId, onSelect }: SubjectSidebarProps)
       else next.add(subjectId);
       return next;
     });
-  }
-
-  function select(subjectId: string) {
-    onSelect(subjectId);
-    // Picking a subject also opens it, so its sets are visible.
-    setExpanded((prev) => new Set(prev).add(subjectId));
   }
 
   return (
@@ -48,20 +61,26 @@ function SubjectSidebar({ subjects, selectedId, onSelect }: SubjectSidebarProps)
       <ul className="flex scrollbar-subtle flex-col gap-1 overflow-y-auto overscroll-contain p-3 pr-4 lg:min-h-0 lg:flex-1">
         {subjects.map((s) => {
           const selected = s.id === selectedId;
+          // "page" when this subject's own page is open; "true" (part of
+          // where you are) when one of its sets is open instead.
+          const subjectCurrent = selected
+            ? selectedSetId
+              ? "true"
+              : "page"
+            : undefined;
           const open = expanded.has(s.id);
           const listId = `sidebar-sets-${s.id}`;
 
           return (
             <li key={s.id}>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => select(s.id)}
-                  aria-current={selected ? "true" : undefined}
-                  className="min-w-0 flex-1 cursor-pointer truncate rounded-lg px-3 py-2 text-left font-semibold text-light-200 hover:bg-surface-200 hover:text-light-0 focus-visible:outline-2 focus-visible:outline-green-0 aria-[current]:text-green-0 motion-safe:transition-colors"
+                <Link
+                  to={`${basePath}/${s.id}`}
+                  aria-current={subjectCurrent}
+                  className="min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left font-semibold text-light-200 hover:bg-surface-200 hover:text-light-0 focus-visible:outline-2 focus-visible:outline-green-0 aria-[current]:text-green-0 motion-safe:transition-colors"
                 >
                   {s.name}
-                </button>
+                </Link>
                 <button
                   type="button"
                   onClick={() => toggle(s.id)}
@@ -77,7 +96,8 @@ function SubjectSidebar({ subjects, selectedId, onSelect }: SubjectSidebarProps)
                 </button>
               </div>
 
-              {/* The subject's sets, as shortcuts straight into a session. */}
+              {/* The subject's sets, each linking to its overview (Study) or
+                  test setup (Test). */}
               <ul
                 id={listId}
                 hidden={!open}
@@ -86,8 +106,13 @@ function SubjectSidebar({ subjects, selectedId, onSelect }: SubjectSidebarProps)
                 {s.sets.map((set) => (
                   <li key={set.id}>
                     <Link
-                      to={`/study/${set.id}`}
-                      className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-[14px] text-muted-100 hover:bg-surface-200 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-green-0"
+                      to={`${basePath}/${s.id}/${set.id}`}
+                      aria-current={
+                        selected && set.id === selectedSetId
+                          ? "page"
+                          : undefined
+                      }
+                      className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-[14px] text-muted-100 hover:bg-surface-200 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-green-0 aria-[current]:bg-surface-200 aria-[current]:text-green-0"
                     >
                       <span className="min-w-0 truncate">{set.title}</span>
                       <span className="flex-none font-mono text-[12px] text-muted-200">

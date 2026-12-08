@@ -1,4 +1,4 @@
-import type { FlashcardSet, Subject } from "../types";
+import type { Subject } from "../types";
 
 // Placeholder content for building the Study pages before the backend exists.
 // Edit freely: the pages read everything from here. Keep each set at 25 cards
@@ -281,13 +281,6 @@ export function countCards(subject: Subject): number {
   return subject.sets.reduce((sum, set) => sum + set.cards.length, 0);
 }
 
-// Looks a set up by id, along with the subject it belongs to.
-export function findSet(
-  setId: string,
-): { subject: Subject; set: FlashcardSet } | null {
-  for (const subject of SUBJECTS) {
-    const set = subject.sets.find((s) => s.id === setId);
-    if (set) return { subject, set };
-  }
-  return null;
+export function findSubject(subjectId: string): Subject | undefined {
+  return SUBJECTS.find((s) => s.id === subjectId);
 }

@@ -1,4 +1,4 @@
-import { useAuth } from "../../auth/useAuth";
+import { useAuth } from "../../features/auth/useAuth";
 import AdminLayout from "./AdminLayout";
 import MainLayout from "./MainLayout";
 import StudentLayout from "./StudentLayout";

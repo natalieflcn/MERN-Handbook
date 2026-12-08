@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
-import { useAuth } from "../../../auth/useAuth";
+import { useAuth } from "../useAuth";
 
 // Visiting /logout clears the session and sends the user back to the guest home.
 // logout() and navigate() run in the same effect, so React applies both together

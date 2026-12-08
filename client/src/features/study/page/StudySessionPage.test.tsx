@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import StudySessionPage from "./StudySessionPage";
-import Study from "./Study";
 import { renderRoutes, STUDENT } from "../../../test/renderWithProviders";
+import { studyRoute } from "../studyRoute";
 import type { Subject } from "../types";
 
 // A small, fixed set of content so the tests can predict exactly what shows.
-// "Fixture" is the second subject, so going back to it proves the selected
-// subject was carried over (the default would be "Alpha").
+// "Fixture" is the second subject, so going back to it proves the link names
+// the right subject (plain /study would show "Alpha").
 vi.mock("../data/mockStudyData", () => {
   const card = (n: number) => ({
     id: `q${n}`,
@@ -40,23 +39,19 @@ vi.mock("../data/mockStudyData", () => {
   return {
     SUBJECTS,
     countCards: (s: Subject) => s.sets.reduce((n, set) => n + set.cards.length, 0),
-    findSet: (id: string) => {
-      for (const subject of SUBJECTS) {
-        const set = subject.sets.find((s) => s.id === id);
-        if (set) return { subject, set };
-      }
-      return null;
-    },
+    findSubject: (id: string) => SUBJECTS.find((s) => s.id === id),
   };
 });
 
-const routes = [
-  { path: "/study", element: <Study /> },
-  { path: "/study/:setId", element: <StudySessionPage /> },
-];
+const routes = [studyRoute];
 
-function renderSession(setId = "four", user: typeof STUDENT | null = null) {
-  renderRoutes(routes, { route: `/study/${setId}`, user });
+// Both test sets live in "fixture"; pass `subjectId` to try other URLs.
+async function renderSession(
+  setId = "four",
+  user: typeof STUDENT | null = null,
+  subjectId = "fixture",
+) {
+  await renderRoutes(routes, { route: `/study/${subjectId}/${setId}/session`, user });
   return userEvent.setup();
 }
 
@@ -80,11 +75,14 @@ beforeEach(() => {
 });
 
 describe("study session: one card at a time", () => {
-  it("starts on the first card with the answer hidden and grading locked", () => {
-    renderSession();
+  it("starts on the first card with the answer hidden and grading locked", async () => {
+    await renderSession();
 
     expect(screen.getByRole("heading", { level: 1, name: "Four Cards" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Back to Fixture sets/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Four Cards" })).toHaveAttribute(
+      "href",
+      "/study/fixture/four",
+    );
     expect(screen.getByText("4 of 4 cards remaining")).toBeInTheDocument();
     expect(screen.getByText("Try 1 of 3")).toBeInTheDocument();
     expect(screen.getByText("Question 1?")).toBeInTheDocument();
@@ -93,13 +91,13 @@ describe("study session: one card at a time", () => {
     for (const button of gradeButtons()) expect(button).toBeDisabled();
   });
 
-  it("never shows boxes to the user", () => {
-    renderSession();
+  it("never shows boxes to the user", async () => {
+    await renderSession();
     expect(screen.queryByText(/Box \d/)).not.toBeInTheDocument();
   });
 
   it("reveals the answer and unlocks grading; hiding it keeps grading unlocked", async () => {
-    const user = renderSession();
+    const user = await renderSession();
 
     await user.click(screen.getByRole("button", { name: "Reveal Answer" }));
     expect(screen.getByText("Answer 1.")).toBeInTheDocument();
@@ -113,7 +111,7 @@ describe("study session: one card at a time", () => {
   });
 
   it("grading moves to the next card and resets the reveal", async () => {
-    const user = renderSession();
+    const user = await renderSession();
     await revealAndGrade(user, 4);
 
     expect(screen.getByText("Question 2?")).toBeInTheDocument();
@@ -128,7 +126,7 @@ describe("study session: one card at a time", () => {
   });
 
   it("shows the grades a card was given on earlier tries this session", async () => {
-    const user = renderSession();
+    const user = await renderSession();
     await revealAndGrade(user, 2); // Question 1: Shaky
     await revealAndGrade(user, 4); // Question 2: mastered → Question 1 returns
 
@@ -140,7 +138,7 @@ describe("study session: one card at a time", () => {
   });
 
   it("grades with keys 1–4, but only after the answer was revealed", async () => {
-    const user = renderSession();
+    const user = await renderSession();
 
     await user.keyboard("4");
     expect(screen.getByText("Question 1?")).toBeInTheDocument();
@@ -151,24 +149,48 @@ describe("study session: one card at a time", () => {
     expect(screen.getByText("1 card mastered")).toBeInTheDocument();
   });
 
-  it("shows 'Set not found' for an unknown set", () => {
-    renderSession("nope");
-    expect(screen.getByRole("heading", { name: "Set not found" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Back to all sets/ })).toBeInTheDocument();
+  it("shows the not-found page for an unknown set, linking back to its subject", async () => {
+    await renderSession("nope");
+    expect(screen.getByRole("heading", { level: 1, name: "Not found" })).toBeInTheDocument();
+    expect(screen.getByText("This set doesn't exist in Fixture.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Fixture sets" })).toHaveAttribute(
+      "href",
+      "/study/fixture",
+    );
   });
 
-  it("goes back to the set's own subject on the Study page", async () => {
-    const user = renderSession();
-    await user.click(screen.getByRole("link", { name: /Back to Fixture sets/ }));
+  it("shows the not-found page for a set under the wrong subject", async () => {
+    await renderSession("four", null, "alpha");
+    expect(screen.getByText("This set doesn't exist in Alpha.")).toBeInTheDocument();
+  });
 
-    expect(screen.getByRole("heading", { level: 2, name: "Fixture" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Fixture" })).toHaveAttribute("aria-current", "true");
+  it("shows the not-found page for an unknown subject", async () => {
+    await renderSession("four", null, "nope");
+    expect(screen.getByText("This subject doesn't exist.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to all subjects" })).toHaveAttribute(
+      "href",
+      "/study",
+    );
+  });
+
+  it("goes back to the set's overview, with the set highlighted in the sidebar", async () => {
+    const user = await renderSession();
+    await user.click(screen.getByRole("link", { name: "Back to Four Cards" }));
+
+    // The session page has the same h1, so wait for something only the
+    // overview has.
+    expect(await screen.findByRole("link", { name: "Start Studying" })).toBeInTheDocument();
+    const sidebar = screen.getByRole("navigation", { name: "Subjects" });
+    expect(within(sidebar).getByRole("link", { name: /Four Cards/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });
 
 describe("session summary", () => {
   it("every card mastered first try: no review section, all grades are 4", async () => {
-    const user = renderSession();
+    const user = await renderSession();
     for (let i = 0; i < 4; i++) await revealAndGrade(user, 4);
 
     const heading = screen.getByRole("heading", { name: "Session Complete" });
@@ -191,7 +213,7 @@ describe("session summary", () => {
   });
 
   it("every card retired: shows the first 3 to review and counts answers", async () => {
-    const user = renderSession();
+    const user = await renderSession();
     // 4 cards × 3 tries, always "Don't Know".
     for (let i = 0; i < 12; i++) await revealAndGrade(user, 1);
 
@@ -210,7 +232,7 @@ describe("session summary", () => {
   });
 
   it("counts 'Mastered in N Tries' and 'Cards Improved'", async () => {
-    const user = renderSession();
+    const user = await renderSession();
     // Q1: 1 → (later) 4 on its 2nd try. Others mastered first try.
     await revealAndGrade(user, 1); // Q1 try 1
     await revealAndGrade(user, 4); // Q2 → Q1 comes back
@@ -230,7 +252,7 @@ describe("session summary", () => {
     // Session starts at t=0s and the last answer lands at t=30s.
     let now = 0;
     vi.spyOn(Date, "now").mockImplementation(() => now);
-    const user = renderSession("solo");
+    const user = await renderSession("solo");
     now = 30_000;
     await revealAndGrade(user, 4);
 
@@ -239,7 +261,7 @@ describe("session summary", () => {
   });
 
   it("restarts a fresh session with grading locked again", async () => {
-    const user = renderSession();
+    const user = await renderSession();
     for (let i = 0; i < 4; i++) await revealAndGrade(user, 4);
     await user.click(screen.getByRole("button", { name: "Study This Set Again" }));
 
@@ -250,7 +272,7 @@ describe("session summary", () => {
   });
 
   it("restart of a one-card set doesn't carry over the reveal (turn numbers repeat)", async () => {
-    const user = renderSession("solo");
+    const user = await renderSession("solo");
     await revealAndGrade(user, 4); // finishes at turn 1; the reveal was at turn 0
     await user.click(screen.getByRole("button", { name: "Study This Set Again" }));
 
@@ -259,22 +281,23 @@ describe("session summary", () => {
   });
 
   it("shows guests the sign-up panel", async () => {
-    const user = renderSession("solo");
+    const user = await renderSession("solo");
     await revealAndGrade(user, 4);
     expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/signup");
   });
 
   it("hides the sign-up panel from signed-in students", async () => {
-    const user = renderSession("solo", STUDENT);
+    const user = await renderSession("solo", STUDENT);
     await revealAndGrade(user, 4);
     expect(screen.queryByRole("link", { name: "Create an account" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Study This Set Again" })).toBeInTheDocument();
   });
 
   it("'Return to {subject}' goes back to the Study page", async () => {
-    const user = renderSession("solo");
+    const user = await renderSession("solo");
     await revealAndGrade(user, 4);
     await user.click(screen.getByRole("link", { name: "Return to Fixture" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Study" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Study" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Fixture" })).toBeInTheDocument();
   });
 });

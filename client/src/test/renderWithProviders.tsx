@@ -1,33 +1,56 @@
-import type { ReactNode } from "react";
 import { render } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, type InitialEntry } from "react-router";
-import { AuthContext, type User } from "../auth/AuthContext";
+import {
+  RouterProvider,
+  createMemoryRouter,
+  type InitialEntry,
+  type RouteObject,
+} from "react-router";
+import { AuthContext, type User } from "../features/auth/AuthContext";
+import RouteError from "../router/RouteError";
 
 interface Options {
   // null = guest (the default).
   user?: User | null;
-  // Where the in-memory router starts, e.g. "/study/js-scope".
+  // Where the in-memory router starts, e.g. "/study/javascript".
   route?: InitialEntry;
 }
 
-export const STUDENT: User = { id: "u1", name: "Test Student", role: "student" };
+export const STUDENT: User = {
+  id: "u1",
+  name: "Test Student",
+  role: "student",
+};
 
-// Renders the given routes inside an in-memory router and a fixed auth value,
-// so tests choose guest or student directly instead of depending on
-// AuthProvider's hand-edited currentUser.
-export function renderRoutes(
-  routes: { path: string; element: ReactNode }[],
+// Renders the given routes inside an in-memory data router (so loaders run)
+// and a fixed auth value, so tests choose guest or student directly instead
+// of depending on AuthProvider's hand-edited currentUser. Like the app, the
+// routes sit under RouteError, so a loader's 404 shows the real error page.
+//
+// Async: loaders run before the first page can render, so this waits for
+// them. Tests `await renderRoutes(...)`, then query the page as usual.
+export async function renderRoutes(
+  routes: RouteObject[],
   { user = null, route = "/" }: Options = {},
 ) {
+  const router = createMemoryRouter(
+    [{ errorElement: <RouteError />, children: routes }],
+    { initialEntries: [route] },
+  );
+
+  if (!router.state.initialized) {
+    await new Promise<void>((resolve) => {
+      const unsubscribe = router.subscribe((state) => {
+        if (state.initialized) {
+          unsubscribe();
+          resolve();
+        }
+      });
+    });
+  }
+
   return render(
     <AuthContext.Provider value={{ user, login: () => {}, logout: () => {} }}>
-      <MemoryRouter initialEntries={[route]}>
-        <Routes>
-          {routes.map((r) => (
-            <Route key={r.path} path={r.path} element={r.element} />
-          ))}
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </AuthContext.Provider>,
   );
 }

@@ -115,6 +115,21 @@
     }
   }
 
+  /* Invisible for a moment, then fades in (used by Spinner). The delay is
+     part of the animation and `both` holds opacity 0 until it ends, so
+     anything that finishes loading sooner never shows a spinner at all.
+     Opacity only, no movement, so it runs even with reduced motion. */
+  --animate-fade-in-late: fade-in 200ms ease-out 400ms both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
   /* One quick diagonal sweep across the element, then a pause before the
      next.  */
   @keyframes shimmer {

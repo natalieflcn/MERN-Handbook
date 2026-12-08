@@ -1,5 +1,5 @@
 import { RouterProvider } from "react-router";
-import AuthProvider from "./auth/AuthProvider";
+import AuthProvider from "./features/auth/AuthProvider";
 import AppRouter from "./router/AppRouter";
 
 // AuthProvider wraps the router so every route, layout and guard can call useAuth().

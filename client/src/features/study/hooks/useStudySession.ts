@@ -10,6 +10,16 @@ import {
   type Session,
 } from "../leitner/leitner";
 
+// A fresh session over these cards, with its first card already drawn.
+// Restarting doesn't call this again: StudySessionPage remounts the session
+// instead, so the state initializer runs again.
+function newSession(cards: Flashcard[]): Session {
+  return startSession(
+    cards.map((c) => c.id),
+    Math.random,
+  );
+}
+
 // Runs one Leitner session over a set's cards. All rules live in leitner.ts;
 // this hook only keeps the session in React state and looks up card content.
 //
@@ -17,12 +27,7 @@ import {
 // updater: React may call updaters twice in development (Strict Mode), and
 // two different random draws would disagree.
 export function useStudySession(cards: Flashcard[]) {
-  const [session, setSession] = useState<Session>(() =>
-    startSession(
-      cards.map((c) => c.id),
-      Math.random,
-    ),
-  );
+  const [session, setSession] = useState<Session>(() => newSession(cards));
 
   const cardsById = useMemo(
     () => new Map(cards.map((c) => [c.id, c])),
@@ -41,24 +46,13 @@ export function useStudySession(cards: Flashcard[]) {
   // The clock starts at mount, so time spent on the first card before
   // answering counts as study time (intended). Clock reads happen only in the initializer and event handlers, never
   // while rendering.
-  const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [startedAt] = useState(() => Date.now());
   const [endedAt, setEndedAt] = useState<number | null>(null);
 
   function answer(grade: Grade) {
     const next = answerAndAdvance(session, grade, Math.random);
     setSession(next);
     if (isFinished(next)) setEndedAt(Date.now());
-  }
-
-  function restart() {
-    setSession(
-      startSession(
-        cards.map((c) => c.id),
-        Math.random,
-      ),
-    );
-    setStartedAt(Date.now());
-    setEndedAt(null);
   }
 
   // Cards that used all their answers without being mastered: the natural
@@ -79,6 +73,5 @@ export function useStudySession(cards: Flashcard[]) {
     finished: isFinished(session),
     retiredCards,
     answer,
-    restart,
   };
 }

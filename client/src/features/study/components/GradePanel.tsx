@@ -6,6 +6,9 @@ interface GradePanelProps {
   // Grading unlocks once the answer has been shown.
   enabled: boolean;
   onGrade: (grade: Grade) => void;
+  // The line under each grade saying what it does to the card ("Returns for
+  // review soonest"). Leitner only: a test just records the grade.
+  showEffects?: boolean;
   className?: string;
 }
 
@@ -13,7 +16,12 @@ interface GradePanelProps {
 // width row: the number, then its full wording with what it does to the card
 // on the line below. On phones the four grades fit in a 2×2 grid with
 // one-word labels.
-function GradePanel({ enabled, onGrade, className = "" }: GradePanelProps) {
+function GradePanel({
+  enabled,
+  onGrade,
+  showEffects = true,
+  className = "",
+}: GradePanelProps) {
   const headingId = useId();
 
   return (
@@ -60,11 +68,13 @@ function GradePanel({ enabled, onGrade, className = "" }: GradePanelProps) {
               <span className="block">{g.description}</span>{" "}
               {/* Muted so the panel stays calm; it takes the badge's color when
                   the grade is hovered or focused (only once grading is enabled). */}
-              <span
-                className={`block text-[13px] text-muted-200 motion-safe:transition-colors ${g.effectHoverClass}`}
-              >
-                {g.effect}
-              </span>
+              {showEffects && (
+                <span
+                  className={`block text-[13px] text-muted-200 motion-safe:transition-colors ${g.effectHoverClass}`}
+                >
+                  {g.effect}
+                </span>
+              )}
             </span>
           </button>
         ))}
