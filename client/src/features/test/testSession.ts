@@ -2,8 +2,8 @@ import type { Grade, RandomFn } from "../study/leitner/leitner";
 
 // Test Mode rules, as plain functions with no React. A test is every card in
 // a set, shuffled, each shown exactly once. The student grades each one 1–4;
-// if a question's timer runs out first, it's graded 1 and marked as timed
-// out. Unlike a study session, nothing comes back and nothing is skipped.
+// if a question's timer runs out first, it expires: it's graded 1 and earns
+// no score. Unlike a study session, nothing comes back and nothing is skipped.
 
 // Timer choices on the setup page. A custom duration must be a whole number
 // of seconds in this range.
@@ -15,8 +15,12 @@ export const MAX_TIMER_SECONDS = 300;
 export interface TestResponse {
   cardId: string;
   grade: Grade;
-  // True when the timer ran out before the student graded it (graded 1).
-  timedOut: boolean;
+  // True when the timer ran out before the answer was revealed (graded 1).
+  expired: boolean;
+  // Time on the clock: how long the question's timer ran before the answer
+  // was revealed, or the full timer if it expired. Reading the answer and
+  // choosing a grade aren't counted, since the timer is paused by then.
+  clockMs: number;
 }
 
 export interface TestState {
@@ -56,41 +60,92 @@ export function isTestFinished(state: TestState): boolean {
   return state.responses.length >= state.order.length;
 }
 
-// Records the response to question `index` and moves to the next one.
-// `index` must be the current question; anything else is a late or repeated
-// call (say, a timer firing just as the student graded), so it's ignored and
-// the same state comes back. That makes a double advance impossible.
+// Records the student's grade for question `index` and moves to the next
+// one. `clockMs` is how long its timer ran before the reveal.
 export function recordResponse(
   state: TestState,
   index: number,
   grade: Grade,
-  timedOut = false,
+  clockMs: number,
 ): TestState {
-  if (isTestFinished(state) || index !== currentIndex(state)) return state;
-  const response: TestResponse = {
-    cardId: state.order[index],
-    grade,
-    timedOut,
-  };
-  return { ...state, responses: [...state.responses, response] };
+  return addResponse(state, index, { grade, expired: false, clockMs });
 }
 
-// The timer ran out on question `index`: graded 1, marked as timed out.
-export function timeOut(state: TestState, index: number): TestState {
-  return recordResponse(state, index, 1, true);
+// The timer ran out on question `index`: graded 1 and marked expired.
+// `clockMs` is the full timer.
+export function expire(
+  state: TestState,
+  index: number,
+  clockMs: number,
+): TestState {
+  return addResponse(state, index, { grade: 1, expired: true, clockMs });
+}
+
+// `index` must be the current question; anything else is a late or repeated
+// call (say, a timer firing just as the student graded), so it's ignored and
+// the same state comes back. That makes a double advance impossible.
+function addResponse(
+  state: TestState,
+  index: number,
+  response: Omit<TestResponse, "cardId">,
+): TestState {
+  if (isTestFinished(state) || index !== currentIndex(state)) return state;
+  return {
+    ...state,
+    responses: [
+      ...state.responses,
+      { ...response, cardId: state.order[index] },
+    ],
+  };
+}
+
+// What each answer is worth toward a test's score. An expired question
+// earns nothing: no answer was given in time. Grading yourself 1 still earns
+// something, for having tried and then looked at the answer.
+export const GRADE_PERCENT: Record<Grade, number> = {
+  1: 40,
+  2: 60,
+  3: 80,
+  4: 100,
+};
+export const EXPIRED_PERCENT = 0;
+
+export function responsePercent(r: Pick<TestResponse, "grade" | "expired">) {
+  return r.expired ? EXPIRED_PERCENT : GRADE_PERCENT[r.grade];
+}
+
+// A test's score: the mean of its questions' percentages, rounded to a
+// whole percent.
+export function testScore(
+  responses: readonly Pick<TestResponse, "grade" | "expired">[],
+): number {
+  const sum = responses.reduce((total, r) => total + responsePercent(r), 0);
+  return Math.round(sum / responses.length);
+}
+
+// Total time on the clock across a test's questions.
+export function totalClockMs(
+  responses: readonly Pick<TestResponse, "clockMs">[],
+) {
+  return responses.reduce((total, r) => total + r.clockMs, 0);
 }
 
 export interface TestResults {
   total: number;
+  // Whole percent, 0–100 (see testScore).
+  score: number;
   // Mean grade, 1–4. NaN only for an empty test, which can't happen (every
   // set has at least one card).
   average: number;
   // How many questions got each grade.
   counts: Record<Grade, number>;
-  // Responses graded 1–2 (including timed out) and 3–4, in test order.
+  // Responses graded 1–2 (including expired) and 3–4, in test order.
   needsWork: TestResponse[];
   strong: TestResponse[];
-  timedOut: number;
+  expired: number;
+  // Total time on the clock, and its mean per question.
+  clockMs: number;
+  averageClockMs: number;
 }
 
 export function getResults(state: TestState): TestResults {
@@ -101,13 +156,17 @@ export function getResults(state: TestState): TestResults {
     counts[r.grade]++;
     sum += r.grade;
   }
+  const clockMs = totalClockMs(responses);
   return {
     total: responses.length,
+    score: testScore(responses),
     average: sum / responses.length,
     counts,
     needsWork: responses.filter((r) => r.grade <= 2),
     strong: responses.filter((r) => r.grade >= 3),
-    timedOut: responses.filter((r) => r.timedOut).length,
+    expired: responses.filter((r) => r.expired).length,
+    clockMs,
+    averageClockMs: clockMs / responses.length,
   };
 }
 

@@ -4,11 +4,11 @@ import type { Grade } from "../../study/leitner/leitner";
 import {
   currentCardId,
   currentIndex,
+  expire,
   getResults,
   isTestFinished,
   recordResponse,
   startTest,
-  timeOut,
   type TestState,
 } from "../testSession";
 
@@ -29,7 +29,6 @@ export function useTestSession(
     ),
   );
   const [startedAt] = useState(() => Date.now());
-  const [endedAt, setEndedAt] = useState<number | null>(null);
 
   const cardsById = useMemo(
     () => new Map(cards.map((c) => [c.id, c])),
@@ -48,11 +47,7 @@ export function useTestSession(
   function apply(next: TestState) {
     if (next === state) return;
     setState(next);
-    if (isTestFinished(next)) {
-      const now = Date.now();
-      setEndedAt(now);
-      onFinish(next, startedAt, now);
-    }
+    if (isTestFinished(next)) onFinish(next, startedAt, Date.now());
   }
 
   return {
@@ -63,10 +58,10 @@ export function useTestSession(
     finished,
     results: finished ? getResults(state) : null,
     cardsById,
-    // Milliseconds from start to the last answer; null until finished.
-    durationMs: endedAt === null ? null : endedAt - startedAt,
-    grade: (questionIndex: number, grade: Grade) =>
-      apply(recordResponse(state, questionIndex, grade)),
-    expire: (questionIndex: number) => apply(timeOut(state, questionIndex)),
+    // clockMs: how long the question's timer ran (see TestResponse).
+    grade: (questionIndex: number, grade: Grade, clockMs: number) =>
+      apply(recordResponse(state, questionIndex, grade, clockMs)),
+    expire: (questionIndex: number, clockMs: number) =>
+      apply(expire(state, questionIndex, clockMs)),
   };
 }

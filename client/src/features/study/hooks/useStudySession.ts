@@ -6,6 +6,7 @@ import {
   getProgress,
   isFinished,
   startSession,
+  type Box,
   type Grade,
   type Session,
 } from "../leitner/leitner";
@@ -13,21 +14,32 @@ import {
 // A fresh session over these cards, with its first card already drawn.
 // Restarting doesn't call this again: StudySessionPage remounts the session
 // instead, so the state initializer runs again.
-function newSession(cards: Flashcard[]): Session {
+function newSession(
+  cards: Flashcard[],
+  startingBoxes: Partial<Record<string, Box>>,
+): Session {
   return startSession(
     cards.map((c) => c.id),
     Math.random,
+    startingBoxes,
   );
 }
 
 // Runs one Leitner session over a set's cards. All rules live in leitner.ts;
 // this hook only keeps the session in React state and looks up card content.
+// `startingBoxes` is read once, when the session starts (cards not in it
+// start in Box 1).
 //
 // The random draw happens here, in event handlers, rather than inside a state
 // updater: React may call updaters twice in development (Strict Mode), and
 // two different random draws would disagree.
-export function useStudySession(cards: Flashcard[]) {
-  const [session, setSession] = useState<Session>(() => newSession(cards));
+export function useStudySession(
+  cards: Flashcard[],
+  startingBoxes: Partial<Record<string, Box>> = {},
+) {
+  const [session, setSession] = useState<Session>(() =>
+    newSession(cards, startingBoxes),
+  );
 
   const cardsById = useMemo(
     () => new Map(cards.map((c) => [c.id, c])),

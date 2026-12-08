@@ -130,6 +130,21 @@
     }
   }
 
+  /* Shows for about 2.4 seconds, then fades out and is gone at 3 seconds,
+     staying hidden (`forwards`). Used by the test's expiry notice. Opacity
+     only, like fade-in. */
+  --animate-fade-out-late: fade-out-late 3s linear forwards;
+
+  @keyframes fade-out-late {
+    0%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
   /* One quick diagonal sweep across the element, then a pause before the
      next.  */
   @keyframes shimmer {

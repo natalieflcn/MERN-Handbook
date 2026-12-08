@@ -5,6 +5,8 @@ import { useAuth } from "../../auth/useAuth";
 import type { FlashcardSet, Subject } from "../types";
 import type { SetData } from "./loaders";
 import { useStudySession } from "../hooks/useStudySession";
+import { startingBoxes } from "../leitner/startingBoxes";
+import { getTestHistory } from "../../test/data/testHistory";
 import { useGradeShortcuts } from "../hooks/useGradeShortcuts";
 import StudyCard from "../components/StudyCard";
 import TryHistory from "../components/TryHistory";
@@ -13,9 +15,9 @@ import SessionStats from "../components/SessionStats";
 import SessionSummary from "../components/SessionSummary";
 
 // /study/:subjectId/:setId/session — a Leitner session over one set. The
-// loader has already checked the set exists in that subject. Guests start
-// every card fresh, and the session resets when they leave or refresh the
-// page.
+// loader has already checked the set exists in that subject. Students' cards
+// start from their latest test grades on the set; guests start every card
+// fresh, and the session resets when they leave or refresh the page.
 function StudySessionPage() {
   const { subject, set } = useLoaderData<SetData>();
 
@@ -66,6 +68,14 @@ function StudySession({
   onRestart: () => void;
 }) {
   const { user } = useAuth();
+  // Where each card starts, from the student's tests on this set (none for
+  // guests). Read once, when the session mounts; a restart remounts it, so
+  // a test taken in between counts.
+  const [boxes] = useState(() =>
+    user === null
+      ? {}
+      : startingBoxes(getTestHistory().filter((t) => t.setId === set.id)),
+  );
   const {
     session,
     currentCard,
@@ -76,7 +86,7 @@ function StudySession({
     finished,
     retiredCards,
     answer,
-  } = useStudySession(set.cards);
+  } = useStudySession(set.cards, boxes);
 
   const inProgress = !finished && currentCard && currentProgress;
 

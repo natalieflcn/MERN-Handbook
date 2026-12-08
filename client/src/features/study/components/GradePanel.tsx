@@ -34,7 +34,9 @@ function GradePanel({
           id={headingId}
           className="font-display text-lg font-semibold text-light-0"
         >
-          {enabled ? "How well did you know it?" : "Reveal the answer to grade"}
+          {enabled
+            ? "How well did you know it?"
+            : "Reveal the answer to grade yourself"}
         </h2>
         {/* Keyboard shortcuts don't apply to phones, so the hint hides there. */}
         <p className="hidden font-mono text-[12px] text-muted-200 sm:block">
@@ -49,7 +51,7 @@ function GradePanel({
             type="button"
             disabled={!enabled}
             onClick={() => onGrade(g.value)}
-            className={`group flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border border-line-300 bg-surface-200 p-2 text-[13px] font-semibold text-light-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-row sm:justify-start sm:gap-4 sm:min-h-11 sm:px-4 sm:py-1.5 sm:text-left sm:text-[15px] sm:font-normal enabled:hover:-translate-y-0.5 motion-safe:transition ${g.hoverClass}`}
+            className={`group flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border border-line-300 bg-surface-200 p-2 text-[13px] font-semibold text-light-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-row sm:justify-start sm:gap-4 sm:min-h-11 sm:px-4 sm:py-2 sm:text-left sm:text-[15px] sm:font-normal enabled:hover:-translate-y-0.5 motion-safe:transition ${g.hoverClass}`}
           >
             {/* Solid badge, matching the landing page's grade preview. No
                 aria-label: the button's name is "Grade 1:" plus the label or

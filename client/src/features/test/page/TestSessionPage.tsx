@@ -9,7 +9,9 @@ import { useGradeShortcuts } from "../../study/hooks/useGradeShortcuts";
 import type { TestSessionData } from "../loaders";
 import { useTestSession } from "../hooks/useTestSession";
 import { useQuestionTimer } from "../hooks/useQuestionTimer";
-import { saveTestSession } from "../data/testHistory";
+import { getTestHistory, saveTestSession } from "../data/testHistory";
+import { latestScore } from "../trackRecord";
+import type { TestResponse } from "../testSession";
 import QuestionTimer from "../components/QuestionTimer";
 import TestResults from "../components/TestResults";
 
@@ -31,7 +33,7 @@ function TestSessionPage() {
         className="self-start inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
       >
         <FiArrowLeft aria-hidden="true" />
-        Back to test setup
+        Back to {set.title}
       </Link>
 
       {/* A new key means a fresh test: a different set or timer (the page
@@ -75,7 +77,13 @@ function TestRun({
     });
   });
 
-  // Shown (and announced) after a question times out, until the next grade.
+  // The score of the last attempt before this one, for the results to
+  // compare with. Read once, before this attempt is saved; a retake
+  // remounts TestRun, so it then reads the attempt just finished.
+  const [previousScore] = useState(() => latestScore(getTestHistory(), set.id));
+
+  // Shown (and announced) after a question expires, until the next grade.
+  // The visible copy also fades out on its own, gone after 3 seconds.
   const [notice, setNotice] = useState<string | null>(null);
 
   const header = (
@@ -94,8 +102,8 @@ function TestRun({
       <TestResults
         header={header}
         results={test.results}
+        previousScore={previousScore}
         cardsById={test.cardsById}
-        durationMs={test.durationMs}
         timerSeconds={timerSeconds}
         subject={subject}
         set={set}
@@ -111,7 +119,7 @@ function TestRun({
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8">
       <div className="lg:col-start-2 lg:row-start-1">{header}</div>
 
-      {/* Announces a time-out. It lives here, outside the keyed question,
+      {/* Announces an expiry. It lives here, outside the keyed question,
           so it stays mounted: a live region that mounts with its text
           already inside isn't announced. */}
       <p aria-live="polite" className="sr-only">
@@ -124,18 +132,20 @@ function TestRun({
         key={index}
         card={test.currentCard}
         timerSeconds={timerSeconds}
-        onGrade={(grade) => {
+        onGrade={(grade, clockMs) => {
           setNotice(null);
-          test.grade(index, grade);
+          test.grade(index, grade, clockMs);
         }}
-        onExpire={() => {
-          setNotice(
-            `Time ran out on question ${index + 1}, so it was graded 1.`,
-          );
-          test.expire(index);
+        onExpire={(clockMs) => {
+          setNotice(`Time ran out, so Question ${index + 1} expired.`);
+          test.expire(index, clockMs);
         }}
         progress={
-          <TestProgress number={index + 1} total={test.total} notice={notice} />
+          <TestProgress
+            total={test.total}
+            responses={test.state.responses}
+            notice={notice}
+          />
         }
       />
     </div>
@@ -144,7 +154,8 @@ function TestRun({
 
 // The question on screen: card, timer and grading. The timer runs until the
 // answer is first revealed, then stops for good (hiding the answer again
-// doesn't restart it). Grading unlocks at the same moment.
+// doesn't restart it). Grading unlocks at the same moment, and how long the
+// timer ran is kept as the question's time on the clock.
 function TestQuestion({
   card,
   timerSeconds,
@@ -154,16 +165,23 @@ function TestQuestion({
 }: {
   card: Flashcard;
   timerSeconds: number;
-  onGrade: (grade: Grade) => void;
-  onExpire: () => void;
+  onGrade: (grade: Grade, clockMs: number) => void;
+  onExpire: (clockMs: number) => void;
   progress: ReactNode;
 }) {
-  const [revealed, setRevealed] = useState(false);
-  const [seen, setSeen] = useState(false);
   const totalMs = timerSeconds * 1000;
-  const msLeft = useQuestionTimer(totalMs, !seen, onExpire);
+  const [revealed, setRevealed] = useState(false);
+  // Read the clock only in an initializer or an event handler, never while
+  // rendering. Mounting starts this question's timer (see useQuestionTimer).
+  const [shownAt] = useState(() => Date.now());
+  // Null until the answer is first revealed.
+  const [clockMs, setClockMs] = useState<number | null>(null);
+  const seen = clockMs !== null;
+  const msLeft = useQuestionTimer(totalMs, !seen, () => onExpire(totalMs));
 
-  useGradeShortcuts(seen, onGrade);
+  // Grading is only enabled once seen, so clockMs is set by then.
+  const grade = (g: Grade) => onGrade(g, clockMs ?? totalMs);
+  useGradeShortcuts(seen, grade);
 
   return (
     <>
@@ -174,44 +192,80 @@ function TestQuestion({
         revealed={revealed}
         onToggleAnswer={() => {
           setRevealed((r) => !r);
-          setSeen(true);
+          if (!seen) setClockMs(Math.min(totalMs, Date.now() - shownAt));
         }}
       />
 
       <div className="contents lg:col-start-2 lg:row-start-2 lg:flex lg:flex-col lg:gap-4">
         <div className="order-last lg:order-0">{progress}</div>
-        <GradePanel enabled={seen} onGrade={onGrade} showEffects={false} />
+        <GradePanel enabled={seen} onGrade={grade} showEffects={false} />
       </div>
     </>
   );
 }
 
-// "Question 3 of 12" with a bar, plus the time-out notice (announced by
-// TestRun's live region, not here: this panel remounts with each question).
+// "Question 3 of 12", a bar with one segment per question (green answered,
+// red expired, gray to come, lighter gray for the current one) and the
+// answered and expired counts. After an expiry the notice shows at the top
+// right and fades out on its own. It's hidden from screen readers, since
+// TestRun's live region announces it (this panel remounts with each
+// question, so a live region here wouldn't work).
 function TestProgress({
-  number,
   total,
+  responses,
   notice,
 }: {
-  number: number;
   total: number;
+  responses: TestResponse[];
   notice: string | null;
 }) {
+  const expired = responses.filter((r) => r.expired).length;
+  const answered = responses.length - expired;
+  const questions = (n: number) => (n === 1 ? "question" : "questions");
+
   return (
     <section
       aria-label="Test progress"
       className="rounded-[20px] border border-line-200 bg-surface-100 p-5"
     >
-      <p className="font-display text-lg font-semibold text-light-0">
-        Question {number} of {total}
-      </p>
-      <div aria-hidden="true" className="mt-3 h-1.5 rounded-full bg-line-200">
-        <div
-          className="h-1.5 rounded-full bg-green-100"
-          style={{ width: `${((number - 1) / total) * 100}%` }}
-        />
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="font-display text-lg font-semibold text-light-0">
+          Question {responses.length + 1} of {total}
+        </p>
+        {notice && (
+          <p
+            aria-hidden="true"
+            className="animate-fade-out-late text-[14px] text-red-0"
+          >
+            {notice}
+          </p>
+        )}
       </div>
-      <p className="mt-3 min-h-5 text-[14px] text-red-0">{notice}</p>
+
+      <div aria-hidden="true" className="mt-3 flex gap-1">
+        {Array.from({ length: total }, (_, i) => {
+          const r = responses[i];
+          const color = r
+            ? r.expired
+              ? "bg-red-100"
+              : "bg-green-100"
+            : i === responses.length
+              ? "bg-dark-0"
+              : "bg-line-200";
+          return (
+            <div key={i} className={`h-1.5 flex-1 rounded-full ${color}`} />
+          );
+        })}
+      </div>
+
+      <div className="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[14px]">
+        <p className="text-light-200">
+          {answered} {questions(answered)} answered
+        </p>
+        <p className={expired > 0 ? "text-red-0" : "text-muted-200"}>
+          {expired} {questions(expired)} expired
+        </p>
+      </div>
     </section>
   );
 }

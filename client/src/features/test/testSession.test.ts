@@ -3,6 +3,7 @@ import { seededRandom, fixedRandom } from "../../test/seededRandom";
 import {
   currentCardId,
   currentIndex,
+  expire,
   getResults,
   isTestFinished,
   isValidTimerSeconds,
@@ -10,7 +11,7 @@ import {
   recordResponse,
   shuffle,
   startTest,
-  timeOut,
+  testScore,
 } from "./testSession";
 
 const ids = ["a", "b", "c", "d", "e"];
@@ -51,51 +52,76 @@ describe("a test", () => {
   });
 
   it("records a grade and moves to the next question", () => {
-    const state = recordResponse(start(), 0, 3);
-    expect(state.responses).toEqual([{ cardId: "a", grade: 3, timedOut: false }]);
+    const state = recordResponse(start(), 0, 3, 7_000);
+    expect(state.responses).toEqual([
+      { cardId: "a", grade: 3, expired: false, clockMs: 7_000 },
+    ]);
     expect(currentCardId(state)).toBe("b");
   });
 
-  it("a time-out grades the question 1 and marks it", () => {
-    const state = timeOut(start(), 0);
-    expect(state.responses).toEqual([{ cardId: "a", grade: 1, timedOut: true }]);
+  it("an expired question is graded 1 and marked expired", () => {
+    const state = expire(start(), 0, 30_000);
+    expect(state.responses).toEqual([
+      { cardId: "a", grade: 1, expired: true, clockMs: 30_000 },
+    ]);
     expect(currentCardId(state)).toBe("b");
   });
 
   it("ignores a response for any question but the current one", () => {
-    const afterOne = recordResponse(start(), 0, 4);
+    const afterOne = recordResponse(start(), 0, 4, 1_000);
     // A timer for question 0 firing late, after question 0 was graded:
-    expect(timeOut(afterOne, 0)).toBe(afterOne);
+    expect(expire(afterOne, 0, 30_000)).toBe(afterOne);
     // A response for a question not reached yet:
-    expect(recordResponse(afterOne, 3, 2)).toBe(afterOne);
+    expect(recordResponse(afterOne, 3, 2, 1_000)).toBe(afterOne);
   });
 
   it("asks every card exactly once, then finishes and ignores more answers", () => {
     let state = start();
-    for (let i = 0; i < ids.length; i++) state = recordResponse(state, i, 4);
+    for (let i = 0; i < ids.length; i++) state = recordResponse(state, i, 4, 1_000);
     expect(state.responses.map((r) => r.cardId)).toEqual(ids);
     expect(isTestFinished(state)).toBe(true);
     expect(currentCardId(state)).toBeNull();
-    expect(recordResponse(state, ids.length, 4)).toBe(state);
+    expect(recordResponse(state, ids.length, 4, 1_000)).toBe(state);
+  });
+});
+
+describe("testScore", () => {
+  const r = (grade: 1 | 2 | 3 | 4, expired = false) => ({ grade, expired });
+
+  it("scores 4, 3, 2, 1 as 100, 80, 60, 40 percent, and expired as 0", () => {
+    expect(testScore([r(4)])).toBe(100);
+    expect(testScore([r(3)])).toBe(80);
+    expect(testScore([r(2)])).toBe(60);
+    expect(testScore([r(1)])).toBe(40);
+    expect(testScore([r(1, true)])).toBe(0);
+  });
+
+  it("averages the questions and rounds to a whole percent", () => {
+    // (100 + 40 + 0) / 3 = 46.67
+    expect(testScore([r(4), r(1), r(1, true)])).toBe(47);
   });
 });
 
 describe("getResults", () => {
   it("averages the grades, counts each grade, and splits weak from strong", () => {
     let state = startTest(ids, fixedRandom(0.999)); // a b c d e
-    state = recordResponse(state, 0, 4); // a
-    state = timeOut(state, 1); // b: 1, timed out
-    state = recordResponse(state, 2, 2); // c
-    state = recordResponse(state, 3, 3); // d
-    state = recordResponse(state, 4, 4); // e
+    state = recordResponse(state, 0, 4, 4_000); // a
+    state = expire(state, 1, 30_000); // b: 1, expired
+    state = recordResponse(state, 2, 2, 12_000); // c
+    state = recordResponse(state, 3, 3, 8_000); // d
+    state = recordResponse(state, 4, 4, 6_000); // e
 
     const results = getResults(state);
     expect(results.total).toBe(5);
+    // (100 + 0 + 60 + 80 + 100) / 5
+    expect(results.score).toBe(68);
     expect(results.average).toBeCloseTo((4 + 1 + 2 + 3 + 4) / 5); // 2.8
     expect(results.counts).toEqual({ 1: 1, 2: 1, 3: 1, 4: 2 });
     expect(results.needsWork.map((r) => r.cardId)).toEqual(["b", "c"]);
     expect(results.strong.map((r) => r.cardId)).toEqual(["a", "d", "e"]);
-    expect(results.timedOut).toBe(1);
+    expect(results.expired).toBe(1);
+    expect(results.clockMs).toBe(60_000);
+    expect(results.averageClockMs).toBe(12_000);
   });
 });
 

@@ -121,6 +121,18 @@ describe("Study page (set picker)", () => {
     expect(screen.queryByText(/Studying as a guest/)).not.toBeInTheDocument();
   });
 
+  it("tells students their test scores set the pace, and guests not", async () => {
+    await renderRoutes(routes, { route: "/study", user: STUDENT });
+    expect(screen.getByText(/Your latest test on that set sets the pace/)).toBeInTheDocument();
+    expect(screen.getByText(/Every card starts at the same pace/)).toBeInTheDocument();
+  });
+
+  it("gives guests the plain description, since their cards always start even", async () => {
+    await renderRoutes(routes, { route: "/study" });
+    expect(screen.getByText(/The cards you struggle with come back sooner/)).toBeInTheDocument();
+    expect(screen.queryByText(/sets the pace/)).not.toBeInTheDocument();
+  });
+
   it("starts a session from a set's Study button", async () => {
     await renderRoutes(routes, { route: "/study" });
     const user = userEvent.setup();

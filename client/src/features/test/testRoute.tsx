@@ -5,7 +5,7 @@ import Spinner from "../../components/ui/Spinner";
 import TestPicker from "./page/TestPicker";
 import TestSetup from "./page/TestSetup";
 import TestSessionPage from "./page/TestSessionPage";
-import { setLoader, subjectLoader, testSessionLoader } from "./loaders";
+import { subjectLoader, testSessionLoader, testSetupLoader } from "./loaders";
 
 // Every Test URL, mirroring Study's. Students only: StudentRoutes puts this
 // behind RequireRole.
@@ -33,7 +33,7 @@ export const testRoute: RouteObject = {
             },
             {
               path: ":subjectId/:setId",
-              loader: setLoader,
+              loader: testSetupLoader,
               element: <TestSetup />,
             },
           ],

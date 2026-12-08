@@ -13,7 +13,7 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 
 ## Current state
 
-- Phase 1: `client/` has routing, role-based layouts and guards, mock auth, a styled and animated guest **Home page**, a data-driven **Resources page**, a guest **Study page** (`features/study/`: set picker at `/study`, Leitner session at `/study/:setId`, rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`), and placeholder `<div>`s for every other page (see [recap.md](recap.md) for details). `server/` is empty.
+- Phases 1–3 in progress: `client/` has routing (data router with loaders, a shared `RouteError`), role-based layouts and guards, mock auth (`features/auth/`), a styled guest **Home page**, a data-driven **Resources page**, **Study** (`features/study/`: `/study`, `/study/:subjectId`, set overview `/study/:subjectId/:setId`, Leitner session `.../session`; rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`) and a first pass of **Test Mode** (`features/test/`, students only: `/test`, `/test/:subjectId`, setup `/test/:subjectId/:setId`, test `.../session?timer=N`; rules in `testSession.ts`, history in `data/testHistory.ts`). Dashboard and admin pages are placeholder `<div>`s (see [recap.md](recap.md)). `server/` is empty.
 - Shared UI looks: button styles come from `client/src/components/ui/buttonStyles.ts` (`buttonClass(variant)`: primary / secondary / reveal), used by `ButtonLink` and by plain `<button>`s; grade wording and colors from `features/study/grades.ts`. Use `useId` for `aria-labelledby`/`aria-describedby` ids, not hardcoded strings.
 - Development is **frontend-first**: Phases 1–5 build the UI against mock data and TypeScript interfaces, then Phase 6+ adds the Express/Postgres backend. Keep mock data separate from components so it can be swapped for API calls later.
 
@@ -45,7 +45,7 @@ npm test          # run all tests once (Vitest)
 ### Study Mode (Leitner, never scored)
 
 - Two parts: **browse** (flip through a set's cards freely, no grading) and a **Leitner study session**.
-- **Browse is authenticated-only**, as an incentive to sign up. Guests go straight from picking a set into a Leitner session (all cards in Box 1) and are prompted to sign up to browse. Don't build guest browse (previous/next, card position, sequential/shuffled order) in Phase 2.
+- **Browse is authenticated-only**, as an incentive to sign up. A set's overview page shows students its full question bank; guests see only the first 3 cards, blurred, behind a sign-up prompt (a nudge, not access control: with a backend the API sends guests only those 3). Don't build guest browse (previous/next, card position, sequential/shuffled order).
 - The session shows progress: cards remaining, plus cards already removed (mastered vs. retired at the answer limit). The UI says "retired" for cards that hit the limit.
 - **Never show boxes in the UI** (no "Box 1" chips or per-box counts). Boxes are internal to the draw; users only see their tries ("Try 2 of 3") and the grades they gave each try this session.
 - Leitner state belongs to **one study session**. Nothing carries over between sessions, and Study Mode **never writes test scores** or feeds assessment statistics. The backend only supplies starting grades; the session itself runs on the client.
@@ -63,7 +63,7 @@ npm test          # run all tests once (Vitest)
 ### Test Mode (scored, independent of Leitner)
 
 - Authenticated only. User picks a subject and set; **every card in the set is shuffled and appears exactly once**.
-- One question at a time, with a per-question timer (30s default, user-configurable) that restarts on each question.
+- One question at a time, with a per-question timer that restarts on each question: presets 30s (default) / 60s / 90s or a custom whole number of seconds, 10–300. No untimed option. The timer **pauses for good once the answer is first revealed** (it measures recall only).
 - No grading before the answer is revealed, and no advancing before grading. When the timer expires, the question is **auto-graded 1** and the test moves on. Guard against the timer advancing more than one question at a time, and clean it up on leave/restart.
 - Saves `TestSession` + `TestResponse` (with question/answer snapshots) to the user's history. These scores are the user's only recorded progress. They drive the dashboard "report card" (averages, strongest/weakest subjects and concepts), admin analytics, and the starting boxes for authenticated study sessions.
 

@@ -87,7 +87,7 @@ describe("study session: one card at a time", () => {
     expect(screen.getByText("Try 1 of 3")).toBeInTheDocument();
     expect(screen.getByText("Question 1?")).toBeInTheDocument();
     expect(screen.queryByText("Answer 1.")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Reveal the answer to grade" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Reveal the answer to grade yourself" })).toBeInTheDocument();
     for (const button of gradeButtons()) expect(button).toBeDisabled();
   });
 

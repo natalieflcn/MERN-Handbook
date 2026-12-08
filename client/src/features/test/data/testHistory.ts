@@ -12,7 +12,9 @@ export interface TestResponseRecord {
   question: string;
   answer: string;
   grade: Grade;
-  timedOut: boolean;
+  expired: boolean;
+  // Time on the clock (see TestResponse in testSession.ts).
+  clockMs: number;
 }
 
 export interface TestSessionRecord {
@@ -26,39 +28,51 @@ export interface TestSessionRecord {
   responses: TestResponseRecord[];
 }
 
-// Two past tests built from the real mock content, so history isn't empty.
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A past test built from the real mock content, so history isn't empty.
+// `grades` repeats if the set has more cards; 0 stands for an expired
+// question. Unsure answers took longer to reveal, so the clock times vary.
 function seed(
   subjectIndex: number,
   setIndex: number,
-  grades: Grade[],
+  grades: (Grade | 0)[],
   daysAgo: number,
 ): TestSessionRecord {
   const subject = SUBJECTS[subjectIndex];
   const set = subject.sets[setIndex];
-  const endedAt = Date.now() - daysAgo * 24 * 60 * 60 * 1000;
+  const timerSeconds = 30;
+  const endedAt = Date.now() - daysAgo * DAY_MS;
   return {
-    id: `seed-${subject.id}-${set.id}`,
+    id: `seed-${subject.id}-${set.id}-${daysAgo}`,
     subjectId: subject.id,
     setId: set.id,
-    timerSeconds: 30,
+    timerSeconds,
     startedAt: endedAt - set.cards.length * 20_000,
     endedAt,
-    responses: set.cards.map((card, i) => ({
-      cardId: card.id,
-      question: card.question,
-      answer: card.answer,
-      grade: grades[i % grades.length],
-      timedOut: false,
-    })),
+    responses: set.cards.map((card, i) => {
+      const g = grades[i % grades.length];
+      return {
+        cardId: card.id,
+        question: card.question,
+        answer: card.answer,
+        grade: g === 0 ? 1 : g,
+        expired: g === 0,
+        clockMs: g === 0 ? timerSeconds * 1000 : 6_000 + (4 - g) * 4_000,
+      };
+    }),
   };
 }
 
+// Newest first. The first set has three attempts, improving over time, so
+// its track record has something to show; most sets have none.
 let history: TestSessionRecord[] = [
-  seed(0, 0, [4, 3, 2, 4, 1], 3),
   seed(1, 0, [3, 4, 4, 2], 1),
+  seed(0, 0, [4, 3, 2, 4, 1], 3),
+  seed(0, 0, [3, 2, 3, 0, 2], 8),
+  seed(0, 0, [2, 0, 1, 3, 0], 15),
 ];
 
-// Newest first.
 export function getTestHistory(): readonly TestSessionRecord[] {
   return history;
 }
