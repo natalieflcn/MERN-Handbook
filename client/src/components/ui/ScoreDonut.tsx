@@ -4,6 +4,8 @@ const RADIUS = 40;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 const SIZES = {
+  // Table rows (the dashboard's tables).
+  sm: { box: "size-14", text: "text-[13px]" },
   md: { box: "size-24", text: "text-xl" },
   lg: { box: "size-28", text: "text-2xl" },
 };
