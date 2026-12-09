@@ -17,6 +17,8 @@ interface CardFormProps {
   // form clears for the next card and `renderSaved` says it was added.
   onSaved?: (card: Flashcard) => void;
   renderSaved?: (card: Flashcard | null) => ReactNode;
+  // Above the fields: New Card's "Card 5/30".
+  heading?: ReactNode;
   submitLabel: string;
   busyLabel: string;
   cancelTo: string;
@@ -28,6 +30,7 @@ function CardForm({
   save,
   onSaved,
   renderSaved,
+  heading,
   submitLabel,
   busyLabel,
   cancelTo,
@@ -44,6 +47,7 @@ function CardForm({
       cancelTo={cancelTo}
       status={renderSaved?.(form.saved)}
     >
+      {heading}
       <ContentField
         label="Question"
         hint={`Up to ${MAX_QUESTION_LENGTH} characters.`}

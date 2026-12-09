@@ -61,12 +61,9 @@ function SetPage() {
                 )}
               >
                 <FiPlus aria-hidden="true" />
-                Add Card
+                Add Card{" "}
                 <span className="sr-only">
-                  {" "}
-                  (this set is full: a set holds at most {
-                    MAX_CARDS_PER_SET
-                  }{" "}
+                  (this set is full: a set holds at most {MAX_CARDS_PER_SET}{" "}
                   cards)
                 </span>
               </button>

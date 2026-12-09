@@ -65,6 +65,7 @@ function SubjectsPage() {
                 <RowActions
                   kind="subject"
                   name={subject.name}
+                  browseTo={paths.subject(subject.slug)}
                   editTo={paths.editSubject(subject.slug)}
                   deleteDetails={subjectDeleteDetails(subject)}
                   onDelete={() => contentApi.deleteSubject(subject.id)}

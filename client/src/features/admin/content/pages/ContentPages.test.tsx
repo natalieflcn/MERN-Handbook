@@ -1,7 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Outlet, useLocation, type RouteObject } from "react-router";
+import {
+  Outlet,
+  useLocation,
+  type InitialEntry,
+  type RouteObject,
+} from "react-router";
 import { renderRoutes } from "../../../../test/renderWithProviders";
 import type { User } from "../../../auth/AuthContext";
 import AdminLayout from "../../../../components/layouts/AdminLayout";
@@ -10,6 +15,7 @@ import { RequireRole } from "../../../../router/guards";
 import AdminRoutes from "../../../../router/AdminRoutes";
 import * as contentApi from "../../../content/contentApi";
 import { ContentError } from "../../../content/contentApi";
+import { NOTICE_MS } from "../useNotice";
 import { SUBJECTS } from "../../../study/data/mockStudyData";
 
 // The admin group as AppRouter builds it (guard, AdminLayout, then a
@@ -260,7 +266,7 @@ describe("Subjects page", () => {
     const user = await render("/admin/content");
     await heading("Subjects");
     await user.click(editIn(subjectRow("SQL")));
-    expect(await heading("Edit Subject")).toBeInTheDocument();
+    expect(await heading("Edit SQL")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("SQL");
   });
 
@@ -519,7 +525,7 @@ describe("Subject page", () => {
       screen.getByRole("link", { name: `Back to ${javascript.name}` }),
     );
     await user.click(await screen.findByRole("link", { name: "Edit Subject" }));
-    expect(await heading("Edit Subject")).toBeInTheDocument();
+    expect(await heading(`Edit ${javascript.name}`)).toBeInTheDocument();
   });
 });
 
@@ -597,6 +603,17 @@ describe("Set page", () => {
     expect(add).toHaveAttribute("aria-disabled", "true");
     expect(add).toHaveAccessibleName(/this set is full/i);
     expect(add).toHaveAccessibleName(/30 cards/);
+  });
+
+  it("keeps a space between Add Card and why the set is full in its name", async () => {
+    await fillSet("javascript", scope.id, 30);
+    await render(`/admin/content/javascript/${scope.id}`);
+    await heading(scope.title);
+    expect(
+      screen.getByRole("button", { name: /^Add Card/ }),
+    ).toHaveAccessibleName(
+      "Add Card (this set is full: a set holds at most 30 cards)",
+    );
   });
 
   it("keeps Add Card a link at 29 cards", async () => {
@@ -1506,6 +1523,142 @@ describe("New Card form", () => {
     expect(await cardCount()).toBe(scope.cards.length);
   });
 
+  // The paragraph under the title.
+  const intro = () =>
+    screen.getByText(
+      (_, el) =>
+        el?.tagName === "P" &&
+        (el.textContent ?? "").startsWith("Adding a card to"),
+    );
+  // The label at the top of the form: "Card 6/30" or "Set full (30/30)".
+  const cardLabel = () =>
+    screen.queryByText(
+      (_, el) =>
+        el?.tagName === "P" && /^(Card \d|Set full)/.test(el.textContent ?? ""),
+    );
+  // What a screen reader reads (aria-hidden parts left out) and what is
+  // seen (sr-only parts left out).
+  const readText = (el: HTMLElement) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("[aria-hidden='true']").forEach((n) => n.remove());
+    return copy.textContent;
+  };
+  const seenText = (el: HTMLElement) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".sr-only").forEach((n) => n.remove());
+    return copy.textContent;
+  };
+  // Adds a card, clearing the fields first so it doesn't depend on the form
+  // clearing itself.
+  async function addOne(user: ReturnType<typeof userEvent.setup>, q: string) {
+    await user.clear(questionField());
+    await user.type(questionField(), q);
+    await user.clear(answerField());
+    await user.type(answerField(), "A.");
+    await user.click(addButton());
+  }
+
+  it("names only the set in the intro, with no count", async () => {
+    await open();
+    expect(intro()).toHaveTextContent(/^Adding a card to Variables & Scope\.$/);
+    expect(intro()).not.toHaveTextContent("of 30");
+    expect(intro()).not.toHaveTextContent("A set holds at most");
+  });
+
+  it("labels the form with the number the new card will get, Card N/30, read as Card N of 30", async () => {
+    await open();
+    const label = cardLabel() as HTMLElement;
+    const n = scope.cards.length + 1;
+    expect(seenText(label)).toBe(`Card ${n}/30`);
+    expect(readText(label)).toBe(`Card ${n} of 30`);
+  });
+
+  it("puts the label inside the form, before the Question field", async () => {
+    await open();
+    const label = cardLabel() as HTMLElement;
+    expect(questionField().closest("form")).toContainElement(label);
+    expect(
+      label.compareDocumentPosition(questionField()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("counts up after each card is added, without leaving the page", async () => {
+    const user = await open();
+    for (const n of [1, 2]) {
+      await addOne(user, `Q${n}?`);
+      await waitFor(() =>
+        expect(readText(cardLabel() as HTMLElement)).toBe(
+          `Card ${scope.cards.length + 1 + n} of 30`,
+        ),
+      );
+    }
+    expect(url()).toBe(`URL /admin/content/javascript/${scope.id}/cards/new`);
+  });
+
+  it("clears the form after every card added, not only the first", async () => {
+    const user = await open();
+    for (const n of [1, 2, 3]) {
+      await user.type(questionField(), `Q${n}?`);
+      await user.type(answerField(), `A${n}.`);
+      await user.click(addButton());
+      await waitFor(async () =>
+        expect(await cardCount()).toBe(scope.cards.length + n),
+      );
+      await waitFor(() => expect(questionField()).toHaveValue(""));
+      expect(answerField()).toHaveValue("");
+    }
+    const cards = (await contentApi.listCards("javascript", scope.id, 1)).items;
+    expect(cards.slice(-3).map((c) => c.question)).toEqual([
+      "Q1?",
+      "Q2?",
+      "Q3?",
+    ]);
+  });
+
+  it("keeps the label after a submit that fails validation", async () => {
+    const user = await open();
+    await user.click(addButton());
+    expect(screen.getByText("Enter a question.")).toBeInTheDocument();
+    expect(readText(cardLabel() as HTMLElement)).toBe(
+      `Card ${scope.cards.length + 1} of 30`,
+    );
+  });
+
+  it("says Card 1/30 for an empty set", async () => {
+    const set = await contentApi.createSet("javascript", {
+      title: "Generators",
+      description: "Yield.",
+    });
+    await render(`/admin/content/javascript/${set.slug}/cards/new`);
+    await heading("New Card");
+    expect(seenText(cardLabel() as HTMLElement)).toBe("Card 1/30");
+  });
+
+  it("says Card 30/30 with 29 cards, then Set full (30/30) after adding the 30th", async () => {
+    await fillSet("javascript", scope.id, 29);
+    const user = await open();
+    expect(seenText(cardLabel() as HTMLElement)).toBe("Card 30/30");
+    await addOne(user, "Last?");
+    await waitFor(() =>
+      expect(cardLabel()).toHaveTextContent(/^Set full \(30\/30\)$/),
+    );
+  });
+
+  it("says Set full (30/30) when opened on a full set", async () => {
+    await fillSet("javascript", scope.id, 30);
+    await open();
+    expect(cardLabel()).toHaveTextContent(/^Set full \(30\/30\)$/);
+  });
+
+  it("shows no card label on Edit Card", async () => {
+    await render(
+      `/admin/content/javascript/${scope.id}/cards/${scope.cards[0].id}/edit`,
+    );
+    await heading("Edit Card");
+    expect(cardLabel()).not.toBeInTheDocument();
+  });
+
   it("opens from Add Card on the set page", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}`);
     await user.click(await screen.findByRole("link", { name: "Add Card" }));
@@ -1662,9 +1815,10 @@ describe("Edit Subject form", () => {
   const radio = (name: string) =>
     within(statusGroup()).getByRole("radio", { name: new RegExp(`^${name}`) });
 
-  async function open(subjectSlug = "javascript") {
+  // The h1 names the subject: "Edit JavaScript".
+  async function open(subjectSlug = "javascript", name = javascript.name) {
     const user = await render(`/admin/content/${subjectSlug}/edit`);
-    await heading("Edit Subject");
+    await heading(`Edit ${name}`);
     return user;
   }
 
@@ -1674,8 +1828,6 @@ describe("Edit Subject form", () => {
     expect(descriptionField()).toHaveValue(javascript.description);
     expect(radio("Draft")).not.toBeChecked();
     expect(radio("Published")).toBeChecked();
-    expect(radio("Archived")).not.toBeChecked();
-    expect(within(statusGroup()).getAllByRole("radio")).toHaveLength(3);
     expect(
       screen.getByRole("link", { name: `Back to ${javascript.name}` }),
     ).toHaveAttribute("href", "/admin/content/javascript");
@@ -1690,9 +1842,33 @@ describe("Edit Subject form", () => {
       name: "Go",
       description: "Small.",
     });
-    await open(subject.slug);
+    await open(subject.slug, subject.name);
     expect(radio("Draft")).toBeChecked();
     expect(radio("Published")).not.toBeChecked();
+  });
+
+  // These two wait for the Status group rather than going through open(),
+  // so they don't depend on the page's h1.
+  it("offers exactly two statuses, Draft and Published, with no Archived", async () => {
+    await render("/admin/content/javascript/edit");
+    await screen.findByRole("group", { name: "Status" });
+    const radios = within(statusGroup()).getAllByRole("radio");
+    expect(radios).toHaveLength(2);
+    expect(radios[0]).toHaveAccessibleName(expect.stringMatching(/^Draft/));
+    expect(radios[1]).toHaveAccessibleName(expect.stringMatching(/^Published/));
+    expect(
+      within(statusGroup()).queryByRole("radio", { name: /Archived/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("unpublishes a subject by setting it back to Draft", async () => {
+    const user = await render("/admin/content/javascript/edit");
+    await screen.findByRole("group", { name: "Status" });
+    await user.click(radio("Draft"));
+    await user.click(saveButton());
+    expect(await heading(javascript.name)).toBeInTheDocument();
+    expect(within(pageHeader()).getByText("Draft")).toBeInTheDocument();
+    expect((await subjectAt("javascript"))!.status).toBe("draft");
   });
 
   it("saves a rename, goes to the subject's new URL and shows the new values and status", async () => {
@@ -1701,13 +1877,13 @@ describe("Edit Subject form", () => {
     await user.type(nameField(), "  Modern JS ");
     await user.clear(descriptionField());
     await user.type(descriptionField(), "The language itself.");
-    await user.click(radio("Archived"));
+    await user.click(radio("Draft"));
     await user.click(saveButton());
 
     expect(await heading("Modern JS")).toBeInTheDocument();
     expect(url()).toBe("URL /admin/content/modern-js");
     expect(notice()).toHaveTextContent("Changes saved.");
-    expect(within(pageHeader()).getByText("Archived")).toBeInTheDocument();
+    expect(within(pageHeader()).getByText("Draft")).toBeInTheDocument();
     expect(pageHeader()).toHaveTextContent("The language itself.");
     // The page's links use the new slug; the sets keep their slugs.
     expect(screen.getByRole("link", { name: "Edit Subject" })).toHaveAttribute(
@@ -1726,7 +1902,7 @@ describe("Edit Subject form", () => {
     expect(
       within(row).getByRole("link", { name: "Modern JS" }),
     ).toHaveAttribute("href", "/admin/content/modern-js");
-    expect(within(row).getAllByRole("cell")[0]).toHaveTextContent("Archived");
+    expect(within(row).getAllByRole("cell")[0]).toHaveTextContent("Draft");
   });
 
   it("gives the old URL the not-found page after a rename", async () => {
@@ -1838,16 +2014,17 @@ describe("Edit Set form", () => {
     });
   const setPath = `/admin/content/javascript/${scope.id}`;
 
+  // The h1 names the set: "Edit Variables & Scope".
   async function open() {
     const user = await render(`${setPath}/edit`);
-    await heading("Edit Set");
+    await heading(`Edit ${scope.title}`);
     return user;
   }
 
   it("opens from Edit Set and from the set's row, prefilled", async () => {
     const user = await render(setPath);
     await user.click(await screen.findByRole("link", { name: "Edit Set" }));
-    expect(await heading("Edit Set")).toBeInTheDocument();
+    expect(await heading(`Edit ${scope.title}`)).toBeInTheDocument();
     expect(titleField()).toHaveValue(scope.title);
     expect(descriptionField()).toHaveValue(scope.description);
     expect(radio("Published")).toBeChecked();
@@ -2238,14 +2415,14 @@ describe("URLs from slugs", () => {
     expect(url()).toBe("URL /admin/content/javascript/new-2");
 
     await user.click(screen.getByRole("link", { name: "Edit Set" }));
-    expect(await heading("Edit Set")).toBeInTheDocument();
+    expect(await heading("Edit New")).toBeInTheDocument();
     expect(url()).toBe("URL /admin/content/javascript/new-2/edit");
     expect(screen.getByLabelText("Title")).toHaveValue("New");
   });
 
   it("keeps a seeded subject's URL after a case-only rename", async () => {
     const user = await render("/admin/content/react/edit");
-    await heading("Edit Subject");
+    await heading("Edit React.js");
     await user.clear(screen.getByLabelText("Name"));
     await user.type(screen.getByLabelText("Name"), "REACT.JS");
     await user.click(saveButton());
@@ -2257,7 +2434,7 @@ describe("URLs from slugs", () => {
 
   it("keeps a seeded set's URL after a case-only rename", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}/edit`);
-    await heading("Edit Set");
+    await heading(`Edit ${scope.title}`);
     await user.clear(screen.getByLabelText("Title"));
     await user.type(screen.getByLabelText("Title"), "VARIABLES & SCOPE");
     await user.click(saveButton());
@@ -2271,7 +2448,7 @@ describe("URLs from slugs", () => {
     await goWithBasics();
     const spy = vi.spyOn(contentApi, "updateSubject");
     const user = await render("/admin/content/go/edit");
-    await heading("Edit Subject");
+    await heading("Edit Go");
     await user.clear(screen.getByLabelText("Name"));
     await user.type(screen.getByLabelText("Name"), "Golang");
     await user.click(saveButton());
@@ -2299,7 +2476,7 @@ describe("URLs from slugs", () => {
     await goWithBasics();
     const spy = vi.spyOn(contentApi, "updateSet");
     const user = await render("/admin/content/go/basics/edit");
-    await heading("Edit Set");
+    await heading("Edit Basics");
     await user.clear(screen.getByLabelText("Title"));
     await user.type(screen.getByLabelText("Title"), "Fundamentals");
     await user.click(saveButton());
@@ -2350,5 +2527,454 @@ describe("URLs from slugs", () => {
     expect(url()).toBe("URL /admin/content/go");
     expect(notice()).toHaveTextContent("Deleted Basics.");
     expect(screen.getByText("0 sets")).toBeInTheDocument();
+  });
+});
+
+describe("header notices fading out", () => {
+  // Only setTimeout is faked: the notice's 3 s and the mock API's 0 ms
+  // delay. Waiting for the API (loaders, deletes) runs the timers that are
+  // due now without moving the clock, so the clock only moves when a test
+  // says so. waitFor/findBy aren't used here: their own timeout is a
+  // setTimeout too.
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function settle() {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  }
+
+  // Runs due timers until `check` stops throwing.
+  async function until(check: () => void) {
+    let last: unknown;
+    for (let i = 0; i < 50; i++) {
+      try {
+        check();
+        return;
+      } catch (err) {
+        last = err;
+        await settle();
+      }
+    }
+    throw last;
+  }
+
+  async function advance(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  // Like render(), with fake timers from before the first page loads.
+  async function renderFaked(route: InitialEntry) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let done = false;
+    const rendering = renderRoutes(routes, { route, user: ADMIN }).then(() => {
+      done = true;
+    });
+    for (let i = 0; i < 50 && !done; i++) await settle();
+    await rendering;
+    // No delay between keystrokes and clicks: userEvent's own waits are
+    // setTimeouts too, and would wait on the fake clock.
+    return userEvent.setup({ delay: null });
+  }
+
+  // Runs a userEvent action. Testing Library ends each one by waiting on a
+  // 0 ms setTimeout (it only advances Jest's fake timers, not Vitest's),
+  // so due timers are run until the action is done. The clock doesn't move.
+  async function run(action: () => Promise<unknown>) {
+    let done = false;
+    const running = action().finally(() => {
+      done = true;
+    });
+    for (let i = 0; i < 50 && !done; i++) {
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    await running;
+  }
+
+  type User = ReturnType<typeof userEvent.setup>;
+  const click = (user: User, el: HTMLElement) => run(() => user.click(el));
+  const type = (user: User, el: HTMLElement, text: string) =>
+    run(() => user.type(el, text));
+
+  // The notice's visible text (the inner span with the check icon).
+  const noticeText = (message: string) => within(notice()).getByText(message);
+
+  async function deleteSubjectRow(user: User, name: string) {
+    await click(user, deleteIn(subjectRow(name)));
+    await click(
+      user,
+      within(dialog()).getByRole("button", { name: "Delete subject" }),
+    );
+    await until(() => expect(notice()).toHaveTextContent(`Deleted ${name}.`));
+  }
+
+  async function deleteCard(user: User, n: number) {
+    await click(user, deleteIn(cardRow(n)));
+    await click(
+      user,
+      within(dialog()).getByRole("button", { name: "Delete card" }),
+    );
+  }
+
+  it("shows the notice the page before sent at once and clears it after 3 seconds", async () => {
+    await renderFaked({
+      pathname: "/admin/content/javascript",
+      state: { notice: "Subject created." },
+    });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      javascript.name,
+    );
+    const region = notice();
+    expect(region).toHaveTextContent("Subject created.");
+
+    await advance(2999);
+    expect(notice()).toHaveTextContent("Subject created.");
+    await advance(1);
+    expect(notice()).toBeEmptyDOMElement();
+    // The same live region stays, empty, for the next notice.
+    expect(notice()).toBe(region);
+  });
+
+  it("gives a fading notice the animate-fade-out-late class", async () => {
+    await renderFaked({
+      pathname: `/admin/content/javascript/${scope.id}`,
+      state: { notice: "Card saved." },
+    });
+    expect(noticeText("Card saved.")).toHaveClass("animate-fade-out-late");
+  });
+
+  it("clears a row delete's notice 3 seconds after it appears and announces the next one in the same region", async () => {
+    const user = await renderFaked("/admin/content");
+    const region = notice();
+    await deleteSubjectRow(user, "SQL");
+    expect(noticeText("Deleted SQL.")).toHaveClass("animate-fade-out-late");
+
+    await advance(2999);
+    expect(notice()).toHaveTextContent("Deleted SQL.");
+    await advance(1);
+    expect(notice()).toBeEmptyDOMElement();
+    expect(notice()).toBe(region);
+
+    await deleteSubjectRow(user, SUBJECTS[1].name);
+    expect(notice()).toBe(region);
+    expect(notice()).toHaveTextContent(`Deleted ${SUBJECTS[1].name}.`);
+  });
+
+  it("restarts the 3 seconds when a second row is deleted before the first notice clears", async () => {
+    const user = await renderFaked("/admin/content");
+    await deleteSubjectRow(user, "SQL");
+    await advance(2000);
+    await deleteSubjectRow(user, SUBJECTS[1].name);
+
+    // 4.9 s after the first notice, 2.9 s after the second.
+    await advance(2900);
+    expect(notice()).toHaveTextContent(`Deleted ${SUBJECTS[1].name}.`);
+    await advance(100);
+    expect(notice()).toBeEmptyDOMElement();
+  });
+
+  it("restarts the 3 seconds and the fade for Deleted card 3. twice in a row", async () => {
+    const user = await renderFaked(`/admin/content/javascript/${scope.id}`);
+    await deleteCard(user, 3);
+    await until(() => expect(notice()).toHaveTextContent("Deleted card 3."));
+    const firstText = noticeText("Deleted card 3.");
+    await advance(2000);
+
+    // The fourth card is now number 3.
+    await until(() =>
+      expect(cardRow(3)).toHaveTextContent(scope.cards[3].question),
+    );
+    await deleteCard(user, 3);
+    await until(() =>
+      expect(noticeText("Deleted card 3.")).not.toBe(firstText),
+    );
+    expect(noticeText("Deleted card 3.")).toHaveClass("animate-fade-out-late");
+
+    await advance(2900);
+    expect(notice()).toHaveTextContent("Deleted card 3.");
+    await advance(100);
+    expect(notice()).toBeEmptyDOMElement();
+  });
+
+  it("clears Card saved. 3 seconds after saving a card", async () => {
+    const user = await renderFaked(
+      `/admin/content/javascript/${scope.id}/cards/${scope.cards[0].id}/edit`,
+    );
+    await click(user, screen.getByRole("button", { name: "Save changes" }));
+    await until(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        scope.title,
+      ),
+    );
+    expect(notice()).toHaveTextContent("Card saved.");
+
+    await advance(2999);
+    expect(notice()).toHaveTextContent("Card saved.");
+    await advance(1);
+    expect(notice()).toBeEmptyDOMElement();
+  });
+
+  describe("New Card's Card added.", () => {
+    // The form's own status (beside the buttons), not the header's.
+    const formStatus = () =>
+      within(
+        screen.getByLabelText("Question").closest("form") as HTMLElement,
+      ).getByRole("status");
+
+    async function openNewCard() {
+      return renderFaked(`/admin/content/javascript/${scope.id}/cards/new`);
+    }
+
+    // Adds a card and waits until the save is done and the page has
+    // reloaded (the form's label has moved on to the next card number).
+    // Clears the fields first, so it doesn't depend on the form clearing
+    // itself after a second add.
+    let added = 0;
+    async function addCard(user: User, question: string) {
+      await run(() => user.clear(screen.getByLabelText("Question")));
+      await type(user, screen.getByLabelText("Question"), question);
+      await run(() => user.clear(screen.getByLabelText("Answer")));
+      await type(user, screen.getByLabelText("Answer"), "A.");
+      await click(user, screen.getByRole("button", { name: "Add card" }));
+      added++;
+      const next = scope.cards.length + added + 1;
+      await until(() => {
+        expect(
+          screen.getByText(
+            (_, el) =>
+              el?.tagName === "P" &&
+              (el.textContent ?? "").startsWith(`Card ${next}`),
+          ),
+        ).toBeInTheDocument();
+        expect(formStatus()).toHaveTextContent("Card added.");
+      });
+    }
+
+    beforeEach(() => {
+      added = 0;
+    });
+
+    it("shows Card added. with the fade at once and clears it after 3 seconds, keeping the status region", async () => {
+      const user = await openNewCard();
+      const region = formStatus();
+      await addCard(user, "Q1?");
+      expect(within(formStatus()).getByText("Card added.")).toHaveClass(
+        "animate-fade-out-late",
+      );
+
+      await advance(2999);
+      expect(formStatus()).toHaveTextContent("Card added.");
+      await advance(1);
+      expect(formStatus()).toBeEmptyDOMElement();
+      expect(formStatus()).toBe(region);
+    });
+
+    it("restarts the 3 seconds and the fade when another card is added before it clears", async () => {
+      const user = await openNewCard();
+      await addCard(user, "Q1?");
+      const firstText = within(formStatus()).getByText("Card added.");
+      await advance(2000);
+
+      await addCard(user, "Q2?");
+      const secondText = within(formStatus()).getByText("Card added.");
+      expect(secondText).not.toBe(firstText);
+      expect(secondText).toHaveClass("animate-fade-out-late");
+
+      // 4.9 s after the first add, 2.9 s after the second.
+      await advance(2900);
+      expect(formStatus()).toHaveTextContent("Card added.");
+      await advance(100);
+      expect(formStatus()).toBeEmptyDOMElement();
+    });
+
+    it("shows Card added. again for a card added after the last one cleared", async () => {
+      const user = await openNewCard();
+      await addCard(user, "Q1?");
+      await advance(NOTICE_MS);
+      expect(formStatus()).toBeEmptyDOMElement();
+
+      await addCard(user, "Q2?");
+      expect(formStatus()).toHaveTextContent("Card added.");
+      await advance(NOTICE_MS);
+      expect(formStatus()).toBeEmptyDOMElement();
+    });
+
+    it("hides Card added. at once when the next submit fails validation", async () => {
+      const user = await openNewCard();
+      await addCard(user, "Q1?");
+      await advance(1000);
+      await click(user, screen.getByRole("button", { name: "Add card" }));
+      await until(() =>
+        expect(screen.getByText("Enter a question.")).toBeInTheDocument(),
+      );
+      expect(formStatus()).toBeEmptyDOMElement();
+    });
+  });
+});
+
+describe("content table names", () => {
+  it("names the Subjects page's table All Subjects, after its heading", async () => {
+    await render("/admin/content");
+    await heading("Subjects");
+    const table = screen.getByRole("table", { name: "All Subjects" });
+    const h2 = screen.getByRole("heading", { level: 2, name: "All Subjects" });
+    expect(table).toHaveAttribute("aria-labelledby", h2.id);
+    expect(table).toBe(tableIn("All Subjects"));
+  });
+
+  it("names a subject page's sets table Sets", async () => {
+    await render("/admin/content/javascript");
+    await heading(javascript.name);
+    expect(screen.getByRole("table", { name: "Sets" })).toBe(tableIn("Sets"));
+  });
+
+  it("keeps the table named on page 2", async () => {
+    await growSubjectsTo(12);
+    const user = await render("/admin/content");
+    await heading("Subjects");
+    await user.click(
+      within(pages("All Subjects pages")).getByRole("button", {
+        name: "Page 2",
+      }),
+    );
+    await screen.findByText("Showing 11 – 12");
+    expect(
+      screen.getByRole("table", { name: "All Subjects" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the cards list as it was, with no table and no name", async () => {
+    await render(`/admin/content/javascript/${scope.id}`);
+    await heading(scope.title);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const list = within(region("Cards")).getAllByRole("list")[0];
+    expect(list.tagName).toBe("OL");
+    expect(list).not.toHaveAttribute("aria-labelledby");
+  });
+});
+
+describe("Browse links", () => {
+  // Browse comes before Edit, and Edit before Delete, in the row.
+  function expectBrowseEditDelete(row: HTMLElement, browse: HTMLElement) {
+    const edit = editIn(row);
+    const del = deleteIn(row);
+    expect(
+      browse.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      edit.compareDocumentPosition(del) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  }
+
+  it("gives each subject row a Browse link named after the subject, to its page, before Edit and Delete", async () => {
+    await render("/admin/content");
+    await heading("Subjects");
+    for (const subject of SUBJECTS) {
+      const row = subjectRow(subject.name);
+      const browse = within(row).getByRole("link", {
+        name: `Browse ${subject.name}`,
+      });
+      expect(browse).toHaveAttribute("href", `/admin/content/${subject.id}`);
+      expect(browse).toHaveTextContent(`Browse ${subject.name}`);
+      expectBrowseEditDelete(row, browse);
+    }
+  });
+
+  it("opens the subject's page with its sets from Browse", async () => {
+    const user = await render("/admin/content");
+    await heading("Subjects");
+    await user.click(
+      screen.getByRole("link", { name: `Browse ${javascript.name}` }),
+    );
+    expect(await heading(javascript.name)).toBeInTheDocument();
+    expect(url()).toBe("URL /admin/content/javascript");
+    expect(rowNames("Sets")).toEqual(javascript.sets.map((s) => s.title));
+  });
+
+  it("links a new subject's Browse by its slug, not its id", async () => {
+    await contentApi.createSubject({ name: "Go", description: "Small." });
+    await render("/admin/content");
+    await heading("Subjects");
+    expect(
+      within(subjectRow("Go")).getByRole("link", { name: "Browse Go" }),
+    ).toHaveAttribute("href", "/admin/content/go");
+  });
+
+  it("follows a renamed subject's new slug", async () => {
+    await contentApi.updateSubject("javascript", {
+      name: "Modern JS",
+      description: javascript.description,
+      status: "published",
+    });
+    await render("/admin/content");
+    await heading("Subjects");
+    expect(
+      screen.getByRole("link", { name: "Browse Modern JS" }),
+    ).toHaveAttribute("href", "/admin/content/modern-js");
+  });
+
+  it("gives each set row a Browse link named after the set, to its page, before Edit and Delete", async () => {
+    await render("/admin/content/javascript");
+    await heading(javascript.name);
+    for (const set of javascript.sets) {
+      const row = rowFor("Sets", set.title);
+      const browse = within(row).getByRole("link", {
+        name: `Browse ${set.title}`,
+      });
+      expect(browse).toHaveAttribute(
+        "href",
+        `/admin/content/javascript/${set.id}`,
+      );
+      expectBrowseEditDelete(row, browse);
+    }
+  });
+
+  it("opens the set's page with its cards from Browse", async () => {
+    const user = await render("/admin/content/javascript");
+    await heading(javascript.name);
+    await user.click(
+      screen.getByRole("link", { name: `Browse ${scope.title}` }),
+    );
+    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(url()).toBe(`URL /admin/content/javascript/${scope.id}`);
+    expect(cardItems()).toHaveLength(scope.cards.length);
+    expect(cardItems()[0]).toHaveTextContent(scope.cards[0].question);
+  });
+
+  it("links a new set's Browse by the subject's and the set's slugs", async () => {
+    const subject = await contentApi.createSubject({
+      name: "Go",
+      description: "Small.",
+    });
+    await contentApi.createSet(subject.id, {
+      title: "Basics",
+      description: "Start.",
+    });
+    const user = await render("/admin/content/go");
+    await heading("Go");
+    const browse = within(rowFor("Sets", "Basics")).getByRole("link", {
+      name: "Browse Basics",
+    });
+    expect(browse).toHaveAttribute("href", "/admin/content/go/basics");
+    await user.click(browse);
+    expect(await heading("Basics")).toBeInTheDocument();
+    expect(
+      screen.getByText("This set has no cards yet. Add one to get started."),
+    ).toBeInTheDocument();
+  });
+
+  it("gives card rows no Browse link", async () => {
+    await render(`/admin/content/javascript/${scope.id}`);
+    await heading(scope.title);
+    for (const item of cardItems()) {
+      expect(
+        within(item).queryByRole("link", { name: /^Browse/ }),
+      ).not.toBeInTheDocument();
+      expect(editIn(item)).toBeInTheDocument();
+    }
   });
 });

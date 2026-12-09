@@ -242,7 +242,7 @@ The user selects a flashcard set and completes an assessment consisting of its a
 - [ ] Display all subjects.
 - [ ] Create subjects.
 - [ ] Edit subject details.
-- [ ] Archive subjects.
+- [ ] Unpublish subjects (back to draft).
 - [ ] Manage publication status.
 
 ## Flashcard Set Management
@@ -250,7 +250,7 @@ The user selects a flashcard set and completes an assessment consisting of its a
 - [ ] Display sets grouped by subject.
 - [ ] Create new sets.
 - [ ] Edit set details.
-- [ ] Archive sets.
+- [ ] Unpublish sets (back to draft).
 - [ ] Manage publication status.
 
 ## Flashcard Management
@@ -258,7 +258,7 @@ The user selects a flashcard set and completes an assessment consisting of its a
 - [ ] Display cards within a selected set.
 - [ ] Create flashcards.
 - [ ] Edit questions and answers.
-- [ ] Delete or archive flashcards.
+- [ ] Delete flashcards.
 - [ ] Support multiple cards per set.
 - [ ] Validate required fields.
 - [ ] Implement search and filtering.

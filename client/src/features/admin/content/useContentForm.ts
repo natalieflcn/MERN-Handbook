@@ -34,12 +34,15 @@ export function useContentForm<Values extends FieldValues, Saved>(
 
   // React Hook Form's advice is to reset after a successful submit has
   // finished, not inside it. keepIsSubmitSuccessful keeps the success
-  // message showing once the fields are empty again.
+  // message showing once the fields are empty again. It runs on `saved`,
+  // a new object after every successful save: isSubmitSuccessful alone
+  // stays true after the first one (keepIsSubmitSuccessful), so the
+  // fields would only clear once.
   useEffect(() => {
-    if (clearOnSuccess && isSubmitSuccessful) {
+    if (clearOnSuccess && isSubmitSuccessful && saved) {
       reset(undefined, { keepIsSubmitSuccessful: true });
     }
-  }, [clearOnSuccess, isSubmitSuccessful, reset]);
+  }, [clearOnSuccess, isSubmitSuccessful, saved, reset]);
 
   const submit = handleSubmit(async (values) => {
     let result: Saved;

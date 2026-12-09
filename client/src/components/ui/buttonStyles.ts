@@ -21,8 +21,11 @@ export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   // there; callers set its color (transparent, or green when it should show).
   reveal:
     "w-full text-[15px] border border-line-300 bg-surface-300 text-light-100 outline-2 outline-offset-2 hover:bg-dark-100",
-  // Actions that destroy data: Delete Account. White on red-100 is 4.9:1.
-  danger: "px-6 text-base bg-red-100 text-light-0 hover:bg-red-200",
+  // Actions that destroy data: Delete Account, Delete this subject. The
+  // red tint of FormAlert rather than a solid red, to sit with the dark
+  // palette; red-0 on red-tint is 5.7:1. The border brightens on hover.
+  danger:
+    "px-6 text-base border border-red-edge bg-red-tint text-red-0 hover:border-red-0",
   // A filled gray beside a primary button: Edit Subject, Edit Set (from
   // the admin mockups). dark-200 on muted-200 is 6.8:1.
   neutral: "px-6 text-base bg-muted-200 text-dark-200 hover:bg-light-200",

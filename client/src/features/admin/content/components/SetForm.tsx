@@ -45,7 +45,7 @@ function SetForm({
     >
       <ContentField
         label="Title"
-        hint={`For example, “Closures”. Up to ${MAX_NAME_LENGTH} characters.`}
+        hint={`The set title. Up to ${MAX_NAME_LENGTH} characters.`}
         registration={form.register("title", titleRules)}
         error={form.errors.title?.message}
       />

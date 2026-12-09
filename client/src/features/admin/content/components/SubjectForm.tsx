@@ -46,7 +46,7 @@ function SubjectForm({
     >
       <ContentField
         label="Name"
-        hint={`For example, “JavaScript”. Up to ${MAX_NAME_LENGTH} characters.`}
+        hint={`The subject title. Up to ${MAX_NAME_LENGTH} characters.`}
         registration={form.register("name", nameRules)}
         error={form.errors.name?.message}
       />

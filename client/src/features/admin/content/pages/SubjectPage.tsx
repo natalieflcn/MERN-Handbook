@@ -42,7 +42,10 @@ function SubjectPage() {
               <FiPlus aria-hidden="true" />
               Add set
             </ButtonLink>
-            <ButtonLink to={paths.editSubject(subject.slug)} variant="neutral">
+            <ButtonLink
+              to={paths.editSubject(subject.slug)}
+              variant="secondary"
+            >
               Edit Subject
             </ButtonLink>
           </>
@@ -134,6 +137,7 @@ function SetsList({
               <RowActions
                 kind="set"
                 name={set.title}
+                browseTo={paths.set(subjectSlug, set.slug)}
                 editTo={paths.editSet(subjectSlug, set.slug)}
                 deleteDetails={setDeleteDetails(set)}
                 onDelete={() => contentApi.deleteSet(subjectId, set.id)}

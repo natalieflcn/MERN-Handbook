@@ -2,7 +2,7 @@ import type { Flashcard, FlashcardSet, Subject } from "../study/types";
 
 // The most cards a set may hold, which keeps a Leitner session a
 // manageable length.
-export const MAX_CARDS_PER_SET = 30;
+export const MAX_CARDS_PER_SET = 5;
 
 // Rows per page in every admin content list (subjects, sets, cards).
 export const CONTENT_PAGE_SIZE = 10;
@@ -13,9 +13,9 @@ export const CONTENT_PAGE_SIZE = 10;
 // - draft: being written, hidden from everyone but admins (new content
 //   starts here).
 // - published: visible in Study and Test.
-// - archived: retired, hidden again, but kept so test history still
-//   points somewhere.
-export type ContentStatus = "draft" | "published" | "archived";
+// Unpublishing goes back to draft. There's no archived status (user's
+// decision, 2026-12-08): content is either draft, published or deleted.
+export type ContentStatus = "draft" | "published";
 
 // How content is stored (one tree, like the Study mock data).
 //

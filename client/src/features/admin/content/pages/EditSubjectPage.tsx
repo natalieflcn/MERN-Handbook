@@ -16,7 +16,7 @@ function EditSubjectPage() {
 
   return (
     <FormPage
-      title="Edit Subject"
+      title={`Edit ${subject.name}`}
       back={{ to: subjectPath, label: `Back to ${subject.name}` }}
       intro="Only published subjects are shown to students and guests."
     >

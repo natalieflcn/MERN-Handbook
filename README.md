@@ -97,7 +97,7 @@ JavaScript → Closures → Individual questions and answers.
 
 Administrators can:
 
-- Create, edit, publish, archive, and organize subjects.
+- Create, edit, publish, unpublish, and organize subjects.
 - Create and manage flashcard sets.
 - Create, edit, and delete flashcards.
 - Control which content is publicly accessible.

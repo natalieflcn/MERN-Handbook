@@ -213,7 +213,7 @@ describe("listSubjects and findSubjectBySlug", () => {
     page.items.pop();
 
     const one = await api.findSubjectBySlug("javascript");
-    one!.status = "archived";
+    one!.status = "draft";
     one!.cardCount = 0;
     one!.slug = "other";
 
@@ -234,7 +234,7 @@ describe("listSubjects and findSubjectBySlug", () => {
     await api.updateSubject("react", {
       name: "React",
       description: "Changed.",
-      status: "archived",
+      status: "draft",
     });
     await api.updateSet("javascript", closures.id, {
       ...setInput("Closures Deep Dive"),
@@ -426,14 +426,14 @@ describe("updateSubject", () => {
     const updated = await api.updateSubject("javascript", {
       name: "  Modern JS ",
       description: "  The language.  ",
-      status: "archived",
+      status: "draft",
     });
     expect(updated).toEqual({
       id: "javascript",
       slug: "modern-js",
       name: "Modern JS",
       description: "The language.",
-      status: "archived",
+      status: "draft",
       setCount: javascript.sets.length,
       cardCount: cardTotal(javascript),
     });
@@ -445,12 +445,12 @@ describe("updateSubject", () => {
     const updated = await api.updateSubject("react", {
       name: "  React.js ",
       description: "Changed.",
-      status: "archived",
+      status: "draft",
     });
     expect(updated).toMatchObject({ id: "react", slug: "react" });
     expect(await api.findSubjectBySlug("react")).toMatchObject({
       description: "Changed.",
-      status: "archived",
+      status: "draft",
     });
   });
 
@@ -544,9 +544,10 @@ describe("updateSubject", () => {
     );
   });
 
-  it("can move a subject between draft, published and archived", async () => {
+  it("can move a subject from draft to published and back to draft", async () => {
     const created = await api.createSubject(subjectInput("Go"));
-    for (const status of ["published", "archived", "draft"] as const) {
+    expect(created.status).toBe("draft");
+    for (const status of ["published", "draft", "published"] as const) {
       await api.updateSubject(created.id, { ...subjectInput("Go"), status });
       expect((await api.findSubjectBySlug("go"))!.status).toBe(status);
     }
@@ -888,13 +889,13 @@ describe("updateSet", () => {
     const updated = await api.updateSet("javascript", scope.id, {
       title: ` ${scope.title}  `,
       description: "Changed.",
-      status: "archived",
+      status: "draft",
     });
     expect(updated).toMatchObject({
       id: scope.id,
       slug: scope.id,
       description: "Changed.",
-      status: "archived",
+      status: "draft",
     });
     expect(await api.findSetBySlug("javascript", scope.id)).toEqual(updated);
   });
@@ -1257,7 +1258,7 @@ describe("resetMockContent", () => {
     await api.createSet("javascript", setInput("Generators"));
     await api.updateSubject("react", {
       ...subjectInput("React"),
-      status: "archived",
+      status: "draft",
     });
     await api.updateSet("javascript", scope.id, {
       ...setInput("Scope"),

@@ -71,7 +71,7 @@ function DeleteAction({
     <>
       {trigger === "row" ? (
         <button type="button" onClick={open} className={rowButtonDanger}>
-          Delete<span className="sr-only"> {name}</span>
+          Delete <span className="sr-only">{name}</span>
         </button>
       ) : (
         <button type="button" onClick={open} className={buttonClass("danger")}>

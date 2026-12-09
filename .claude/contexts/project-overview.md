@@ -43,7 +43,7 @@ npm test          # run all tests once (Vitest)
 
 ## Domain rules (easy to get wrong)
 
-- **Content hierarchy:** Subject → FlashcardSet → Flashcard. Subjects and sets have a status: `draft` (new content starts here; admins only), `published` (students and guests) or `archived`. Guests and students only see published content.
+- **Content hierarchy:** Subject → FlashcardSet → Flashcard. Subjects and sets have a status: `draft` (new content starts here; admins only) or `published` (students and guests). Guests and students only see published content. **No `archived` status** (user's decision, 2026-12-08: no use for it, and it would need backend handling); unpublishing sets content back to `draft`.
 - **Ids and slugs:** subjects and sets have a fixed `id` (what other data, e.g. test history, points at) and a `slug` (the URL segment, made from the name). Renaming changes the slug, and therefore the URL, but never the id; it changes the slug only when the new name slugs differently (case-only edits keep the URL). A set's slug is unique only within its subject. `new` and `edit` are reserved slugs. Old URLs simply 404 after a rename (user's decision: no redirects). The backend will generate ids (planned: `BIGINT GENERATED ALWAYS AS IDENTITY` plus a unique `slug` column); the mock uses seed ids and `subject-N`/`set-N`/`card-N` counters. Cards have only an id.
 - **Deleting** a subject deletes its sets and cards; deleting a set deletes its cards. Always behind a confirmation dialog; permanent.
 - **Admin lists are paginated, 10 per page** (`CONTENT_PAGE_SIZE`): subjects, a subject's sets, a set's cards.

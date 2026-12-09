@@ -1,7 +1,7 @@
 // Content shapes for Study Mode. These mirror the planned tables
 // (Subject → FlashcardSet → Flashcard), so the mock data can later be swapped
 // for API responses. Guests only ever receive published content, so the mock
-// data leaves out publish/archive status.
+// data leaves out the draft/published status.
 
 export interface Flashcard {
   id: string;

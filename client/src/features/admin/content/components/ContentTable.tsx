@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { headCell } from "../../../dashboard/components/tableStyles";
+import { useListHeadingId } from "./listHeading";
 
 interface ContentTableProps {
   // Header labels, left to right. The first column holds each row's name
@@ -12,8 +13,13 @@ interface ContentTableProps {
 // The subjects and sets tables, inside a ListPanel. Rows come from the
 // page (see SubjectsPage, SubjectPage).
 function ContentTable({ columns, children }: ContentTableProps) {
+  // Named by the ListPanel's heading: "All Subjects" table.
+  const headingId = useListHeadingId();
   return (
-    <table className="w-full min-w-[640px] text-[14px] text-light-100">
+    <table
+      aria-labelledby={headingId}
+      className="w-full min-w-[640px] text-[14px] text-light-100"
+    >
       <thead>
         <tr>
           {columns.map((label) => (

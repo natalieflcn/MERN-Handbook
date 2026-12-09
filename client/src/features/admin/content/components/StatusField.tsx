@@ -6,17 +6,12 @@ const OPTIONS: { value: ContentStatus; label: string; description: string }[] =
     {
       value: "draft",
       label: "Draft",
-      description: "Only admins can see it.",
+      description: "Only admins can access this.",
     },
     {
       value: "published",
       label: "Published",
-      description: "Students and guests can study it.",
-    },
-    {
-      value: "archived",
-      label: "Archived",
-      description: "Hidden again, but kept.",
+      description: "Students and guests can access this.",
     },
   ];
 
@@ -31,7 +26,7 @@ function StatusField({
   return (
     <fieldset>
       <legend className="text-[14px] font-medium text-light-100">Status</legend>
-      <div className="mt-1.5 grid gap-3 sm:grid-cols-3">
+      <div className="mt-1.5 grid gap-3 sm:grid-cols-2">
         {OPTIONS.map((option) => (
           <label
             key={option.value}

@@ -1,6 +1,7 @@
 import { useId, type MouseEvent, type ReactNode, type Ref } from "react";
 import Pagination from "../../../../components/ui/Pagination";
 import { plural } from "../../../dashboard/plural";
+import { ListHeadingContext } from "./listHeading";
 
 interface ListPanelProps {
   title: string;
@@ -72,7 +73,7 @@ function ListPanel({
             {empty}
           </p>
         ) : (
-          children
+          <ListHeadingContext value={headingId}>{children}</ListHeadingContext>
         )}
       </div>
 

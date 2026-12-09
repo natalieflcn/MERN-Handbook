@@ -16,7 +16,7 @@ function EditSetPage() {
 
   return (
     <FormPage
-      title="Edit Set"
+      title={`Edit ${set.title}`}
       back={{ to: setPath, label: `Back to ${set.title}` }}
       intro={
         <>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { FiArrowLeft } from "react-icons/fi";
 import { FormStatus } from "../../../auth/components/FormMessages";
+import type { Notice } from "../useNotice";
 
 interface AdminPageHeaderProps {
   title: string;
@@ -13,8 +14,8 @@ interface AdminPageHeaderProps {
   // Subject".
   action?: ReactNode;
   // A confirmation from the last action: "Subject created.", "Deleted
-  // Closures." (see useNotice).
-  notice?: string | null;
+  // Closures." It fades out on its own (see useNotice).
+  notice?: Notice | null;
 }
 
 // The top of every admin content page, laid out like Account Settings:
@@ -47,7 +48,7 @@ function AdminPageHeader({
       {children && <div className="mt-3">{children}</div>}
       {/* Hidden (and takes no space) while there's no notice. */}
       <div className="mt-3 has-[p:empty]:hidden">
-        <FormStatus message={notice} />
+        <FormStatus message={notice?.message ?? null} fadeKey={notice?.id} />
       </div>
     </header>
   );
