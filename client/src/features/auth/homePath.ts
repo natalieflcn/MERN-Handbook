@@ -4,3 +4,12 @@ import type { Role } from "./AuthContext";
 export function homePathFor(role: Role) {
   return role === "admin" ? "/admin/dashboard" : "/dashboard";
 }
+
+// Whether a page someone was sent away from (to log in) is worth going back
+// to with this role. Admins only use /admin pages; students use everything
+// else. Without this, logging in as an admin after being sent away from
+// /dashboard would go back there and end on /unauthorized.
+export function canReturnTo(role: Role, pathname: string) {
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  return role === "admin" ? isAdminPage : !isAdminPage;
+}

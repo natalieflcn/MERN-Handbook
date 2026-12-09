@@ -2,69 +2,149 @@
 
 _Last updated: 2026-12-08_
 
-Stable facts and domain rules (stack, commands, Study/Leitner, Test Mode scoring, score colors, pagination, Dashboard rules) are in [project-overview.md](project-overview.md). Older recaps are in [history.md](history.md). Walkthrough notes from earlier `/teach` sessions: [.claude/teach/progress.md](../teach/progress.md).
+Stable facts and domain rules (stack, commands, Study/Leitner, Test Mode, Dashboard, accounts and auth, **content statuses, ids and slugs, deleting, pagination**, the test-writer workflow) are in [project-overview.md](project-overview.md). Older recaps are in [history.md](history.md). The pending fade-out task is in [current-feature.md](current-feature.md). The test-writer's open items are in [test-todos.md](test-todos.md).
 
 ## Where things stand
 
-Phase 3 frontend against mock data. Study, Test Mode and now the **student Dashboard are done**. The Dashboard UI was built from the mockups (`docs/mockups/revisions/dashboard/dashboard-part-2.png` = top, `dashboard-part-1.png` = bottom), revised from one round of user feedback, and the user said "it looks good". Hook tests for `useStudySession` and `useTestSession` were added. **Not committed yet**: HEAD is `3502bdc` (dashboard data layer); the user commits themselves, and a draft message was given at the end of the session. Next: whatever the user picks from the roadmap (check `docs/devnotes/roadmap.md` Phase 3–5; don't build later phases early).
+Phase 4 (admin) is under way. **Admin content management is built**: subjects → sets → cards, with list, create, edit, delete, status and pagination, all against a mock content API. Mockups: `docs/mockups/revisions/admin/` (`admin-subjects.png`, `admin-subject-overview.png`, `admin-set-overview.png`).
+
+**Not committed.** HEAD is `64d75aa` (auth pages and Account Settings, committed by the user). Everything from this session is uncommitted. The user commits themselves.
+
+**Next:**
+1. Get the user's approval for the two test-todos fixes (Open items 1).
+2. The notice fade-out (current-feature.md).
+3. Walk the user through the code. They asked to review it themselves after the tests pass.
+4. Then the rest of Phase 4: switch Study, Test and the Dashboard to `contentApi`; Users; the admin dashboard.
 
 ## Code architecture (as built)
 
-All paths under `client/src/`.
+All paths are under `client/src/`.
 
-**Routing**: unchanged (see history.md). `router/StudentRoutes.tsx`: `{ path: "dashboard", loader: dashboardLoader, element: <Dashboard /> }` + `testRoute`.
+**Content data** (`features/content/`):
+- `types.ts`:
+  - Constants: `MAX_CARDS_PER_SET` = 30 and `CONTENT_PAGE_SIZE` = 10.
+  - `ContentStatus`.
+  - Stored shapes: `AdminSubject` and `AdminSet` (with `slug` and `status`).
+  - API shapes: `SubjectSummary` and `SetSummary` (with `slug`, `setCount`/`cardCount`, and `subjectId` on sets), and `Page<T> { items, total, page, pageCount, pageSize }`.
+  - Inputs: `SubjectInput`, `SetInput`, `CardInput`, `SubjectUpdate`, `SetUpdate`.
+- `contentApi.ts`, the mock API. Each function is commented with the REST call it stands in for.
+  - Writes wait 400 ms (0 in tests); reads don't wait.
+  - Seed: `SUBJECTS`, all published, with each slug equal to its id.
+  - Reads:
+    - `listSubjects(page)`, `listSets(subjectId, page)`, `listCards(subjectId, setId, page)`. `paginate` clamps the page to a real one.
+    - `findSubjectBySlug(slug)`, `findSetBySlug(subjectId, slug)`, `getCard(...)`.
+  - Writes:
+    - `create`, `update` and `delete` for Subject, Set and Card.
+    - They take ids and throw `ContentError(message, field?)`.
+  - Ids and slugs:
+    - New ids come from `newId(kind)`, a shared counter that gives `subject-1`, `set-2`, `card-3`.
+    - New slugs come from `slugFor`. On rename, `renamedSlug` makes a new slug only if the new name slugs differently.
+    - `RESERVED_SLUGS` = new, edit.
+  - Other rules:
+    - Duplicate names and titles are compared case-insensitively.
+    - A full set throws "This set is full…".
+  - `resetMockContent()` restores the seed and resets the counter (tests only).
 
-**Dashboard** (`features/dashboard/`):
-- Data (unchanged this session): `scores.ts` (`SetScore`, `TestedSet`, `SubjectScore`, `Overview`, `getSubjectScores`, `getOverview`, `getTestedSets`, `getNeedsReview` (< `NEEDS_REVIEW_BELOW` = 60), `getMasteredSets`), `activity.ts` (`getActivityWeeks` 26 full Sun–Sat weeks with `future` flags, `getStreaks`), `loader.ts` → `DashboardData { overview, study, tests, subjects, needsReview, masteredSets, testedSets }`.
-- `plural.ts`: `plural(n, word)` → "1 set" / "3 sets".
-- `page/Dashboard.tsx`: h1, `SummaryTiles`, two `ActivityCalendar`s (`lg:grid-cols-2`), `SubjectOverview`, `NeedsReview`, `MasteredSets`, `TestHistory`, then an **unwired** Account Settings `<button>` (primary) at the bottom right.
-- `components/SummaryTiles.tsx`: Overall Average tile (title centered, `InfoTooltip` "About Overall Average", `ScoreDonut size="lg"`, "No tests yet" when null); the three stats as a bare `<dl>` (no tile) with `divide-y` lines; `SubjectTile` for Strongest/Weakest: name or "—", plus Study (`/study/:subjectId`) and Test (`/test/:subjectId`, the set picker) links named "Study React.js" etc., hidden when no subject.
-- `components/ActivityCalendar.tsx`: CSS grid `auto repeat(26, minmax(0,1fr))`; row 1 month labels over the first week whose Sunday starts a new month (never on week 1); Mon/Wed/Fri labels; cells `aspect-square` colored by `LEVELS` (count capped at 4: `line-200`, `green-200`, `green-100/70`, `green-100`, `green-0`); future days are empty spans; hover `title` "2 tests · Dec 3, 2026" / "No tests · …". The grid is `role="img"` with label "Test Streak: active on N days in the last 26 weeks". Header right: "Current Streak N days"; bottom row: "Longest Streak N days" left, Less→More legend right (the user renamed the labels to "… Streak").
-- `components/DashboardPanel.tsx`: title + `InfoTooltip` ("About {title}") + count on the right; body `h-[300px] overflow-auto` (fixed height, scrolls inside, sideways too: table `min-w-[760px]`); `isEmpty` shows the `empty` message centered in the same space; `tbody divide-y`. Also exports `WhenCell` (date + muted time via `formatTakenDate`/`formatTakenTime`, or "Never").
-- `components/tableStyles.ts`: `cell`, `headCell` (sticky, `bg-surface-100`, bottom line drawn as `shadow-[inset_0_-1px_0_…]` plus a soft drop shadow, because a sticky cell's border scrolls away), `textLink` (faint underline, green on hover), `rowButtonPrimary` / `rowButtonSecondary` (compact `min-h-9` buttons, used in rows and the subject tiles).
-- `components/DashboardTables.tsx`: `SubjectOverview` (Subject, Average donut `sm`, Best Set, Worst Set or "—", Last Studied, Last Tested); `SetsWithActions` shared by `NeedsReview` and `TestHistory` (Subject, Set, Recent Score donut, Last Studied, Last Tested, sr-only "Actions" column with Study/Test links `aria-label`led "Study {set}"); `MasteredSets` (Subject, Set, Total Attempts, Last Studied, Last Tested). Subject names link to `/study/:subjectId`, set names (incl. best/worst) to `/study/:subjectId/:setId` (`SubjectLink`, `SetLink`). Set name is the row header (`th scope="row"`).
-- Tests: `components/fixtures.ts` (`testedSet`, `subjectScore`, `overview` builders, `DEC_5`), `ActivityCalendar.test.tsx` (8, fixed now Tue Dec 8 2026), `SummaryTiles.test.tsx` (6), `DashboardTables.test.tsx` (13), `page/Dashboard.test.tsx` (7, against seeded data via the real route).
+**Admin content** (`features/admin/content/`):
+- **Wiring:**
+  - `paths.ts` builds every URL from slugs; edit-card URLs use the card id.
+  - `loaders.ts`:
+    - `subjectsLoader`, `subjectLoader` (subject plus sets page 1), `setLoader` (subject, set, cards page 1) and `cardLoader`.
+    - They look content up by slug and throw `notFound` with a back link.
+    - `CONTENT_PATH`.
+- **Hooks:**
+  - `useContentForm(defaultValues, save, onSaved?)` wraps React Hook Form:
+    - It sets `reValidateMode: "onSubmit"`, so errors stay until the next submit, as on the auth forms.
+    - A `ContentError` with a field goes to `setError(field)`; anything else goes to `root.server`, returned as `formError`.
+    - A second submit while one is running is ignored.
+    - With `onSaved` it calls that, usually to navigate. Without it (New Card) it resets the fields and exposes `saved`.
+  - `usePagedList(initial, fetchPage)` returns `{ ...page, loading, onPage, goTo, reload }`, with a latest-request guard. Give the list a `key` so it remounts for a new parent.
+  - `useNotice()` reads `location.state.notice` into state. `useNavigateWithNotice()` navigates with `{ notice, page? }` in state.
+- `rules.ts`: `nameRules`, `titleRules` (60 characters), `descriptionRules` (200), `questionRules` (300) and `answerRules` (1000).
+- `deleteDetails.ts`: the confirmation text for subjects, sets and cards.
+- `components/`:
+  - `AdminPageHeader`: back link, h1, action buttons, children and the notice (`FormStatus`).
+  - `FormPage`, `FormShell` (the form panel with FormAlert, Save and Cancel) and `ContentField` (input or textarea registered with React Hook Form).
+  - `StatusField`: radios for Draft, Published and Archived.
+  - `SubjectForm`, `SetForm` and `CardForm`, each shared by its New and Edit pages.
+  - `ListPanel`: heading (focusable, so focus can move there after a row delete), count, "Showing a – b", panel, empty message and `Pagination`.
+  - `ContentTable`: the table markup, with an sr-only Actions column.
+  - `RowActions`: Edit link and DeleteAction.
+  - `DeleteAction`: the trigger (`row` or `page`), then a native `<dialog>` titled "Are you sure you want to delete {name}?" (the user's wording), the details line, a red "This is permanent…" line, and Cancel / Delete with a busy state and an error alert.
+  - `StatusBadge`.
+- `pages/`:
+  - `SubjectsPage`: New subject button; table rows with Edit and Delete.
+  - `SubjectPage`:
+    - Header buttons Add set and Edit Subject (the `neutral` variant).
+    - A `SetsList` keyed by `subject.id`, with Edit and Delete on each row.
+    - A bottom-right "Delete this subject".
+    - A row delete reloads the page and revalidates the loader.
+  - `SetPage`:
+    - Header buttons Add Card (an aria-disabled button when the set is full) and Edit Set.
+    - A `CardsList` numbered across pages. Edit passes `state.page`, and coming back opens on that page.
+    - A bottom-right "Delete this set".
+  - `NewSubjectPage` and `NewSetPage` navigate to the new item's page with "Subject created." / "Set created.".
+  - `EditSubjectPage` and `EditSetPage` navigate to the item's slug URL (new if renamed) with "Changes saved.".
+  - `NewCardPage` stays on the form, clears it and shows "Card added.".
+  - `EditCardPage` goes back to the set page on the page it came from, with "Card saved.".
 
-**Shared UI** (`components/ui/`): new `InfoTooltip.tsx` (ⓘ button, tooltip `role="tooltip"` linked by `aria-describedby`, shown on hover of the wrapper or focus, hidden on blur/leave/Esc; uses the `hidden` **attribute** so jsdom tests can check visibility) + `InfoTooltip.test.tsx` (5). `ScoreDonut` gained `size="sm"` (`size-14`, 13px text) for table rows. Still: `scoreTone.ts`, `ScoreBar`, `Spinner`, `buttonStyles.ts`; `features/test/components/ScoringInfo.tsx` (ⓘ + native dialog, used in Test Mode; no longer on the dashboard).
+**Wiring and shared changes:**
+- `router/AdminRoutes.tsx`: the `content` children use `:subjectSlug`, `:setSlug` and `cards/:cardId`. Fixed segments (`new`, `edit`) beat params.
+- `router/AppRouter.tsx`: the admin group has a pathless child with `errorElement: <RouteError />` and `HydrateFallback: Spinner`.
+- `AdminNavBar`: Dashboard → `/admin/dashboard` (was `/study`); "Sets" was renamed **Subjects** → `/admin/content`.
+- `features/auth/homePath.ts`: `canReturnTo(role, pathname)`, which `GuestOnly` uses. Admins return only to `/admin…` pages and students only to other pages. This fixed admins landing on `/unauthorized` after a reload logged them out on `/dashboard`.
+- `components/ui/Pagination.tsx`: moved out of `TestHistory.tsx` unchanged.
+- `buttonStyles.ts`: adds `smallButton` and the `neutral` variant (dark-200 on muted-200, 6.8:1).
+- `tableStyles.ts`: adds `rowButtonDanger`.
+- `authStyles.ts`: now holds the `input` class (moved from `FormField`).
 
-**Hook tests (new)**: `features/study/hooks/useStudySession.test.ts` (10) and `features/test/hooks/useTestSession.test.ts` (8). Both fake only `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`) and check `onFinish` is called exactly once, including under `renderHook(..., { reactStrictMode: true })`. Study: starting boxes, answers recorded per card, mastered removal, retirement after 3 answers and `retiredCards`, `durationMs` (includes time before the first answer), no `onFinish` needed. Test: shuffled order, `cardsById`, grade/expire, stale-index calls ignored, results (score 67 for 4/4/expired), no second report after the end.
-
-**Study / Test**: unchanged this session (see history.md for `studyHistory.ts`, `attemptsApi.ts`, `TestHistory.tsx`, seeds). Closures (`SUBJECTS[0].sets[1]`) must stay untested; `StudySessionPage.test.tsx` mocks both `studyHistory` and `testHistory`.
+**Tests** (written by test-writer): `content/contentApi.test.ts`, `admin/content/rules.test.ts`, `admin/content/pages/ContentPages.test.tsx` (it defines its own admin route setup), `auth/homePath.test.ts`, and login-redirect tests in `auth/pages/AuthPages.test.tsx`. `study/data/mockStudyData.test.ts` now uses `MAX_CARDS_PER_SET`.
 
 ## Decisions and their reasons
 
-- **Dashboard feedback round (user):** Overall Average uses a tooltip, not the scoring dialog; its title is centered; the three stats aren't in a panel, divided by thin lines; Strongest/Weakest get Study + Test buttons; longest streak moved to the calendar's bottom left so the current streak is alone top right; subject and set names in tables link to their Study pages; header rows keep a line plus slight shadow while scrolling (Claude explained the border scrolls away on sticky cells and used a box-shadow).
-- **Subject Test button → `/test/:subjectId`** (set picker), since a test is always one set.
-- **Donut colors follow `scoreTone`**, not the mockup's all-green rings.
-- **Grade wording: keep first person** ("I don't understand this", and the other three already start with "I"). User decided; mockup wording "Don't understand this" rejected. No code change was needed.
-- **Test row buttons are compact** (`rowButton*`), not `buttonClass`, to fit rows; same colors.
-- Earlier dashboard decisions still stand: two calendars, set score = latest attempt, overall average = mean of tested sets, no pagination ("Showing 1–10" dropped), Subject Overview doesn't expand, Account Settings unwired. Older decisions: see history.md.
+- **The nav item is "Subjects", URLs are `/admin/content/...`, and subjects, sets and cards are not tabs.** A set always belongs to a subject, so the pages follow the hierarchy, as Study's do.
+- **Create and edit happen on their own pages, not dialogs** (user). After creating a subject or set, the app redirects to its page (user). New Card stays on the form, because cards are written several in a row (Claude's choice, flagged; the user didn't object).
+- **React Hook Form only for the admin content forms**; the auth forms stay on `useAuthForm` (Claude's suggestion, not objected to).
+- **Status is set on the Edit forms** (radios); new content is always a draft (user approved).
+- **Edit and Delete on every row of all three lists**, plus a bottom-right Delete on the subject and set pages (user). The user removed the red "Delete Subject" / "Delete Set" panels; **only the button remains**.
+- **Delete cascades with no undo, behind a confirmation dialog** that says it's permanent (user).
+- **Pagination goes through the API, 10 per page, never in the URL** (user, same rule as Test History).
+- **The card cap is 30** (user; was 25).
+- **URLs read a `slug`; ids are fixed** (user). Renaming changes the URL "like a database change"; generated database ids are left for the backend design. Old links just 404 (user: "users can search for sets manually"); no redirect table.
+- The user edited `DeleteAction` themselves: the new dialog title, the warning icon and box removed, and `max-w-lg`. They also changed the `RowActions` gap to `gap-3`. Keep their changes.
 
 ## Open items
 
-1. **Not checked in a browser by Claude:** the whole dashboard (tooltip positions near edges, sticky header shadow, calendar on narrow widths). The user viewed it and approved after the feedback round.
-2. **Calendar's lightest green (`green-200`) is close to an empty day (`line-200`)**; offered a brighter level 1, user hasn't asked for it.
-3. **No error states** for a real dashboard/pagination/results fetch; proposed "Couldn't load" + retry when the API arrives.
-4. **Deferred: 404 not-found unification** (proposal in history.md). Don't apply without asking.
-5. **Auth** resets on page load; Login ignores `state.from`. Wait for backend.
-6. Small/older: `GradeCounts` `"question "` trailing space; shimmer tilt (unanswered); Test imports heavily from `features/study/`; `REVIEW_COLUMNS` comment mismatch; `byTry` hardcodes 3 tiles; tautological `countCards` test; `grades.ts` stores each grade twice; `progress.boxes` unused; `Study.tsx` hardcoded `id="subject-heading"`; `NavItem` can't style Login as a button; `assets/SWEHandbook.svg` unused; README `UserCardProgress` stale; footer icons link to placeholder `dummypage`; `min-w-[560px]` in TestHistory (cosmetic); HeroFlashcard keeps its own copy of grade labels/colors (amber for 2, not orange).
+1. **Waiting for the user's OK** (CLAUDE.md: fix test-writer findings only with approval), from test-todos.md:
+   - (a) **Row button names lose their space**: screen readers read "EditJavaScript" and "Deletecard 3". In `RowActions.tsx`, `DeleteAction.tsx` and the full-set Add Card text in `SetPage.tsx`, move the space outside the sr-only span. **3 tests fail until this is fixed.**
+   - (b) **Give the tables an accessible name**: add `aria-labelledby` pointing at the ListPanel h2.
+2. **Split the test-writer into two agents** (user asked for a note on 2026-12-08; not done yet):
+   - A **Sonnet** agent that writes the boilerplate tests from the feature description.
+   - A **stronger-model** agent that runs the tests, works out which failures are real code bugs and which are test mistakes, and reports pass/fail results back to the main thread.
+   - This touches `.claude/agents/test-writer.md` (its `model` frontmatter and instructions), a new agent file, the CLAUDE.md rule, and the guard hook `.claude/hooks/guard-test-files.mjs`, which currently allows only `test-writer` to write tests. Propose the split and get the user's approval before changing these files.
+3. **Notice fade-out after 3 seconds** (user asked for a note, not a build yet): see current-feature.md.
+4. **Not checked in a browser**: all the admin content pages, the login redirect fix, and the earlier auth, Account Settings and subject-tile work. Pagination needs more than 10 items to show; the seed has 4 subjects and at most 5 cards per set.
+5. **Next Phase 4 steps** (from earlier proposals):
+   - Switch Study, Test and the Dashboard to read published content from `contentApi`. Their URLs would then use slugs, and test history would point at ids.
+   - Users management.
+   - The admin analytics dashboard.
+6. Carried over: no "Couldn't load" states for real fetches; 404 not-found unification is deferred (don't apply without asking); the calendar's lightest green is close to an empty day; the small leftovers listed in history.md. The `SubjectTile` extra details (sets tested, best set, last tested) are still undecided.
 
 ## Working with this user
 
-- Claude writes code; the user approves decisions and reads code in small slices (also in Claude memory). **Exception:** when they say "build until there is visible product" or similar, build all the slices in one go, then walk through them file by file in reading order (done this session, accepted).
-- For feedback lists, do each point, say plainly where Claude deviated (e.g. replaced their `gap-6` with padding for dividers) and give an opinion when asked ("or what do you think?").
-- They edit files constantly (this session: `gap-7`, `gap-6`, "Current Streak"/"Longest Streak"). Re-read before editing; treat changes as intended; tests follow their wording.
-- When asked to "create tests and make sure it functions", write tests for edge cases the seeded data can't reach (fixtures), then **break the code on purpose to prove the tests fail**, restore, and report it. They liked this.
-- They send mockups and say "improve them if you can": state design changes and defaults up front, then build.
-- Say plainly what hasn't been checked in a browser.
-- Verify with `npx tsc -p .`, `npm run lint`, `npm run build`, `npm test` (from `client/`). Full-suite runs occasionally time out under CPU load; rerun the file alone before blaming a change. Prettier only on files Claude wrote or that were formatted before; test files aren't formatted. No `.at()` (ES2020). In fake-timer tests, `performance.now()`/`process.hrtime` are faked: use `vi.getRealSystemTime()` for real timings.
-- Check text-color contrast (WCAG 4.5:1 small, 3:1 large) when adding colors.
-- They commit themselves. Commit message: one past-tense paragraph, no subject line.
+- Claude writes code; the user approves decisions. For this feature they said **"no need to do it slice by slice"**: build it all, run the test-writer, then they walk through the code themselves. Give a reading order when it's done. Otherwise propose a plan with defaults first (see Claude memory).
+- They give feedback in batches with screenshots or mockups, and edit files themselves often (this session: DeleteAction and RowActions). Re-read before editing and keep their changes.
+- When their wording is ambiguous, ask with AskUserQuestion and state how you read their answer (for example, "delete this set button at the bottom of the subject page" meant "Delete this subject").
+- Flag every deviation from what they asked. Say plainly what hasn't been checked in a browser.
+- **After a feature, run the `test-writer` agent.** When behavior changes mid-run, `SendMessage` the running agent rather than starting another. Show its code findings and fix them only with approval; never edit its tests to pass.
+- They like proof that tests can fail (break the code, run, restore; done this session with `reValidateMode`).
+- Check contrast when adding colors. Verify with `npx tsc -p .`, `npm run lint`, `npm run build` and `npm test` from `client/`. No `.at()`.
+- They commit themselves: one past-tense paragraph, no subject line. Run `/refresh` only when they type it.
 
 ## Verification status
 
-At the time of writing (2026-12-08, HEAD `3502bdc`, uncommitted dashboard UI + hook tests + context files):
+At the time of writing (2026-12-08, HEAD `64d75aa` plus this session's uncommitted work):
 - `npx tsc -p .`: passes.
 - `npm run lint`: passes.
-- `npm run build`: passes.
-- `npm test`: passes (656 tests, 22 files).
+- `npm run build`: passes, with only the existing warning about chunks over 500 kB.
+- `npm test`: **3 failed, 946 passed** (949 tests, 30 files). The 3 failures are the row-name tests in `ContentPages.test.tsx` (Open item 1a), waiting on the user's approval.

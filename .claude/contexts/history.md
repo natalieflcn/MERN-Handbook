@@ -1112,3 +1112,191 @@ At the time of writing (2026-12-08, HEAD `36a3b9a`, uncommitted dashboard work +
 - `npm run lint`: passes.
 - `npm run build`: passes.
 - `npm test`: passes (600 tests, 16 files).
+
+
+---
+
+<!-- Archived by /refresh on 2026-12-08 17:22 -->
+
+# Session Recap
+
+_Last updated: 2026-12-08_
+
+Stable facts and domain rules (stack, commands, Study/Leitner, Test Mode scoring, score colors, pagination, Dashboard rules) are in [project-overview.md](project-overview.md). Older recaps are in [history.md](history.md). Walkthrough notes from earlier `/teach` sessions: [.claude/teach/progress.md](../teach/progress.md).
+
+## Where things stand
+
+Phase 3 frontend against mock data. Study, Test Mode and now the **student Dashboard are done**. The Dashboard UI was built from the mockups (`docs/mockups/revisions/dashboard/dashboard-part-2.png` = top, `dashboard-part-1.png` = bottom), revised from one round of user feedback, and the user said "it looks good". Hook tests for `useStudySession` and `useTestSession` were added. **Not committed yet**: HEAD is `3502bdc` (dashboard data layer); the user commits themselves, and a draft message was given at the end of the session. Next: whatever the user picks from the roadmap (check `docs/devnotes/roadmap.md` Phase 3–5; don't build later phases early).
+
+## Code architecture (as built)
+
+All paths under `client/src/`.
+
+**Routing**: unchanged (see history.md). `router/StudentRoutes.tsx`: `{ path: "dashboard", loader: dashboardLoader, element: <Dashboard /> }` + `testRoute`.
+
+**Dashboard** (`features/dashboard/`):
+- Data (unchanged this session): `scores.ts` (`SetScore`, `TestedSet`, `SubjectScore`, `Overview`, `getSubjectScores`, `getOverview`, `getTestedSets`, `getNeedsReview` (< `NEEDS_REVIEW_BELOW` = 60), `getMasteredSets`), `activity.ts` (`getActivityWeeks` 26 full Sun–Sat weeks with `future` flags, `getStreaks`), `loader.ts` → `DashboardData { overview, study, tests, subjects, needsReview, masteredSets, testedSets }`.
+- `plural.ts`: `plural(n, word)` → "1 set" / "3 sets".
+- `page/Dashboard.tsx`: h1, `SummaryTiles`, two `ActivityCalendar`s (`lg:grid-cols-2`), `SubjectOverview`, `NeedsReview`, `MasteredSets`, `TestHistory`, then an **unwired** Account Settings `<button>` (primary) at the bottom right.
+- `components/SummaryTiles.tsx`: Overall Average tile (title centered, `InfoTooltip` "About Overall Average", `ScoreDonut size="lg"`, "No tests yet" when null); the three stats as a bare `<dl>` (no tile) with `divide-y` lines; `SubjectTile` for Strongest/Weakest: name or "—", plus Study (`/study/:subjectId`) and Test (`/test/:subjectId`, the set picker) links named "Study React.js" etc., hidden when no subject.
+- `components/ActivityCalendar.tsx`: CSS grid `auto repeat(26, minmax(0,1fr))`; row 1 month labels over the first week whose Sunday starts a new month (never on week 1); Mon/Wed/Fri labels; cells `aspect-square` colored by `LEVELS` (count capped at 4: `line-200`, `green-200`, `green-100/70`, `green-100`, `green-0`); future days are empty spans; hover `title` "2 tests · Dec 3, 2026" / "No tests · …". The grid is `role="img"` with label "Test Streak: active on N days in the last 26 weeks". Header right: "Current Streak N days"; bottom row: "Longest Streak N days" left, Less→More legend right (the user renamed the labels to "… Streak").
+- `components/DashboardPanel.tsx`: title + `InfoTooltip` ("About {title}") + count on the right; body `h-[300px] overflow-auto` (fixed height, scrolls inside, sideways too: table `min-w-[760px]`); `isEmpty` shows the `empty` message centered in the same space; `tbody divide-y`. Also exports `WhenCell` (date + muted time via `formatTakenDate`/`formatTakenTime`, or "Never").
+- `components/tableStyles.ts`: `cell`, `headCell` (sticky, `bg-surface-100`, bottom line drawn as `shadow-[inset_0_-1px_0_…]` plus a soft drop shadow, because a sticky cell's border scrolls away), `textLink` (faint underline, green on hover), `rowButtonPrimary` / `rowButtonSecondary` (compact `min-h-9` buttons, used in rows and the subject tiles).
+- `components/DashboardTables.tsx`: `SubjectOverview` (Subject, Average donut `sm`, Best Set, Worst Set or "—", Last Studied, Last Tested); `SetsWithActions` shared by `NeedsReview` and `TestHistory` (Subject, Set, Recent Score donut, Last Studied, Last Tested, sr-only "Actions" column with Study/Test links `aria-label`led "Study {set}"); `MasteredSets` (Subject, Set, Total Attempts, Last Studied, Last Tested). Subject names link to `/study/:subjectId`, set names (incl. best/worst) to `/study/:subjectId/:setId` (`SubjectLink`, `SetLink`). Set name is the row header (`th scope="row"`).
+- Tests: `components/fixtures.ts` (`testedSet`, `subjectScore`, `overview` builders, `DEC_5`), `ActivityCalendar.test.tsx` (8, fixed now Tue Dec 8 2026), `SummaryTiles.test.tsx` (6), `DashboardTables.test.tsx` (13), `page/Dashboard.test.tsx` (7, against seeded data via the real route).
+
+**Shared UI** (`components/ui/`): new `InfoTooltip.tsx` (ⓘ button, tooltip `role="tooltip"` linked by `aria-describedby`, shown on hover of the wrapper or focus, hidden on blur/leave/Esc; uses the `hidden` **attribute** so jsdom tests can check visibility) + `InfoTooltip.test.tsx` (5). `ScoreDonut` gained `size="sm"` (`size-14`, 13px text) for table rows. Still: `scoreTone.ts`, `ScoreBar`, `Spinner`, `buttonStyles.ts`; `features/test/components/ScoringInfo.tsx` (ⓘ + native dialog, used in Test Mode; no longer on the dashboard).
+
+**Hook tests (new)**: `features/study/hooks/useStudySession.test.ts` (10) and `features/test/hooks/useTestSession.test.ts` (8). Both fake only `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`) and check `onFinish` is called exactly once, including under `renderHook(..., { reactStrictMode: true })`. Study: starting boxes, answers recorded per card, mastered removal, retirement after 3 answers and `retiredCards`, `durationMs` (includes time before the first answer), no `onFinish` needed. Test: shuffled order, `cardsById`, grade/expire, stale-index calls ignored, results (score 67 for 4/4/expired), no second report after the end.
+
+**Study / Test**: unchanged this session (see history.md for `studyHistory.ts`, `attemptsApi.ts`, `TestHistory.tsx`, seeds). Closures (`SUBJECTS[0].sets[1]`) must stay untested; `StudySessionPage.test.tsx` mocks both `studyHistory` and `testHistory`.
+
+## Decisions and their reasons
+
+- **Dashboard feedback round (user):** Overall Average uses a tooltip, not the scoring dialog; its title is centered; the three stats aren't in a panel, divided by thin lines; Strongest/Weakest get Study + Test buttons; longest streak moved to the calendar's bottom left so the current streak is alone top right; subject and set names in tables link to their Study pages; header rows keep a line plus slight shadow while scrolling (Claude explained the border scrolls away on sticky cells and used a box-shadow).
+- **Subject Test button → `/test/:subjectId`** (set picker), since a test is always one set.
+- **Donut colors follow `scoreTone`**, not the mockup's all-green rings.
+- **Grade wording: keep first person** ("I don't understand this", and the other three already start with "I"). User decided; mockup wording "Don't understand this" rejected. No code change was needed.
+- **Test row buttons are compact** (`rowButton*`), not `buttonClass`, to fit rows; same colors.
+- Earlier dashboard decisions still stand: two calendars, set score = latest attempt, overall average = mean of tested sets, no pagination ("Showing 1–10" dropped), Subject Overview doesn't expand, Account Settings unwired. Older decisions: see history.md.
+
+## Open items
+
+1. **Not checked in a browser by Claude:** the whole dashboard (tooltip positions near edges, sticky header shadow, calendar on narrow widths). The user viewed it and approved after the feedback round.
+2. **Calendar's lightest green (`green-200`) is close to an empty day (`line-200`)**; offered a brighter level 1, user hasn't asked for it.
+3. **No error states** for a real dashboard/pagination/results fetch; proposed "Couldn't load" + retry when the API arrives.
+4. **Deferred: 404 not-found unification** (proposal in history.md). Don't apply without asking.
+5. **Auth** resets on page load; Login ignores `state.from`. Wait for backend.
+6. Small/older: `GradeCounts` `"question "` trailing space; shimmer tilt (unanswered); Test imports heavily from `features/study/`; `REVIEW_COLUMNS` comment mismatch; `byTry` hardcodes 3 tiles; tautological `countCards` test; `grades.ts` stores each grade twice; `progress.boxes` unused; `Study.tsx` hardcoded `id="subject-heading"`; `NavItem` can't style Login as a button; `assets/SWEHandbook.svg` unused; README `UserCardProgress` stale; footer icons link to placeholder `dummypage`; `min-w-[560px]` in TestHistory (cosmetic); HeroFlashcard keeps its own copy of grade labels/colors (amber for 2, not orange).
+
+## Working with this user
+
+- Claude writes code; the user approves decisions and reads code in small slices (also in Claude memory). **Exception:** when they say "build until there is visible product" or similar, build all the slices in one go, then walk through them file by file in reading order (done this session, accepted).
+- For feedback lists, do each point, say plainly where Claude deviated (e.g. replaced their `gap-6` with padding for dividers) and give an opinion when asked ("or what do you think?").
+- They edit files constantly (this session: `gap-7`, `gap-6`, "Current Streak"/"Longest Streak"). Re-read before editing; treat changes as intended; tests follow their wording.
+- When asked to "create tests and make sure it functions", write tests for edge cases the seeded data can't reach (fixtures), then **break the code on purpose to prove the tests fail**, restore, and report it. They liked this.
+- They send mockups and say "improve them if you can": state design changes and defaults up front, then build.
+- Say plainly what hasn't been checked in a browser.
+- Verify with `npx tsc -p .`, `npm run lint`, `npm run build`, `npm test` (from `client/`). Full-suite runs occasionally time out under CPU load; rerun the file alone before blaming a change. Prettier only on files Claude wrote or that were formatted before; test files aren't formatted. No `.at()` (ES2020). In fake-timer tests, `performance.now()`/`process.hrtime` are faked: use `vi.getRealSystemTime()` for real timings.
+- Check text-color contrast (WCAG 4.5:1 small, 3:1 large) when adding colors.
+- They commit themselves. Commit message: one past-tense paragraph, no subject line.
+
+## Verification status
+
+At the time of writing (2026-12-08, HEAD `3502bdc`, uncommitted dashboard UI + hook tests + context files):
+- `npx tsc -p .`: passes.
+- `npm run lint`: passes.
+- `npm run build`: passes.
+- `npm test`: passes (656 tests, 22 files).
+
+
+---
+
+<!-- Archived by /refresh on 2026-12-08 21:45 -->
+
+# Session Recap
+
+_Last updated: 2026-12-08_
+
+Stable facts and domain rules (stack, commands, Study/Leitner, Test Mode, Dashboard, **accounts and auth**, the test-writer workflow) are in [project-overview.md](project-overview.md). Older recaps are in [history.md](history.md). Walkthrough notes from earlier `/teach` sessions: [.claude/teach/progress.md](../teach/progress.md).
+
+## Where things stand
+
+Phase 3 (student frontend) is done, and the auth pages and Account Settings were built this session against a mock auth API. The user chose to build these before the backend, overriding the earlier note that auth pages would wait for it. **Not committed**: HEAD is `569fce5` (Dashboard UI). On top of it are all the auth/account files, the dashboard subject-tile average, and the user's own CLAUDE.md, hook, agent and prettier changes. The user commits themselves; a draft message was given at the end of the session. **Next: Phase 4, the admin pages.** Before writing code, settle the questions under Open items 1.
+
+## Code architecture (as built)
+
+All paths under `client/src/`. Routing, layouts and Study/Test/Dashboard internals are unchanged; see history.md for those.
+
+**Auth** (`features/auth/`):
+- `AuthContext.ts`: `User { id, name, email, role, joinedAt (ms) }`; context `{ user, login(user), logout(), updateUser(user) }`.
+- `AuthProvider.tsx`: holds the user in state only, so a reload logs everyone out. It has an optional `initialUser` prop that only tests pass. The old `MOCK_USERS`/`currentUser` hand edit is gone.
+- `authApi.ts` (the mock API; when the backend arrives, only this file changes):
+  - Accounts are kept in an in-memory `Map` keyed by lowercased email.
+  - `AuthError(message, field?)`: `field` names the form field the message belongs under.
+  - `DELAY_MS` is 400, or 0 when `MODE === "test"`.
+  - Functions: `login`, `signup`, `requestPasswordReset`, `resetPassword(token, pw)`, `updateProfile(userId, name, email)`, `changePassword`, `deleteAccount(userId, pw)`, `createAdmin(email, pw)`, and `resetMockAccounts()` for tests.
+  - `login` mock shortcut: an unknown email creates the account on the spot with the password typed, as an admin if the email contains "admin". A known email must use its own password. `resetPassword` fails only for `token === "expired"`.
+- `validation.ts`: `validateName`, `validateEmail`, `validateCurrentPassword`, `validateNewPassword`, `validateConfirmPassword`, `MIN_PASSWORD_LENGTH` = 8, `MAX_NAME_LENGTH` = 60. Each returns `string | null`.
+- `hooks/useAuthForm.ts`: `{ initial, validate, onSubmit, clearOnSuccess? }` → `{ values, field(name), formError, submitting, succeeded, handleSubmit }`.
+  - Errors appear only on submit and stay until the next submit.
+  - Focus goes to the first invalid field. The order of `initial`'s keys is the order of the fields, and inputs are found through `form.elements.namedItem(name)`.
+  - An `AuthError` with a known `field` shows under that field and focuses it. Other errors go to `formError`.
+  - A second submit while one is running is ignored.
+- `components/`:
+  - `FormField`: label, hint and error linked with `aria-describedby`; `aria-invalid` while there's an error; an optional `trailing` slot inside the input.
+  - `PasswordField`: Show/Hide button, `aria-label` "Show {label}".
+  - `FormMessages`: `FormAlert` (`role="alert"`) and `FormStatus` (a `role="status"` region that is always in the page, hidden with `empty:hidden`).
+  - `AuthCard`: centered panel 440px wide. `focusTitle` plus a `key` focuses the h1 when a success card replaces its form.
+  - `authStyles`: `textLink`, and `busy` (styles for `aria-disabled`; submit buttons use `aria-disabled`, not `disabled`, so they keep focus).
+- `pages/`:
+  - `Login`: links to Forgot password and Sign up. The user removed the dev-only mock note.
+  - `Signup`: name, email, password, confirm. The user rewrote its description.
+  - `ForgotPassword`: shows "Check your email" afterwards, without saying whether the account exists.
+  - `ResetPassword`: needs a token; its form is a separate `ResetForm` component.
+
+**Account** (`features/account/`):
+- `page/AccountSettings.tsx`: "Back to Dashboard" link (`homePathFor(role)`), h1, then `ProfileSection`, `PasswordSection`, `CreateAdminSection` (admins only) and `DeleteAccountSection`, in a `max-w-[760px]` column inside `page-container`.
+- `components/SettingsSection.tsx`: panel named by its h2; `tone="danger"` gives the red border.
+- `ProfileSection`: one form for Name and Email, prefilled; "Save changes" → "Profile saved."; the "Joined" date sits under a divider at the bottom. **No password is needed to change the email** (the user's decision this session; `EmailSection` was deleted).
+- `PasswordSection`: clears its fields on success.
+- `CreateAdminSection`: email, password, confirm; message "Admin account created for x".
+- `DeleteAccountSection`: native `<dialog>` with a password field, then `navigate("/logout")`.
+
+**Wiring:**
+- `router/guards.tsx`: `GuestOnly` redirects to `state.from` (pathname/search/hash), else `homePathFor(role)`.
+- `PublicRoutes`: the real Signup, ForgotPassword and ResetPassword pages.
+- `StudentRoutes`: `account`. `AdminRoutes`: `account`.
+- Both navs have "Account" before Logout.
+- `Dashboard.tsx`: the Account Settings button is now `<ButtonLink to="/account">`.
+- `buttonStyles.ts`: new `danger` variant (`bg-red-100 text-light-0 hover:bg-red-200`, 4.9:1).
+
+**Dashboard tweak:** in `SummaryTiles.tsx`, `SubjectTile` shows "Average score: N%" (13px `text-muted-200`) under the subject name. The user is brainstorming more details to fill the tile. Claude suggested sets tested ("3 of 5"), best or weakest set, and last tested date; none is chosen yet.
+
+**Tests:**
+- `test/renderAuthApp.tsx`: the real `AuthProvider` and guards, with stand-in headings for Home, Dashboard, `test/react` and Admin dashboard. Returns `{ user, router }`.
+- `features/auth/validation.test.ts`, `authApi.test.ts`, `pages/AuthPages.test.tsx`, `features/account/page/AccountSettings.test.tsx`. The test-writer agent updated the last two for the Profile merge.
+- `renderWithProviders.tsx`: `STUDENT` gained `email` and `joinedAt`.
+
+## Decisions and their reasons
+
+- **Mock auth API in one file** (`authApi.ts`), in the same pattern as `fetchAttemptPage`: the pages already handle waiting and failures, so swapping in the backend touches nothing else.
+- **Admin-by-email login shortcut** (an email containing "admin" logs in as an admin): the user approved it as a dev convenience. The real login accepts only existing accounts.
+- **Admins are created only by admins**, in Account Settings: that is how new admins get a login. The user specified this. Claude added a Confirm password field beyond the user's "email and password" and flagged it; the user didn't object.
+- **The `GuestOnly` guard does the post-login redirect**, not `Login`: if `Login` also navigated, it would start a second navigation competing with the first, which goes wrong when the destination has a loader.
+- **No password needed to change the email.** The user decided this. Claude noted the takeover risk: the reset link goes to the email, so someone at an unlocked computer could change it and then reset the password. The suggested backend fix is a confirmation link sent to the new address. Don't reintroduce the password field.
+- **Profile and Email are one section** (the user asked), the join date goes at the bottom, and the "You log in with x" text was removed (the user asked).
+- **"Account" link in both navs** (Claude's addition, flagged; the user didn't object). Admins have no dashboard button to reach the page otherwise.
+- **Separate forms per section** on Account Settings: changing one setting never sends the others.
+- Earlier decisions are in history.md: dashboard rules, `scoreTone` colors, first-person grade wording, compact row buttons, and others.
+
+## Open items
+
+1. **Phase 4 (admin) questions, unanswered:**
+   - (a) Does the user have admin mockups?
+   - (b) Proposed order: content management (subjects → sets → cards), then users, then the admin analytics dashboard.
+   - (c) Admin CRUD needs a mutable mock content API (like `authApi`) that Study and Test also read, instead of the fixed `SUBJECTS` in `study/data/mockStudyData.ts`. Get approval before doing this; it changes how Study and Test load content.
+   - (d) The `AdminNavBar` "Dashboard" link points to `/study`, which sends admins to `/unauthorized`. Fix it with the admin dashboard.
+2. **Not checked in a browser:** the auth pages, Account Settings, the delete dialog and the subject-tile average. The user has viewed the dashboard in earlier sessions.
+3. `.claude/contexts/test-todos.md` doesn't exist yet; the test-writer agent creates it when it has open items. `current-feature.md` is empty.
+4. Carried over: no error states for real fetches (proposed "Couldn't load" plus retry once the API exists); 404 not-found unification is deferred (don't apply without asking); the calendar's lightest green is close to an empty day; the small leftovers listed in history.md (`GradeCounts` trailing space, footer `dummypage` links, `HeroFlashcard` grade-color copy, and others).
+
+## Working with this user
+
+- Claude writes code; the user approves decisions and reads the code in small slices (also in Claude memory). **Exception:** when they say "build everything until it's visible", build all the slices, then give a reading order for their walkthrough (done this session, accepted).
+- Propose a plan with defaults and wait for an OK before building a new feature. For small direct requests ("add X", "move Y"), just do them.
+- They edit files constantly (this session: Login mock note removed, Signup description, `gap-*`/padding tweaks in SummaryTiles and DeleteAccountSection). Re-read before editing and treat their changes as intended.
+- **After a feature, run the `test-writer` agent** (CLAUDE.md rule, added this session). Don't edit its tests to make them pass. For a trivial display change Claude updated tests itself and said so.
+- They like seeing proof that tests can fail: break the code on purpose, run the tests, restore.
+- Say plainly what hasn't been checked in a browser, and flag every deviation from what they asked.
+- Check text-color contrast (4.5:1 small text, 3:1 large) when adding colors.
+- Verify with `npx tsc -p .`, `npm run lint`, `npm run build` and `npm test` from `client/`. No `.at()` (ES2020 target).
+- They commit themselves. Commit message: one past-tense paragraph, no subject line.
+
+## Verification status
+
+At the time of writing (2026-12-08, HEAD `569fce5` with the uncommitted auth/account work):
+- `npx tsc -p .`: passes.
+- `npm run lint`: passes.
+- `npm run build`: passes.
+- `npm test`: passes (713 tests, 26 files).

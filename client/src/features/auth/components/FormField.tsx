@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { input } from "./authStyles";
 
 export interface FormFieldProps {
   label: string;
@@ -14,9 +15,6 @@ export interface FormFieldProps {
   // Shown inside the input, at its right edge (PasswordField's Show button).
   trailing?: ReactNode;
 }
-
-const input =
-  "min-h-11 w-full rounded-[10px] border border-line-300 bg-surface-200 px-3.5 text-[15px] text-light-0 hover:border-muted-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 aria-invalid:border-red-50 motion-safe:transition-colors";
 
 // A labelled text input with an optional hint and error under it. Both are
 // linked with aria-describedby, so a screen reader reads them with the

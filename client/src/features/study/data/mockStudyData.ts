@@ -1,7 +1,7 @@
 import type { Subject } from "../types";
 
 // Placeholder content for building the Study pages before the backend exists.
-// Edit freely: the pages read everything from here. Keep each set at 25 cards
+// Edit freely: the pages read everything from here. Keep each set at 30 cards
 // or fewer.
 
 export const SUBJECTS: Subject[] = [

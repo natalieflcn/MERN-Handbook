@@ -1,0 +1,91 @@
+import { useId, type MouseEvent, type ReactNode, type Ref } from "react";
+import Pagination from "../../../../components/ui/Pagination";
+import { plural } from "../../../dashboard/plural";
+
+interface ListPanelProps {
+  title: string;
+  // "subject", "set", "card": for the count ("23 subjects").
+  noun: string;
+  // The page shown, from usePagedList.
+  list: {
+    total: number;
+    page: number;
+    pageCount: number;
+    pageSize: number;
+    itemCount: number;
+    loading: boolean;
+    onPage: (e: MouseEvent<HTMLButtonElement>) => void;
+  };
+  // Replaces the count on the right when given (the cards' "5 of 30").
+  count?: string;
+  empty: string;
+  // On the heading, which can take focus: after a row is deleted its
+  // buttons are gone, so focus moves here instead of being lost.
+  headingRef?: Ref<HTMLHeadingElement>;
+  children: ReactNode;
+}
+
+// A titled list of subjects, sets or cards, ten to a page. The rows (a
+// table or a list) are the children. Page buttons appear under the panel
+// once there's more than one page; the page number never goes in the URL.
+function ListPanel({
+  title,
+  noun,
+  list,
+  count,
+  empty,
+  headingRef,
+  children,
+}: ListPanelProps) {
+  const headingId = useId();
+  const first = (list.page - 1) * list.pageSize + 1;
+  const last = first + list.itemCount - 1;
+
+  return (
+    <section aria-labelledby={headingId}>
+      <div className="mb-2 flex items-end justify-between gap-4">
+        <h2
+          id={headingId}
+          ref={headingRef}
+          tabIndex={-1}
+          className="rounded font-display text-xl font-semibold text-light-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
+        >
+          {title}
+        </h2>
+        <div className="text-right font-display text-[15px] text-muted-100">
+          <p>{count ?? plural(list.total, noun)}</p>
+          {/* Announced when the page changes. */}
+          {list.pageCount > 1 && (
+            <p aria-live="polite" className="text-[14px] text-muted-200">
+              Showing {first} – {last}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div
+        aria-busy={list.loading}
+        className={`overflow-x-auto rounded-[20px] border border-line-200 bg-surface-100 scrollbar-subtle motion-safe:transition-opacity ${list.loading ? "opacity-60" : ""}`}
+      >
+        {list.total === 0 ? (
+          <p className="px-6 py-12 text-center text-[15px] text-muted-100">
+            {empty}
+          </p>
+        ) : (
+          children
+        )}
+      </div>
+
+      {list.pageCount > 1 && (
+        <Pagination
+          page={list.page}
+          pageCount={list.pageCount}
+          onPage={list.onPage}
+          label={`${title} pages`}
+        />
+      )}
+    </section>
+  );
+}
+
+export default ListPanel;

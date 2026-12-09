@@ -6,7 +6,8 @@ import {
   type ReactNode,
 } from "react";
 import { FiArrowDown, FiArrowUp, FiClock } from "react-icons/fi";
-import { buttonClass } from "../../../components/ui/buttonStyles";
+import { buttonClass, smallButton } from "../../../components/ui/buttonStyles";
+import Pagination from "../../../components/ui/Pagination";
 import { scoreTone } from "../../../components/ui/scoreTone";
 import { GRADE_OPTIONS } from "../../study/grades";
 import { formatDuration } from "../../study/formatDuration";
@@ -23,13 +24,6 @@ import {
 
 const cell = "px-4 py-3";
 const headCell = `${cell} text-left font-mono text-[12px] font-normal tracking-[0.08em] text-muted-200`;
-
-// A compact secondary button, for the table rows and the page buttons. Its
-// own classes rather than buttonClass("secondary"), whose size and padding
-// can't be overridden (see buttonStyles.ts). aria-disabled rather than
-// disabled, so a focused Next button that hits the last page keeps focus.
-const smallButton =
-  "inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center whitespace-nowrap rounded-[10px] border border-line-300 px-3 text-[13px] font-semibold text-light-100 hover:border-muted-200 hover:bg-surface-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:border-line-300 aria-disabled:hover:bg-transparent aria-[current=page]:border-green-100 aria-[current=page]:bg-green-tint aria-[current=page]:text-green-0 motion-safe:transition-colors";
 
 // /test/:subjectId/:setId — every attempt at this set, newest first, ten to
 // a page, below the form and the track record. Each row can open that
@@ -152,65 +146,6 @@ function TestHistory({
         </>
       )}
     </section>
-  );
-}
-
-// Previous, one button per page, Next. Every button says which page it
-// fetches in data-page.
-function Pagination({
-  page,
-  pageCount,
-  onPage,
-  label,
-}: {
-  page: number;
-  pageCount: number;
-  onPage: (e: MouseEvent<HTMLButtonElement>) => void;
-  label: string;
-}) {
-  const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
-
-  return (
-    <nav aria-label={label} className="mt-4 flex justify-end">
-      <ul className="flex flex-wrap items-center gap-2">
-        <li>
-          <button
-            type="button"
-            data-page={page - 1}
-            aria-disabled={page === 1}
-            onClick={onPage}
-            className={smallButton}
-          >
-            Previous
-          </button>
-        </li>
-        {pages.map((n) => (
-          <li key={n}>
-            <button
-              type="button"
-              data-page={n}
-              aria-current={n === page ? "page" : undefined}
-              aria-label={`Page ${n}`}
-              onClick={onPage}
-              className={smallButton}
-            >
-              {n}
-            </button>
-          </li>
-        ))}
-        <li>
-          <button
-            type="button"
-            data-page={page + 1}
-            aria-disabled={page === pageCount}
-            onClick={onPage}
-            className={smallButton}
-          >
-            Next
-          </button>
-        </li>
-      </ul>
-    </nav>
   );
 }
 

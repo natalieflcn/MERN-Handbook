@@ -21,3 +21,6 @@ const rowButton =
   "inline-flex min-h-9 items-center justify-center rounded-[10px] px-4 text-[13px] font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors";
 export const rowButtonPrimary = `${rowButton} bg-green-100 text-dark-200 hover:bg-green-0`;
 export const rowButtonSecondary = `${rowButton} border border-line-300 text-light-100 hover:border-muted-200 hover:bg-surface-200`;
+// Delete in the admin content tables. The danger variant's colors (white
+// on red-100 is 4.9:1).
+export const rowButtonDanger = `${rowButton} cursor-pointer bg-red-100 text-light-0 hover:bg-red-200`;

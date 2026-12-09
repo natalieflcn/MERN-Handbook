@@ -75,6 +75,67 @@ describe("Login", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the search part of the page it returns to", async () => {
+    const { user, router } = renderAuthApp("/test/react?timer=60");
+    expect(router.state.location.pathname).toBe("/login");
+
+    await user.type(field("Email"), "ada@example.com");
+    await user.type(field("Password"), "pass1234");
+    await user.click(submit("Log in"));
+
+    expect(
+      await screen.findByRole("heading", { name: "React tests" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?timer=60");
+  });
+
+  it("sends an admin to the admin dashboard, not back to a student page that asked them to log in", async () => {
+    await authApi.createAdmin("grace@example.com", "pass1234");
+    const { user, router } = renderAuthApp("/dashboard");
+    expect(router.state.location.pathname).toBe("/login");
+
+    await user.type(field("Email"), "grace@example.com");
+    await user.type(field("Password"), "pass1234");
+    await user.click(submit("Log in"));
+
+    expect(
+      await screen.findByRole("heading", { name: "Admin dashboard" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/admin/dashboard");
+  });
+
+  it("returns an admin to the admin page that asked them to log in", async () => {
+    await authApi.createAdmin("grace@example.com", "pass1234");
+    const { user, router } = renderAuthApp("/admin/account");
+    expect(router.state.location.pathname).toBe("/login");
+
+    await user.type(field("Email"), "grace@example.com");
+    await user.type(field("Password"), "pass1234");
+    await user.click(submit("Log in"));
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Account Settings",
+      }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/admin/account");
+  });
+
+  it("sends a student to their dashboard, not back to an admin page that asked them to log in", async () => {
+    const { user, router } = renderAuthApp("/admin/dashboard");
+    expect(router.state.location.pathname).toBe("/login");
+
+    await user.type(field("Email"), "ada@example.com");
+    await user.type(field("Password"), "pass1234");
+    await user.click(submit("Log in"));
+
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/dashboard");
+  });
+
   it("says so when the password is wrong, and stays on the page", async () => {
     await authApi.signup("Ada", "ada@example.com", "pass1234");
     const { user } = renderAuthApp("/login");

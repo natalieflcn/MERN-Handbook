@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SUBJECTS, countCards, findSubject } from "./mockStudyData";
+import { MAX_CARDS_PER_SET } from "../../content/types";
 
 // Guards the content file, since it's edited by hand: ids must be unique (the
 // pages and sessions look things up by id) and sets must respect the rules.
@@ -15,10 +16,10 @@ describe("mock study data", () => {
   });
 
   it.each(sets.map((s) => [s.id, s] as const))(
-    "set %s has 1–25 cards",
+    `set %s has 1–${MAX_CARDS_PER_SET} cards`,
     (_, set) => {
       expect(set.cards.length).toBeGreaterThanOrEqual(1);
-      expect(set.cards.length).toBeLessThanOrEqual(25);
+      expect(set.cards.length).toBeLessThanOrEqual(MAX_CARDS_PER_SET);
     },
   );
 

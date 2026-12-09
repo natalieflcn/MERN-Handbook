@@ -13,7 +13,7 @@ export interface FlashcardSet {
   id: string;
   title: string;
   description: string;
-  cards: Flashcard[]; // at most 25 per set
+  cards: Flashcard[]; // at most 30 per set (MAX_CARDS_PER_SET)
 }
 
 export interface Subject {

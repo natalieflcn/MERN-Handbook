@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation, type Location } from "react-router";
 import { useAuth } from "../features/auth/useAuth";
 import type { Role } from "../features/auth/AuthContext";
-import { homePathFor } from "../features/auth/homePath";
+import { canReturnTo, homePathFor } from "../features/auth/homePath";
 
 // Only lets users with `role` through. Guests go to /login (remembering where
 // they were headed); logged-in users with the wrong role go to /unauthorized.
@@ -40,9 +40,11 @@ export function GuestOnly() {
 
   if (user) {
     const from = (location.state as { from?: Location } | null)?.from;
-    const to = from
-      ? { pathname: from.pathname, search: from.search, hash: from.hash }
-      : homePathFor(user.role);
+    // Only a page this role may open; otherwise their home page.
+    const to =
+      from && canReturnTo(user.role, from.pathname)
+        ? { pathname: from.pathname, search: from.search, hash: from.hash }
+        : homePathFor(user.role);
     return <Navigate to={to} replace />;
   }
   return <Outlet />;

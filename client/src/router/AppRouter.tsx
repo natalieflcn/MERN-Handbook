@@ -30,7 +30,20 @@ const AppRouter = createBrowserRouter([
     // Guard first, then the layout, so non-admins never see the admin shell.
     path: "/admin",
     element: <RequireRole role="admin" />,
-    children: [{ element: <AdminLayout />, children: AdminRoutes }],
+    children: [
+      {
+        element: <AdminLayout />,
+        // Pathless, like the one under "/": a loader's 404 (an unknown
+        // subject or set) shows RouteError inside AdminLayout.
+        children: [
+          {
+            errorElement: <RouteError />,
+            HydrateFallback: Spinner,
+            children: AdminRoutes,
+          },
+        ],
+      },
+    ],
   },
   // Outside every layout, so it works for students and admins alike.
   { path: "/logout", element: <Logout /> },

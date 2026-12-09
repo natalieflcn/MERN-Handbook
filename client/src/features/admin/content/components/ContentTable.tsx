@@ -1,0 +1,34 @@
+import type { ReactNode } from "react";
+import { headCell } from "../../../dashboard/components/tableStyles";
+
+interface ContentTableProps {
+  // Header labels, left to right. The first column holds each row's name
+  // (a <th scope="row">). A last column without a visible heading holds
+  // the Edit and Delete buttons.
+  columns: string[];
+  children: ReactNode;
+}
+
+// The subjects and sets tables, inside a ListPanel. Rows come from the
+// page (see SubjectsPage, SubjectPage).
+function ContentTable({ columns, children }: ContentTableProps) {
+  return (
+    <table className="w-full min-w-[640px] text-[14px] text-light-100">
+      <thead>
+        <tr>
+          {columns.map((label) => (
+            <th key={label} scope="col" className={headCell}>
+              {label.toUpperCase()}
+            </th>
+          ))}
+          <th scope="col" className={headCell}>
+            <span className="sr-only">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line-200">{children}</tbody>
+    </table>
+  );
+}
+
+export default ContentTable;
