@@ -28,21 +28,32 @@ function toDate(key: string): Date {
 // current streak sits in the header, the longest under the grid. `unit`
 // names one session ("test").
 //
+// For the whole platform (the admin dashboard), `perLevel` is how many
+// sessions one color step stands for (a student's 1 would make every busy
+// day the darkest green), and `totalNoun` shows the total under the grid
+// instead of the streaks: "483 tests taken in 26 weeks", where totalNoun(n)
+// gives "tests taken" (or "test taken" for 1).
+//
 // The cells are a picture: hovering one shows its day in a title, but a
 // screen reader gets the summary in the grid's label instead of 182 cells.
 function ActivityCalendar({
   title,
   unit,
   activity,
+  perLevel = 1,
+  totalNoun,
 }: {
   title: string;
   unit: string;
   activity: Activity;
+  perLevel?: number;
+  totalNoun?: (n: number) => string;
 }) {
   const headingId = useId();
   const { weeks, streaks } = activity;
   const days = weeks.flat().filter((d) => !d.future);
   const activeDays = days.filter((d) => d.count > 0).length;
+  const total = days.reduce((sum, d) => sum + d.count, 0);
 
   return (
     <section
@@ -56,12 +67,14 @@ function ActivityCalendar({
         >
           {title}
         </h2>
-        <p className="text-[14px] text-muted-100">
-          Current Streak{" "}
-          <span className="font-semibold text-light-0">
-            {plural(streaks.current, "day")}
-          </span>
-        </p>
+        {!totalNoun && (
+          <p className="text-[14px] text-muted-100">
+            Current Streak{" "}
+            <span className="font-semibold text-light-0">
+              {plural(streaks.current, "day")}
+            </span>
+          </p>
+        )}
       </div>
 
       <div
@@ -89,19 +102,34 @@ function ActivityCalendar({
         {/* Rows 2–8: a weekday label (Mon, Wed, Fri only, like GitHub),
             then that weekday in every week. */}
         {[0, 1, 2, 3, 4, 5, 6].map((d) => (
-          <Weekday key={d} day={d} weeks={weeks} unit={unit} />
+          <Weekday
+            key={d}
+            day={d}
+            weeks={weeks}
+            unit={unit}
+            perLevel={perLevel}
+          />
         ))}
       </div>
 
-      {/* Below the grid: the longest streak on the left, the legend on
-          the right. */}
+      {/* Below the grid: the longest streak (or the total) on the left,
+          the legend on the right. */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-[14px] text-muted-100">
-          Longest Streak{" "}
-          <span className="font-semibold text-light-0">
-            {plural(streaks.longest, "day")}
-          </span>
-        </p>
+        {totalNoun ? (
+          <p className="text-[14px] text-muted-100">
+            <span className="font-semibold text-light-0">
+              {total.toLocaleString("en-US")}
+            </span>{" "}
+            {totalNoun(total)} in {weeks.length} weeks
+          </p>
+        ) : (
+          <p className="text-[14px] text-muted-100">
+            Longest Streak{" "}
+            <span className="font-semibold text-light-0">
+              {plural(streaks.longest, "day")}
+            </span>
+          </p>
+        )}
         <div
           aria-hidden="true"
           className="flex items-center gap-[3px] text-[11px] text-muted-200"
@@ -123,10 +151,12 @@ function Weekday({
   day,
   weeks,
   unit,
+  perLevel,
 }: {
   day: number;
   weeks: ActivityDay[][];
   unit: string;
+  perLevel: number;
 }) {
   return (
     <>
@@ -136,7 +166,8 @@ function Weekday({
       {weeks.map((week) => {
         const { date, count, future } = week[day];
         if (future) return <span key={date} />;
-        const level = Math.min(count, LEVELS.length - 1);
+        // Rounded up, so any activity at all is at least the first green.
+        const level = Math.min(Math.ceil(count / perLevel), LEVELS.length - 1);
         return (
           <span
             key={date}

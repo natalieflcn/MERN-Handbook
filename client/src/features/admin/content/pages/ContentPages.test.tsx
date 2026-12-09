@@ -15,6 +15,7 @@ import { RequireRole } from "../../../../router/guards";
 import AdminRoutes from "../../../../router/AdminRoutes";
 import * as contentApi from "../../../content/contentApi";
 import { ContentError } from "../../../content/contentApi";
+import { MAX_CARDS_PER_SET } from "../../../content/types";
 import { NOTICE_MS } from "../useNotice";
 import { SUBJECTS } from "../../../study/data/mockStudyData";
 
@@ -1530,11 +1531,11 @@ describe("New Card form", () => {
         el?.tagName === "P" &&
         (el.textContent ?? "").startsWith("Adding a card to"),
     );
-  // The label at the top of the form: "Card 6/30" or "Set full (30/30)".
+  // The label at the top of the form: "Card 6/30" or "Set Full (30/30)".
   const cardLabel = () =>
     screen.queryByText(
       (_, el) =>
-        el?.tagName === "P" && /^(Card \d|Set full)/.test(el.textContent ?? ""),
+        el?.tagName === "P" && /^(Card \d|Set Full)/.test(el.textContent ?? ""),
     );
   // What a screen reader reads (aria-hidden parts left out) and what is
   // seen (sr-only parts left out).
@@ -1635,20 +1636,20 @@ describe("New Card form", () => {
     expect(seenText(cardLabel() as HTMLElement)).toBe("Card 1/30");
   });
 
-  it("says Card 30/30 with 29 cards, then Set full (30/30) after adding the 30th", async () => {
+  it("says Card 30/30 with 29 cards, then Set Full (30/30) after adding the 30th", async () => {
     await fillSet("javascript", scope.id, 29);
     const user = await open();
     expect(seenText(cardLabel() as HTMLElement)).toBe("Card 30/30");
     await addOne(user, "Last?");
     await waitFor(() =>
-      expect(cardLabel()).toHaveTextContent(/^Set full \(30\/30\)$/),
+      expect(cardLabel()).toHaveTextContent(/^Set Full \(30\/30\)$/),
     );
   });
 
-  it("says Set full (30/30) when opened on a full set", async () => {
+  it("says Set Full (30/30) when opened on a full set", async () => {
     await fillSet("javascript", scope.id, 30);
     await open();
-    expect(cardLabel()).toHaveTextContent(/^Set full \(30\/30\)$/);
+    expect(cardLabel()).toHaveTextContent(/^Set Full \(30\/30\)$/);
   });
 
   it("shows no card label on Edit Card", async () => {
@@ -1760,25 +1761,37 @@ describe("New Card form", () => {
     expect(formStatus()).toBeEmptyDOMElement();
   });
 
-  it("adds the 30th card, then refuses the 31st with an alert", async () => {
-    await fillSet("javascript", scope.id, 29);
+  it("adds the last card, then disables the form so another can't be added", async () => {
+    await fillSet("javascript", scope.id, MAX_CARDS_PER_SET - 1);
     const user = await open();
-    await user.type(questionField(), "Thirtieth?");
+    await user.type(questionField(), "Last?");
     await user.type(answerField(), "Yes.");
     await user.click(addButton());
-    await waitFor(() => expect(formStatus()).toHaveTextContent("Card added."));
-    expect(await cardCount()).toBe(30);
+    await waitFor(() => expect(questionField()).toBeDisabled());
+    expect(answerField()).toBeDisabled();
+    expect(addButton()).toHaveAttribute("aria-disabled", "true");
+    expect(formStatus()).toHaveTextContent("Card added.");
+    expect(await cardCount()).toBe(MAX_CARDS_PER_SET);
 
-    await user.type(questionField(), "Thirty-first?");
-    await user.type(answerField(), "No.");
+    const spy = vi.spyOn(contentApi, "createCard");
+    await user.type(questionField(), "One more?");
+    expect(questionField()).toHaveValue("");
     await user.click(addButton());
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This set is full. A set holds at most 30 cards.",
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(await cardCount()).toBe(MAX_CARDS_PER_SET);
+  });
+
+  it("keeps focus on Add card after it adds the last card", async () => {
+    await fillSet("javascript", scope.id, MAX_CARDS_PER_SET - 1);
+    const user = await open();
+    await user.type(questionField(), "Last?");
+    await user.type(answerField(), "Yes.");
+    await user.click(addButton());
+    await waitFor(() =>
+      expect(addButton()).toHaveAttribute("aria-disabled", "true"),
     );
-    expect(formStatus()).toBeEmptyDOMElement();
-    expect(questionField()).toHaveValue("Thirty-first?");
-    expect(questionField()).not.toHaveAttribute("aria-invalid");
-    expect(await cardCount()).toBe(30);
+    expect(addButton()).toHaveFocus();
   });
 
   it("reads Adding… while saving and ignores a second submit", async () => {
@@ -1804,6 +1817,103 @@ describe("New Card form", () => {
     await waitFor(() => expect(formStatus()).toHaveTextContent("Card added."));
     expect(addButton()).not.toHaveAttribute("aria-disabled");
     expect(await cardCount()).toBe(scope.cards.length + 1);
+  });
+
+  it("shows the count in the muted color while the set has room", async () => {
+    await fillSet("javascript", scope.id, MAX_CARDS_PER_SET - 1);
+    await open();
+    expect(cardLabel()).toHaveClass("text-muted-100");
+    expect(cardLabel()).not.toHaveClass("text-green-0");
+  });
+
+  it("leaves the fields and Add card enabled while the set has room", async () => {
+    await fillSet("javascript", scope.id, MAX_CARDS_PER_SET - 1);
+    await open();
+    expect(questionField()).toBeEnabled();
+    expect(answerField()).toBeEnabled();
+    expect(addButton()).not.toHaveAttribute("aria-disabled");
+  });
+
+  describe("on a full set", () => {
+    async function openFull() {
+      await fillSet("javascript", scope.id, MAX_CARDS_PER_SET);
+      return open();
+    }
+
+    it("shows Set Full in green instead of the muted color", async () => {
+      await openFull();
+      expect(cardLabel()).toHaveTextContent(
+        `Set Full (${MAX_CARDS_PER_SET}/${MAX_CARDS_PER_SET})`,
+      );
+      expect(cardLabel()).toHaveClass("text-green-0");
+      expect(cardLabel()).not.toHaveClass("text-muted-100");
+    });
+
+    it("disables Question and Answer so nothing can be typed", async () => {
+      const user = await openFull();
+      expect(questionField()).toBeDisabled();
+      expect(answerField()).toBeDisabled();
+      await user.type(questionField(), "Q?");
+      await user.type(answerField(), "A.");
+      expect(questionField()).toHaveValue("");
+      expect(answerField()).toHaveValue("");
+    });
+
+    it("marks Add card aria-disabled but keeps it focusable", async () => {
+      await openFull();
+      expect(addButton()).toHaveAttribute("aria-disabled", "true");
+      expect(addButton()).toBeEnabled();
+      addButton().focus();
+      expect(addButton()).toHaveFocus();
+    });
+
+    it("adds nothing when Add card is clicked", async () => {
+      const user = await openFull();
+      const spy = vi.spyOn(contentApi, "createCard");
+      await user.click(addButton());
+      expect(spy).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByText("Enter a question.")).not.toBeInTheDocument();
+      expect(formStatus()).toBeEmptyDOMElement();
+      expect(await cardCount()).toBe(MAX_CARDS_PER_SET);
+    });
+
+    it("adds nothing when Enter is pressed on Add card", async () => {
+      const user = await openFull();
+      const spy = vi.spyOn(contentApi, "createCard");
+      addButton().focus();
+      await user.keyboard("{Enter}");
+      expect(spy).not.toHaveBeenCalled();
+      expect(await cardCount()).toBe(MAX_CARDS_PER_SET);
+    });
+
+    it("still goes back to the set on Cancel", async () => {
+      const user = await openFull();
+      const cancel = screen.getByRole("link", { name: "Cancel" });
+      expect(cancel).toHaveAttribute(
+        "href",
+        `/admin/content/javascript/${scope.id}`,
+      );
+      await user.click(cancel);
+      expect(await heading(scope.title)).toBeInTheDocument();
+    });
+  });
+});
+
+describe("Edit Card form on a full set", () => {
+  it("stays enabled, since editing doesn't add a card", async () => {
+    await fillSet("javascript", scope.id, MAX_CARDS_PER_SET);
+    const user = await render(
+      `/admin/content/javascript/${scope.id}/cards/${scope.cards[0].id}/edit`,
+    );
+    await heading("Edit Card");
+    const question = screen.getByLabelText("Question");
+    expect(question).toBeEnabled();
+    expect(screen.getByLabelText("Answer")).toBeEnabled();
+    const save = screen.getByRole("button", { name: /^Save/ });
+    expect(save).not.toHaveAttribute("aria-disabled");
+    await user.type(question, " more");
+    expect(question).toHaveValue(`${scope.cards[0].question} more`);
   });
 });
 

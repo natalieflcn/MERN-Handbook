@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import InfoTooltip from "../../../components/ui/InfoTooltip";
 import { formatTakenDate, formatTakenTime } from "../../test/formatTakenAt";
-import { cell } from "./tableStyles";
+import { cell, headCell } from "./tableStyles";
 
 // One of the dashboard's tables: a title with an ⓘ, a count on the right,
 // and a panel of fixed height that scrolls inside. The height never
@@ -62,6 +62,17 @@ function DashboardPanel({
       </div>
     </section>
   );
+}
+
+// Header cells from their labels, for a panel's `columns`. An empty label
+// is a column without a visible heading (the buttons), named for screen
+// readers instead.
+export function Columns({ labels }: { labels: string[] }) {
+  return labels.map((label) => (
+    <th key={label || "actions"} scope="col" className={headCell}>
+      {label ? label.toUpperCase() : <span className="sr-only">Actions</span>}
+    </th>
+  ));
 }
 
 // "Never" for a time that hasn't happened; otherwise the date with the

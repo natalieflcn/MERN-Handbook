@@ -1,5 +1,6 @@
 import { useId, type MouseEvent, type ReactNode, type Ref } from "react";
 import Pagination from "../../../../components/ui/Pagination";
+import Spinner from "../../../../components/ui/Spinner";
 import { plural } from "../../../dashboard/plural";
 import { ListHeadingContext } from "./listHeading";
 
@@ -64,16 +65,28 @@ function ListPanel({
         </div>
       </div>
 
-      <div
-        aria-busy={list.loading}
-        className={`overflow-x-auto rounded-[20px] border border-line-200 bg-surface-100 scrollbar-subtle motion-safe:transition-opacity ${list.loading ? "opacity-60" : ""}`}
-      >
-        {list.total === 0 ? (
-          <p className="px-6 py-12 text-center text-[15px] text-muted-100">
-            {empty}
-          </p>
-        ) : (
-          <ListHeadingContext value={headingId}>{children}</ListHeadingContext>
+      <div className="relative">
+        <div
+          aria-busy={list.loading}
+          className={`overflow-x-auto rounded-[20px] border border-line-200 bg-surface-100 scrollbar-subtle motion-safe:transition-opacity ${list.loading ? "opacity-60" : ""}`}
+        >
+          {list.total === 0 ? (
+            <p className="px-6 py-12 text-center text-[15px] text-muted-100">
+              {empty}
+            </p>
+          ) : (
+            <ListHeadingContext value={headingId}>
+              {children}
+            </ListHeadingContext>
+          )}
+        </div>
+        {/* Over the dimmed rows while another page (or search) loads.
+            Spinner waits 400 ms before showing, so quick loads don't
+            flash it. */}
+        {list.loading && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <Spinner className="py-0" />
+          </div>
         )}
       </div>
 

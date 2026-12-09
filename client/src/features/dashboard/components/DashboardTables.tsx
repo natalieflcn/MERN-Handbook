@@ -7,10 +7,9 @@ import {
   type TestedSet,
 } from "../scores";
 import { plural } from "../plural";
-import DashboardPanel, { WhenCell } from "./DashboardPanel";
+import DashboardPanel, { Columns, WhenCell } from "./DashboardPanel";
 import {
   cell,
-  headCell,
   rowButtonPrimary,
   rowButtonSecondary,
   textLink,
@@ -32,16 +31,6 @@ function SetLink({ set }: { set: SetScore }) {
       {set.title}
     </Link>
   );
-}
-
-// Header cells from their labels. An empty label is a column without a
-// visible heading (the buttons), named for screen readers instead.
-function Columns({ labels }: { labels: string[] }) {
-  return labels.map((label) => (
-    <th key={label || "actions"} scope="col" className={headCell}>
-      {label ? label.toUpperCase() : <span className="sr-only">Actions</span>}
-    </th>
-  ));
 }
 
 // Every tested subject: its average, best and worst set, and when it was

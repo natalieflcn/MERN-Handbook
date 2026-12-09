@@ -19,6 +19,8 @@ interface CardFormProps {
   renderSaved?: (card: Flashcard | null) => ReactNode;
   // Above the fields: New Card's "Card 5/30".
   heading?: ReactNode;
+  // New Card on a full set: nothing can be typed or added.
+  disabled?: boolean;
   submitLabel: string;
   busyLabel: string;
   cancelTo: string;
@@ -31,6 +33,7 @@ function CardForm({
   onSaved,
   renderSaved,
   heading,
+  disabled,
   submitLabel,
   busyLabel,
   cancelTo,
@@ -46,6 +49,7 @@ function CardForm({
       busyLabel={busyLabel}
       cancelTo={cancelTo}
       status={renderSaved?.(form.saved)}
+      disabled={disabled}
     >
       {heading}
       <ContentField
