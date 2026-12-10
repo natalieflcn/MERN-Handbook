@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import Page from "./Page";
 import { RequireRole } from "./guards";
 import { testRoute } from "../features/test/testRoute";
 import Dashboard from "../features/dashboard/page/Dashboard";
@@ -11,9 +12,24 @@ const StudentRoutes: RouteObject[] = [
   {
     element: <RequireRole role="student" />,
     children: [
-      { path: "dashboard", loader: dashboardLoader, element: <Dashboard /> },
+      {
+        path: "dashboard",
+        loader: dashboardLoader,
+        element: (
+          <Page title="Dashboard">
+            <Dashboard />
+          </Page>
+        ),
+      },
       testRoute,
-      { path: "account", element: <AccountSettings /> },
+      {
+        path: "account",
+        element: (
+          <Page title="Account Settings">
+            <AccountSettings />
+          </Page>
+        ),
+      },
     ],
   },
 ];

@@ -4,7 +4,8 @@ import { useLocation, useSearchParams } from "react-router";
 // A list's options (search, sort…) kept in the URL: the options it names,
 // and a function that changes them. `parse` reads them from the URL and
 // `write` turns them back into one. Each change replaces the history entry
-// instead of adding one, so Back leaves the list.
+// instead of adding one, so Back leaves the list, and leaves the page
+// scrolled where it is.
 //
 // On a page with a loader, the URL only changes once the loader finishes.
 // So a change is a function of the latest options, which may still be
@@ -29,7 +30,7 @@ export function useUrlOptions<T>(
     const latest = picked && picked.key === key ? picked.options : options;
     const next = update(latest);
     setPicked({ options: next, key });
-    setSearchParams(write(next), { replace: true });
+    setSearchParams(write(next), { replace: true, preventScrollReset: true });
   }
 
   return [options, change];

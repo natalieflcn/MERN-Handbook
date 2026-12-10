@@ -208,17 +208,19 @@ describe("SearchBox with a query kept outside it", () => {
     expect(onSearch).toHaveBeenCalledWith("");
   });
 
-  it("sends nothing for text equal to the query, even after sending other text the query hasn't caught up with", () => {
+  it("sends the query's own text again when it goes back to it while another search the query hasn't caught up with loads", () => {
     // The list shows "react" (query). The user types "sql", which is sent;
-    // the URL doesn't follow (query stays "react"), then they type "react"
-    // back: that equals the query, so nothing is sent.
+    // the URL doesn't follow yet (query stays "react"), then they type
+    // "react" back. The "sql" search is on its way, so "react" has to be
+    // sent to undo it.
     const { onSearch } = renderWithQuery("react");
     typeText("sql");
     advance(SEARCH_DELAY_MS);
     expect(onSearch).toHaveBeenCalledWith("sql");
     typeText("react");
-    advance(SEARCH_DELAY_MS * 2);
-    expect(onSearch).toHaveBeenCalledTimes(1);
+    advance(SEARCH_DELAY_MS);
+    expect(onSearch).toHaveBeenCalledTimes(2);
+    expect(onSearch).toHaveBeenLastCalledWith("react");
   });
 
   it("keeps what is being typed when the query catches up with the search it sent", () => {
@@ -228,5 +230,24 @@ describe("SearchBox with a query kept outside it", () => {
     expect(onSearch).toHaveBeenCalledWith("sql");
     setQuery("sql");
     expect(box()).toHaveValue("sql ");
+  });
+
+  it("keeps text typed while a search loads when that search lands, then searches it", () => {
+    const { onSearch, setQuery } = renderWithQuery("");
+    typeText("sql");
+    advance(SEARCH_DELAY_MS);
+    expect(onSearch).toHaveBeenCalledTimes(1);
+
+    // Still loading "sql": the user adds to it.
+    typeText("sqlite");
+    advance(100);
+    setQuery("sql");
+    expect(box()).toHaveValue("sqlite");
+
+    advance(SEARCH_DELAY_MS - 101);
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    advance(1);
+    expect(onSearch).toHaveBeenCalledTimes(2);
+    expect(onSearch).toHaveBeenLastCalledWith("sqlite");
   });
 });

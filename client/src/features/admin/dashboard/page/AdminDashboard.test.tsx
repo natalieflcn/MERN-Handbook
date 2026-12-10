@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { Outlet, useLocation, type RouteObject } from "react-router";
 import { STUDENT, renderRoutes } from "../../../../test/renderWithProviders";
 import type { User } from "../../../auth/AuthContext";
@@ -313,14 +313,15 @@ describe("admin dashboard page", () => {
 
   it("opens a student's profile from View Profile", async () => {
     await render();
-    within(section("Newest Students"))
-      .getByRole("link", { name: "View profile of Maya Chen" })
-      .click();
-    // The profile's loader runs first; this file's big tables make it slow.
+    const link = within(section("Newest Students")).getByRole("link", {
+      name: "View profile of Maya Chen",
+    });
+    // In act, so React renders the profile right away. Otherwise it renders
+    // in small slices between findByText's checks, and each check of this
+    // big page is slow enough to starve it.
+    await act(async () => link.click());
     expect(
-      await screen.findByText(/^URL \/admin\/users\/user-/, undefined, {
-        timeout: 5000,
-      }),
+      await screen.findByText(/^URL \/admin\/users\/user-/),
     ).toBeInTheDocument();
   });
 

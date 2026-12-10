@@ -3123,7 +3123,7 @@ describe("Browse links", () => {
 
 // ---- Search and sort ---------------------------------------------------
 // Real timers: a search runs 300 ms after typing stops, well inside
-// findBy/waitFor's 1 s. The exact wait has its own tests in
+// findBy/waitFor's wait. The exact wait has its own tests in
 // SearchBox.test.tsx; the matching and ordering rules in contentApi.test.ts.
 
 type Typist = ReturnType<typeof userEvent.setup>;
@@ -3911,6 +3911,287 @@ describe("searching and sorting a subject's sets", () => {
   });
 });
 
+// The page buttons would fetch a page of a list that's about to be replaced,
+// so they're off while a search or sort loads (but not while paging).
+describe("page buttons while a search or sort loads", () => {
+  const busy = (list: string) =>
+    region(list).querySelector("[aria-busy]")?.getAttribute("aria-busy");
+  const disabled = (nav: string, name: string) =>
+    within(pages(nav))
+      .getByRole("button", { name })
+      .getAttribute("aria-disabled");
+
+  // Holds every call of `target` while `hold()` is on, until `release()`.
+  // Each hold() is a new gate: a released one no longer holds anything.
+  function holdCalls(target: "listSubjects" | "listSets") {
+    let wait = gate();
+    let holding = false;
+    const real = contentApi[target] as (...args: unknown[]) => Promise<unknown>;
+    const spy = vi.spyOn(contentApi, target).mockImplementation((async (
+      ...args: unknown[]
+    ) => {
+      if (holding) await wait.promise;
+      return real(...args);
+    }) as never);
+    return {
+      spy,
+      hold: () => {
+        wait = gate();
+        holding = true;
+      },
+      release: async () => {
+        holding = false;
+        await act(async () => wait.release());
+      },
+    };
+  }
+
+  describe("Subjects", () => {
+    // 14 subjects: two pages, and "a" matches 12 of them (Extra 1–10,
+    // JavaScript, React.js), so a search still has two pages.
+    async function open() {
+      await growSubjectsTo(14);
+      const user = await render("/admin/content");
+      await heading("Subjects");
+      return user;
+    }
+    const NAV = "All Subjects pages";
+
+    it("turns every page button off while a sort loads, then on again", async () => {
+      const user = await open();
+      const held = holdCalls("listSubjects");
+      held.hold();
+      await user.selectOptions(sortMenu(), "Sort: Most sets");
+      await waitFor(() => expect(busy("All Subjects")).toBe("true"));
+      for (const name of ["Previous", "Page 1", "Page 2", "Next"]) {
+        expect(disabled(NAV, name)).toBe("true");
+      }
+      // They really do nothing: no page of the old list is fetched.
+      held.spy.mockClear();
+      for (const name of ["Page 2", "Next"]) {
+        await user.click(within(pages(NAV)).getByRole("button", { name }));
+      }
+      expect(held.spy).not.toHaveBeenCalled();
+
+      await held.release();
+      await waitFor(() => expect(busy("All Subjects")).toBe("false"));
+      await waitFor(() =>
+        expect(rowNames("All Subjects")[0]).toBe("JavaScript"),
+      );
+      expect(disabled(NAV, "Page 2")).not.toBe("true");
+      expect(disabled(NAV, "Next")).toBe("false");
+    });
+
+    it("turns every page button off while a search loads", async () => {
+      const user = await open();
+      const held = holdCalls("listSubjects");
+      held.hold();
+      await user.type(
+        screen.getByRole("searchbox", { name: "Search subjects" }),
+        "a",
+      );
+      await waitFor(() => expect(busy("All Subjects")).toBe("true"));
+      for (const name of ["Page 1", "Page 2", "Next"]) {
+        expect(disabled(NAV, name)).toBe("true");
+      }
+
+      await held.release();
+      await waitFor(() => expect(busy("All Subjects")).toBe("false"));
+      expect(await screen.findByText("12 subjects")).toBeInTheDocument();
+      expect(disabled(NAV, "Page 2")).not.toBe("true");
+    });
+
+    it("leaves the page buttons on while another page loads", async () => {
+      const user = await open();
+      const held = holdCalls("listSubjects");
+      held.hold();
+      await user.click(
+        within(pages(NAV)).getByRole("button", { name: "Page 2" }),
+      );
+      await waitFor(() => expect(busy("All Subjects")).toBe("true"));
+      expect(disabled(NAV, "Page 1")).not.toBe("true");
+      expect(disabled(NAV, "Page 2")).not.toBe("true");
+      await held.release();
+      await waitFor(() => expect(busy("All Subjects")).toBe("false"));
+    });
+  });
+
+  describe("a subject's Sets", () => {
+    async function open() {
+      for (let i = 1; i <= 9; i++) {
+        await contentApi.createSet(javascript.id, {
+          name: `More ${i}`,
+          description: "Extra.",
+        });
+      }
+      const user = await render("/admin/content/javascript");
+      await heading(javascript.name);
+      return user;
+    }
+
+    it("turns the page buttons off while a sort loads, and leaves them on while paging", async () => {
+      const user = await open();
+      const held = holdCalls("listSets");
+
+      held.hold();
+      await user.click(
+        within(pages("Sets pages")).getByRole("button", { name: "Page 2" }),
+      );
+      await waitFor(() => expect(busy("Sets")).toBe("true"));
+      expect(disabled("Sets pages", "Page 1")).not.toBe("true");
+      await held.release();
+      await waitFor(() => expect(busy("Sets")).toBe("false"));
+
+      held.hold();
+      await user.selectOptions(sortMenu(), "Sort: Most cards");
+      await waitFor(() => expect(busy("Sets")).toBe("true"));
+      for (const name of ["Page 1", "Page 2", "Next"]) {
+        expect(disabled("Sets pages", name)).toBe("true");
+      }
+      await held.release();
+      await waitFor(() => expect(busy("Sets")).toBe("false"));
+      expect(disabled("Sets pages", "Page 2")).not.toBe("true");
+    });
+  });
+});
+
+// A search or sort that is picked while the other one is still loading
+// adds to it instead of undoing it.
+describe("a sort and a search picked one after the other, while the first loads", () => {
+  // Holds every call of `target` until the test lets them go.
+  function holdAll(target: "listSubjects" | "listSets") {
+    const wait = gate();
+    const real = contentApi[target] as (...args: unknown[]) => Promise<unknown>;
+    const spy = vi.spyOn(contentApi, target).mockImplementation((async (
+      ...args: unknown[]
+    ) => {
+      await wait.promise;
+      return real(...args);
+    }) as never);
+    return { spy, release: () => act(async () => wait.release()) };
+  }
+
+  describe("subjects", () => {
+    const searchBox = () =>
+      screen.getByRole("searchbox", { name: "Search subjects" });
+
+    async function open() {
+      const user = await render("/admin/content");
+      await heading("Subjects");
+      return user;
+    }
+
+    it("keeps the search when a sort is picked while it loads", async () => {
+      const user = await open();
+      const held = holdAll("listSubjects");
+      held.spy.mockClear();
+      await user.type(searchBox(), "js");
+      await waitFor(() =>
+        expect(held.spy).toHaveBeenLastCalledWith(1, {
+          query: "js",
+          sort: "name",
+          direction: "asc",
+        }),
+      );
+      await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+
+      await held.release();
+      await waitFor(() =>
+        expect(url()).toBe("URL /admin/content?q=js&dir=desc"),
+      );
+      await waitFor(() =>
+        expect(rowNames("All Subjects")).toEqual(["React.js", "Node.js"]),
+      );
+      expect(searchBox()).toHaveValue("js");
+      expect(selected()).toBe("Sort: Name Z–A");
+    });
+
+    it("keeps the sort when a search is typed while it loads", async () => {
+      const user = await open();
+      const held = holdAll("listSubjects");
+      held.spy.mockClear();
+      await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+      await waitFor(() => expect(held.spy).toHaveBeenCalled());
+      await user.type(searchBox(), "js");
+      await waitFor(() =>
+        expect(held.spy).toHaveBeenLastCalledWith(1, {
+          query: "js",
+          sort: "name",
+          direction: "desc",
+        }),
+      );
+
+      await held.release();
+      await waitFor(() =>
+        expect(url()).toBe("URL /admin/content?q=js&dir=desc"),
+      );
+      await waitFor(() =>
+        expect(rowNames("All Subjects")).toEqual(["React.js", "Node.js"]),
+      );
+      expect(selected()).toBe("Sort: Name Z–A");
+    });
+  });
+
+  describe("sets", () => {
+    const searchBox = () =>
+      screen.getByRole("searchbox", { name: "Search sets" });
+
+    async function open() {
+      const user = await render("/admin/content/javascript");
+      await heading(javascript.name);
+      return user;
+    }
+
+    it("keeps the search when a sort is picked while it loads", async () => {
+      const user = await open();
+      const held = holdAll("listSets");
+      held.spy.mockClear();
+      await user.type(searchBox(), "a");
+      await waitFor(() => expect(held.spy).toHaveBeenCalled());
+      await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+
+      await held.release();
+      await waitFor(() =>
+        expect(url()).toBe("URL /admin/content/javascript?q=a&dir=desc"),
+      );
+      await waitFor(() =>
+        expect(rowNames("Sets")).toEqual([
+          "Variables & Scope",
+          "Promises & Async",
+        ]),
+      );
+      expect(searchBox()).toHaveValue("a");
+    });
+
+    it("keeps the sort when a search is typed while it loads", async () => {
+      const user = await open();
+      const held = holdAll("listSets");
+      held.spy.mockClear();
+      await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+      await waitFor(() => expect(held.spy).toHaveBeenCalled());
+      await user.type(searchBox(), "a");
+      await waitFor(() =>
+        expect(held.spy).toHaveBeenLastCalledWith(
+          javascript.id,
+          1,
+          expect.objectContaining({ query: "a", direction: "desc" }),
+        ),
+      );
+
+      await held.release();
+      await waitFor(() =>
+        expect(url()).toBe("URL /admin/content/javascript?q=a&dir=desc"),
+      );
+      await waitFor(() =>
+        expect(rowNames("Sets")).toEqual([
+          "Variables & Scope",
+          "Promises & Async",
+        ]),
+      );
+    });
+  });
+});
+
 // The search box follows the URL, and the last thing typed is what the list
 // ends up searching.
 describe("admin list search kept in the URL", () => {
@@ -3934,6 +4215,57 @@ describe("admin list search kept in the URL", () => {
     );
     expect(searchBox()).toHaveValue("");
     expect(selected()).toBe("Sort: Name A–Z");
+  });
+
+  it("clears the box when the nav link opens the plain page while a search is still loading", async () => {
+    const wait = gate();
+    let holding = false;
+    const real = contentApi.listSubjects;
+    const spy = vi
+      .spyOn(contentApi, "listSubjects")
+      .mockImplementation(async (page, options) => {
+        if (holding) await wait.promise;
+        return real(page, options);
+      });
+    const user = await render("/admin/content");
+    await heading("Subjects");
+    holding = true;
+
+    await user.type(searchBox(), "sql");
+    await waitFor(() =>
+      expect(spy).toHaveBeenLastCalledWith(
+        1,
+        expect.objectContaining({ query: "sql" }),
+      ),
+    );
+    // Before it arrives, the nav link drops the search.
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Main" })).getByRole(
+        "link",
+        { name: "Subjects" },
+      ),
+    );
+    await waitFor(() =>
+      expect(spy).toHaveBeenLastCalledWith(
+        1,
+        expect.objectContaining({ query: "" }),
+      ),
+    );
+
+    holding = false;
+    await act(async () => wait.release());
+    await waitFor(() =>
+      expect(
+        region("All Subjects")
+          .querySelector("[aria-busy]")
+          ?.getAttribute("aria-busy"),
+      ).toBe("false"),
+    );
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    expect(url()).toBe("URL /admin/content");
+    expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
+    // The list is unsearched, so the box shouldn't name a search.
+    expect(searchBox()).toHaveValue("");
   });
 
   it("searches what the box holds last, even when it's cleared while the previous search is still loading", async () => {

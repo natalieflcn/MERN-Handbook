@@ -428,3 +428,23 @@ describe("set overview", () => {
     }
   });
 });
+
+describe("sidebar set links", () => {
+  it("are named by the set and its question count, with one space between", async () => {
+    await renderRoutes(routes, { route: "/study/javascript" });
+    expect(
+      within(sidebar()).getByRole("link", { name: "Closures 4 questions" }),
+    ).toHaveAttribute("href", "/study/javascript/js-closures");
+  });
+
+  it("name every set of the subject like that", async () => {
+    await renderRoutes(routes, { route: "/study/javascript" });
+    for (const set of SUBJECTS[0].sets) {
+      expect(
+        within(sidebar()).getByRole("link", {
+          name: `${set.name} ${set.cards.length} questions`,
+        }),
+      ).toBeInTheDocument();
+    }
+  });
+});

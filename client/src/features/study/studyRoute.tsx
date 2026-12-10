@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import Page from "../../router/Page";
 import SubjectLayout from "./page/SubjectLayout";
 import StudyHome from "./page/StudyHome";
 import Study from "./page/Study";
@@ -35,12 +36,32 @@ export const studyRoute: RouteObject = {
           errorElement: <RouteError contained />,
           HydrateFallback: Spinner,
           children: [
-            { index: true, loader: subjectsLoader, element: <StudyHome /> },
-            { path: ":subjectId", loader: subjectLoader, element: <Study /> },
+            {
+              index: true,
+              loader: subjectsLoader,
+              element: (
+                <Page title="Study">
+                  <StudyHome />
+                </Page>
+              ),
+            },
+            {
+              path: ":subjectId",
+              loader: subjectLoader,
+              element: (
+                <Page title="Study">
+                  <Study />
+                </Page>
+              ),
+            },
             {
               path: ":subjectId/:setId",
               loader: setLoader,
-              element: <SetOverview />,
+              element: (
+                <Page title="Study">
+                  <SetOverview />
+                </Page>
+              ),
             },
           ],
         },
@@ -49,7 +70,11 @@ export const studyRoute: RouteObject = {
     {
       path: ":subjectId/:setId/session",
       loader: setLoader,
-      element: <StudySessionPage />,
+      element: (
+        <Page title="Study Session">
+          <StudySessionPage />
+        </Page>
+      ),
     },
   ],
 };

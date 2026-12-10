@@ -24,7 +24,9 @@ function NavBar({ navItems }: NavBarProps) {
               <li key={li.link}>
                 <NavLink
                   to={li.link}
-                  end
+                  // Pages under a link keep it highlighted (/study/react
+                  // under Study), except Home: every URL is under "/".
+                  end={li.link === "/"}
                   className={({ isActive }) =>
                     `${linkBase} ${
                       isActive

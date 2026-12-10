@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useLocation } from "react-router";
 import { FiChevronDown } from "react-icons/fi";
 import { input } from "../../features/auth/components/authStyles";
 import type { SortDirection } from "../../features/content/types";
@@ -32,6 +33,7 @@ function ListToolbar<Sort extends string>({
   onSort,
 }: ListToolbarProps<Sort>) {
   const sortId = useId();
+  const { key } = useLocation();
 
   function pick(value: string) {
     const picked = sortOptions.find(
@@ -42,7 +44,12 @@ function ListToolbar<Sort extends string>({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-3">
-      <SearchBox label={searchLabel} onSearch={onSearch} query={query} />
+      <SearchBox
+        label={searchLabel}
+        onSearch={onSearch}
+        query={query}
+        landed={key}
+      />
 
       <div className="relative">
         <label htmlFor={sortId} className="sr-only">

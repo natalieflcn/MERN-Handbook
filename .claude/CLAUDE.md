@@ -10,9 +10,16 @@ Before working on features, domain logic (Study Mode / Leitner, Test Mode, dashb
 
 **Tests run only when the user asks** (user's rule since 2026-12-10: the agent runs cost a lot of tokens and slowed the work). After building something, don't start the test agents or write tests. Run `npx tsc -p .`, `npm run lint` and the existing tests most affected by the change, report what they show, and keep a list of what is still untested in [contexts/recap.md](contexts/recap.md) so the user can ask for one batched run.
 
-When the user asks for a test run, test in two steps:
+**At the end of each roadmap phase**, read [contexts/testing-plan.md](contexts/testing-plan.md). It says what to test and whether the main thread, the Sonnet agent or an independent review does it. Ask the user before starting.
 
-1. Run the `test-writer` agent (Sonnet). Give it what was built, the files involved and the expected behavior. It writes the tests and fixes only mechanical errors in them; it leaves failing assertions for step 2.
-2. When it finishes, run the `test-runner` agent (Opus). Give it the same brief plus the writer's full report. It reviews the tests and fills gaps, runs them with the full suite, fixes test bugs, and reports code bugs. Open items go in [contexts/test-todos.md](contexts/test-todos.md); only the runner writes there.
+When the user asks for tests:
 
-Both only write test files. If the code changes while either is running, `SendMessage` the one that's running. When the runner reports code issues, show them to the user and fix them with the user's approval. Don't change their tests to make them pass.
+- **By default, write and run them in the main thread.** Cover the 3–5 behaviors that matter most per feature.
+- **Use the `test-writer` agent (Sonnet) for large batches**: several features at once, or code not read this session. It writes the tests, runs them and fixes its own test mistakes; failures that look like code bugs come back for the main thread to judge.
+- **Use the `test-runner` agent (Opus) only for an independent review**, when the user asks or agrees to one.
+
+**Brief an agent tightly**, so it doesn't have to explore: the exact source files, the 3–5 behaviors to cover, the domain rules that apply (copied in, not "read project-overview.md"), and one existing test file to imitate.
+
+**Run only newly written or edited test files**, by path. Run the full suite only when the user asks for it. Show failures and totals only: `DEBUG_PRINT_LIMIT=0 npx vitest run <paths> 2>&1 | grep -E "FAIL|Error|^ +❯ src.*:[0-9]|Test Files|Tests  "`.
+
+Agents only write test files (the runner also writes [contexts/test-todos.md](contexts/test-todos.md)). If the code changes while one is running, `SendMessage` it. Show the user any code bugs found and fix them with their approval. Don't change a test to make it pass.

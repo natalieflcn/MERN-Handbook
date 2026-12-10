@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Outlet, ScrollRestoration } from "react-router";
 
 function MainContent() {
   return (
@@ -6,6 +6,9 @@ function MainContent() {
     // the bottom of short pages.
     <main className="flex-1">
       <Outlet />
+      {/* New pages start at the top; Back and Forward return to where the
+          page was scrolled. */}
+      <ScrollRestoration />
     </main>
   );
 }

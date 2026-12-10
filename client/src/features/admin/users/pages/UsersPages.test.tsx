@@ -1279,6 +1279,267 @@ describe("loading a new search or sort", () => {
   });
 });
 
+describe("page buttons while a search or sort loads", () => {
+  // Holds every call of the list's API until `release()`, once `hold()`.
+  function holdLists() {
+    const wait = gate();
+    let holding = false;
+    const realStudents = authApi.listStudents;
+    const realAdmins = authApi.listAdmins;
+    vi.spyOn(authApi, "listStudents").mockImplementation(async (options) => {
+      if (holding) await wait.promise;
+      return realStudents(options);
+    });
+    vi.spyOn(authApi, "listAdmins").mockImplementation(async (options) => {
+      if (holding) await wait.promise;
+      return realAdmins(options);
+    });
+    return {
+      hold: () => {
+        holding = true;
+      },
+      release: async () => {
+        holding = false;
+        await act(async () => wait.release());
+      },
+    };
+  }
+  const busy = (title: ListTitle) =>
+    region(title).querySelector("[aria-busy]")?.getAttribute("aria-busy");
+  const state = (title: ListTitle, name: string) =>
+    within(pages(title))
+      .getByRole("button", { name })
+      .getAttribute("aria-disabled");
+
+  it("turns the Students page buttons off while a sort loads, then on again", async () => {
+    const held = holdLists();
+    const user = await render("/admin/users");
+    await heading("Users");
+    held.hold();
+    await user.selectOptions(sortMenu(), "Sort: Name A–Z");
+    await waitFor(() => expect(busy("All Students")).toBe("true"));
+    for (const name of ["Page 1", "Page 2", "Page 3", "Next"]) {
+      expect(state("All Students", name)).toBe("true");
+    }
+    // They really do nothing: no page of the old list is fetched.
+    const spy = vi.mocked(authApi.listStudents);
+    spy.mockClear();
+    for (const name of ["Page 2", "Next"]) {
+      await user.click(
+        within(pages("All Students")).getByRole("button", { name }),
+      );
+    }
+    expect(spy).not.toHaveBeenCalled();
+
+    await held.release();
+    await waitForRows(
+      [
+        "Aisha Bello",
+        "Amara Nwosu",
+        "Ben Carter",
+        "Chloé Dubois",
+        "Diego Alvarez",
+        "Ethan Brooks",
+        "Felix Wagner",
+        "Grace Kim",
+        "Hana Suzuki",
+        "Isla Murray",
+      ],
+      "All Students",
+    );
+    await waitFor(() => expect(busy("All Students")).toBe("false"));
+    expect(state("All Students", "Page 2")).not.toBe("true");
+    expect(state("All Students", "Next")).toBe("false");
+  });
+
+  it("turns the Students page buttons off while a search loads", async () => {
+    const held = holdLists();
+    const user = await render("/admin/users");
+    await heading("Users");
+    held.hold();
+    await user.type(searchBox(), "a");
+    await waitFor(() => expect(busy("All Students")).toBe("true"));
+    expect(state("All Students", "Page 2")).toBe("true");
+    expect(state("All Students", "Next")).toBe("true");
+    await held.release();
+    await waitFor(() => expect(busy("All Students")).toBe("false"));
+  });
+
+  it("leaves the Students page buttons on while another page loads", async () => {
+    const held = holdLists();
+    const user = await render("/admin/users");
+    await heading("Users");
+    held.hold();
+    await user.click(
+      within(pages("All Students")).getByRole("button", { name: "Page 2" }),
+    );
+    await waitFor(() => expect(busy("All Students")).toBe("true"));
+    expect(state("All Students", "Page 1")).not.toBe("true");
+    expect(state("All Students", "Page 3")).not.toBe("true");
+    await held.release();
+    await waitFor(() => expect(busy("All Students")).toBe("false"));
+  });
+
+  describe("Admins", () => {
+    async function openAdmins() {
+      // Twelve admins, so there is a second page.
+      for (let i = 1; i <= 6; i++) {
+        vi.setSystemTime(NOW + i * 1000);
+        await authApi.createAdmin(`new${i}@example.com`, "pass1234");
+      }
+      const held = holdLists();
+      const user = await render("/admin/users?role=admins");
+      await heading("Users");
+      return { held, user };
+    }
+
+    it("turns the Admins page buttons off while a sort loads, then on again", async () => {
+      const { held, user } = await openAdmins();
+      held.hold();
+      await user.selectOptions(sortMenu(), "Sort: Name A–Z");
+      await waitFor(() => expect(busy("All Admins")).toBe("true"));
+      for (const name of ["Page 1", "Page 2", "Next"]) {
+        expect(state("All Admins", name)).toBe("true");
+      }
+      await held.release();
+      await waitFor(() => expect(busy("All Admins")).toBe("false"));
+      expect(state("All Admins", "Page 2")).not.toBe("true");
+    });
+
+    it("turns the Admins page buttons off while a search loads", async () => {
+      const { held, user } = await openAdmins();
+      held.hold();
+      await user.type(searchBox(), "e");
+      await waitFor(() => expect(busy("All Admins")).toBe("true"));
+      expect(state("All Admins", "Page 2")).toBe("true");
+      await held.release();
+      await waitFor(() => expect(busy("All Admins")).toBe("false"));
+    });
+
+    it("leaves the Admins page buttons on while another page loads", async () => {
+      const { held, user } = await openAdmins();
+      held.hold();
+      await user.click(
+        within(pages("All Admins")).getByRole("button", { name: "Next" }),
+      );
+      await waitFor(() => expect(busy("All Admins")).toBe("true"));
+      expect(state("All Admins", "Page 1")).not.toBe("true");
+      await held.release();
+      await waitFor(() => expect(busy("All Admins")).toBe("false"));
+    });
+  });
+});
+
+describe("a sort and a search picked one after the other, while the first loads", () => {
+  function holdAll() {
+    const wait = gate();
+    const real = authApi.listStudents;
+    const spy = vi
+      .spyOn(authApi, "listStudents")
+      .mockImplementation(async (options) => {
+        await wait.promise;
+        return real(options);
+      });
+    return { spy, release: () => act(async () => wait.release()) };
+  }
+  // Every student with "an" in their name, A–Z.
+  const MATCHES = NEWEST_STUDENTS.filter((name) =>
+    name.toLowerCase().includes("an"),
+  ).sort();
+
+  it("keeps the search when a sort is picked while it loads", async () => {
+    const user = await render("/admin/users");
+    await heading("Users");
+    const held = holdAll();
+    held.spy.mockClear();
+    await user.type(searchBox(), "an");
+    await waitFor(() =>
+      expect(held.spy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: "an" }),
+      ),
+    );
+    await user.selectOptions(sortMenu(), "Sort: Name A–Z");
+
+    await held.release();
+    await waitForUrl("/admin/users?q=an&sort=name");
+    await waitForRows(MATCHES);
+    expect(searchBox()).toHaveValue("an");
+    expect(
+      (sortMenu() as HTMLSelectElement).selectedOptions[0].textContent,
+    ).toBe("Sort: Name A–Z");
+  });
+
+  it("keeps the sort when a search is typed while it loads", async () => {
+    const user = await render("/admin/users");
+    await heading("Users");
+    const held = holdAll();
+    held.spy.mockClear();
+    await user.selectOptions(sortMenu(), "Sort: Name A–Z");
+    await waitFor(() => expect(held.spy).toHaveBeenCalled());
+    await user.type(searchBox(), "an");
+    await waitFor(() =>
+      expect(held.spy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: "an", sort: "name" }),
+      ),
+    );
+
+    await held.release();
+    await waitForUrl("/admin/users?q=an&sort=name");
+    await waitForRows(MATCHES);
+  });
+});
+
+describe("toolbar choices made while a search is still being typed", () => {
+  // fireEvent, one right after the other with nothing awaited between, so
+  // the 300 ms search delay can't run out first however slow the machine.
+  it("applies a sort picked within 300 ms of typing first, then the search", async () => {
+    const spy = vi.spyOn(authApi, "listStudents");
+    await render("/admin/users");
+    await heading("Users");
+    spy.mockClear();
+
+    const box = searchBox();
+    const menu = sortMenu();
+    const nameAZ = screen.getByRole<HTMLOptionElement>("option", {
+      name: "Sort: Name A–Z",
+    });
+    fireEvent.change(box, { target: { value: "ch" } });
+    fireEvent.change(menu, { target: { value: nameAZ.value } });
+    await waitForUrl("/admin/users?q=ch&sort=name");
+
+    const sent = spy.mock.calls.map(([options]) => options);
+    // The sort goes out first, before any search text, and the search
+    // follows with the sort kept.
+    expect(sent[0]).toEqual(
+      expect.objectContaining({ query: "", sort: "name", direction: "asc" }),
+    );
+    expect(sent[sent.length - 1]).toEqual(
+      expect.objectContaining({ query: "ch", sort: "name", direction: "asc" }),
+    );
+    await waitForRows(["Chloé Dubois", "Maya Chen", "Noah Fischer"]);
+  });
+
+  it("applies a list switched to within 300 ms of typing first, then the search", async () => {
+    const spy = vi.spyOn(authApi, "listAdmins");
+    await render("/admin/users");
+    await heading("Users");
+
+    const box = searchBox();
+    const admins = listButton("Admins");
+    fireEvent.change(box, { target: { value: "ma" } });
+    fireEvent.click(admins);
+    await waitForUrl("/admin/users?role=admins&q=ma");
+
+    const sent = spy.mock.calls.map(([options]) => options);
+    expect(sent[0]).toEqual(expect.objectContaining({ query: "" }));
+    expect(sent[sent.length - 1]).toEqual(
+      expect.objectContaining({ query: "ma" }),
+    );
+    await waitForRows(["Marcus Reid"], "All Admins");
+    expect(listButton("Admins")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
 // ---- Profiles -----------------------------------------------------------
 
 // A settings panel or list on a profile, by its heading.

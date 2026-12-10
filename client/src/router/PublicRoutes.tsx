@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import Page from "./Page";
 import { DenyRole, GuestOnly } from "./guards";
 import NotFoundPage from "./NotFoundPage";
 import UnauthorizedPage from "./UnauthorizedPage";
@@ -16,7 +17,17 @@ const PublicRoutes: RouteObject[] = [
   // Guests and students only: admins are sent to /unauthorized.
   {
     element: <DenyRole role="admin" />,
-    children: [studyRoute, { path: "resources", element: <Resources /> }],
+    children: [
+      studyRoute,
+      {
+        path: "resources",
+        element: (
+          <Page title="Resources">
+            <Resources />
+          </Page>
+        ),
+      },
+    ],
   },
 
   // Open to every role, each with their own nav.
@@ -26,11 +37,46 @@ const PublicRoutes: RouteObject[] = [
   {
     element: <GuestOnly />,
     children: [
-      { index: true, element: <HomePage /> }, // "/" for guests
-      { path: "login", element: <Login /> },
-      { path: "signup", element: <Signup /> },
-      { path: "forgot-password", element: <ForgotPassword /> },
-      { path: "reset-password", element: <ResetPassword /> },
+      {
+        index: true,
+        element: (
+          <Page title="Home">
+            <HomePage />
+          </Page>
+        ),
+      }, // "/" for guests
+      {
+        path: "login",
+        element: (
+          <Page title="Login">
+            <Login />
+          </Page>
+        ),
+      },
+      {
+        path: "signup",
+        element: (
+          <Page title="Sign Up">
+            <Signup />
+          </Page>
+        ),
+      },
+      {
+        path: "forgot-password",
+        element: (
+          <Page title="Forgot Password">
+            <ForgotPassword />
+          </Page>
+        ),
+      },
+      {
+        path: "reset-password",
+        element: (
+          <Page title="Reset Password">
+            <ResetPassword />
+          </Page>
+        ),
+      },
     ],
   },
 

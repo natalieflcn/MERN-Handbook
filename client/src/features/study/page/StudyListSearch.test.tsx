@@ -15,7 +15,7 @@ import { studyRoute } from "../studyRoute";
 // Search and sort on the student lists: the subjects on /study and /test,
 // and a subject's sets on /study/:subjectId and /test/:subjectId. Both
 // sections share the lists, so each case runs on both. Real timers: a search
-// runs 300 ms after typing stops, well inside waitFor's 1 s.
+// runs 300 ms after typing stops, well inside waitFor's wait.
 //
 // Mock content: JavaScript (3 sets), React.js (2), Node.js (1), SQL (1).
 // JavaScript's sets: Variables & Scope (5 questions), Closures (4),

@@ -16,12 +16,16 @@ interface SearchBoxProps {
   // changes from elsewhere (Back, or a link without ?q=). Leave it out and
   // the box starts empty and keeps its own text.
   query?: string;
+  // Changes each time a navigation finishes (the location's key). Without
+  // it, the box can't see a link that cancels a loading search: `query`
+  // is the same before and after.
+  landed?: string;
 }
 
 // A search box over a list. It keeps its own text and only searches once
 // typing pauses, so each keystroke isn't a request. Spaces around the text
 // don't count: "react " doesn't search again.
-function SearchBox({ label, onSearch, query }: SearchBoxProps) {
+function SearchBox({ label, onSearch, query, landed }: SearchBoxProps) {
   const id = useId();
   const [text, setText] = useState(query ?? "");
   // The search the list shows, or is loading: the last one the box sent,
@@ -29,12 +33,12 @@ function SearchBox({ label, onSearch, query }: SearchBoxProps) {
   // still the one before it, so new text is compared with this instead.
   const [sent, setSent] = useState(query ?? "");
 
-  // When `query` changes without the box, the box follows it. When it
-  // changes to what the box sent, that search has just finished loading;
-  // the text stays, since it may have been edited while waiting.
-  const [seenQuery, setSeenQuery] = useState(query);
-  if (query !== seenQuery) {
-    setSeenQuery(query);
+  // When a navigation finishes on a `query` the box didn't send, the box
+  // follows it. When it's what the box sent, that search has just finished
+  // loading; the text stays, since it may have been edited while waiting.
+  const [seen, setSeen] = useState({ query, landed });
+  if (query !== seen.query || landed !== seen.landed) {
+    setSeen({ query, landed });
     if (query !== undefined && query !== sent) {
       setSent(query);
       if (query !== text.trim()) setText(query);

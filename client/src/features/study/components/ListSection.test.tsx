@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { SEARCH_DELAY_MS } from "../../../components/ui/SearchBox";
 import type { ListOptions } from "../../content/types";
 import { SET_LIST_SORTS, type SetListSort } from "../listQuery";
@@ -43,6 +44,7 @@ function renderSection({
         <li>The items</li>
       </ul>
     </ListSection>,
+    { wrapper: MemoryRouter }, // the toolbar reads the URL
   );
   return onChange;
 }
