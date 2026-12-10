@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useLoaderData, useNavigation, useSearchParams } from "react-router";
 import AdminPageHeader from "../../content/components/AdminPageHeader";
+import { useNotice } from "../../content/useNotice";
 import AdminsTable from "../components/AdminsTable";
 import StudentsTable from "../components/StudentsTable";
 import UsersToolbar from "../components/UsersToolbar";
@@ -16,6 +17,8 @@ function UsersPage() {
   const data = useLoaderData<UsersData>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigation = useNavigation();
+  // "Deleted Maya Chen.", sent by a student's profile after deleting them.
+  const [notice] = useNotice();
 
   // Each change replaces the history entry instead of adding one, so Back
   // leaves the Users page rather than stepping through old searches and
@@ -34,7 +37,7 @@ function UsersPage() {
 
   return (
     <div className="page-container flex flex-col gap-8 py-10">
-      <AdminPageHeader title="Users">
+      <AdminPageHeader title="Users" notice={notice}>
         <p className="text-[15px] text-muted-100">
           Every student and admin account. Open a profile to see their details.
         </p>

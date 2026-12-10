@@ -3,7 +3,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
   descriptionRules,
-  titleRules,
+  nameRules,
 } from "../rules";
 import { useContentForm } from "../useContentForm";
 import ContentField from "./ContentField";
@@ -44,9 +44,9 @@ function SetForm({
       cancelTo={cancelTo}
     >
       <ContentField
-        label="Title"
-        hint={`The set title. Up to ${MAX_NAME_LENGTH} characters.`}
-        registration={form.register("title", titleRules)}
+        label="Name"
+        hint={`The set name. Up to ${MAX_NAME_LENGTH} characters.`}
+        registration={form.register("title", nameRules)}
         error={form.errors.title?.message}
       />
       <ContentField

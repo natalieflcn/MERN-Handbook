@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  Link,
   Outlet,
   useLocation,
   type InitialEntry,
@@ -80,6 +81,15 @@ const closures = javascript.sets[1];
 const cardTotal = (subject: (typeof SUBJECTS)[number]) =>
   subject.sets.reduce((sum, set) => sum + set.cards.length, 0);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// Subjects and sets list by name (title) A–Z, ignoring case, by default.
+function alphabetical<T>(rows: readonly T[], name: (row: T) => string): T[] {
+  return [...rows].sort((a, b) =>
+    name(a).localeCompare(name(b), undefined, { sensitivity: "base" }),
+  );
+}
+const subjectNamesAZ = alphabetical(SUBJECTS, (s) => s.name).map((s) => s.name);
+const setTitlesAZ = (subject: (typeof SUBJECTS)[number]) =>
+  alphabetical(subject.sets, (s) => s.title).map((s) => s.title);
 
 // Adds subjects "Extra 1", "Extra 2", … until there are `total`.
 async function growSubjectsTo(total: number) {
@@ -317,14 +327,17 @@ describe("pagination", () => {
     await render("/admin/content");
     await heading("Subjects");
 
+    // Name A–Z: Extra 1–8, then the seeded subjects.
     expect(rowNames("All Subjects")).toEqual([
-      ...SUBJECTS.map((s) => s.name),
       "Extra 1",
       "Extra 2",
       "Extra 3",
       "Extra 4",
       "Extra 5",
       "Extra 6",
+      "Extra 7",
+      "Extra 8",
+      ...subjectNamesAZ.slice(0, 2),
     ]);
     expect(screen.getByText("12 subjects")).toBeInTheDocument();
     expect(screen.getByText("Showing 1 – 10")).toBeInTheDocument();
@@ -358,7 +371,7 @@ describe("pagination", () => {
 
     await user.click(within(nav).getByRole("button", { name: "Next" }));
     expect(await screen.findByText("Showing 11 – 12")).toBeInTheDocument();
-    expect(rowNames("All Subjects")).toEqual(["Extra 7", "Extra 8"]);
+    expect(rowNames("All Subjects")).toEqual(["React.js", "SQL"]);
     expect(within(nav).getByRole("button", { name: "Page 2" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -374,11 +387,11 @@ describe("pagination", () => {
 
     // Next on the last page does nothing.
     await user.click(within(nav).getByRole("button", { name: "Next" }));
-    expect(rowNames("All Subjects")).toEqual(["Extra 7", "Extra 8"]);
+    expect(rowNames("All Subjects")).toEqual(["React.js", "SQL"]);
 
     await user.click(within(nav).getByRole("button", { name: "Page 1" }));
     expect(await screen.findByText("Showing 1 – 10")).toBeInTheDocument();
-    expect(rowNames("All Subjects")[0]).toBe(javascript.name);
+    expect(rowNames("All Subjects")[0]).toBe("Extra 1");
     expect(url()).toBe("URL /admin/content");
   });
 
@@ -401,7 +414,13 @@ describe("pagination", () => {
     expect(
       await screen.findByText(`Showing 11 – ${total}`),
     ).toBeInTheDocument();
-    expect(rowNames("Sets")).toEqual(["Extra 8", "Extra 9", "Extra 10"]);
+    // Title A–Z: Closures, Extra 1, Extra 10, Extra 2 … Extra 9, then the
+    // other two seeded sets.
+    expect(rowNames("Sets")).toEqual([
+      "Extra 9",
+      "Promises & Async",
+      "Variables & Scope",
+    ]);
     expect(url()).toBe("URL /admin/content/javascript");
   });
 
@@ -822,13 +841,17 @@ describe("deleting from a row", () => {
       }),
     );
     await screen.findByText("Showing 11 – 13");
+    // Name A–Z: Extra 1–9 and JavaScript fill page 1.
+    expect(rowNames("All Subjects")).toEqual(["Node.js", "React.js", "SQL"]);
 
-    await user.click(deleteIn(subjectRow("Extra 8")));
+    await user.click(deleteIn(subjectRow("React.js")));
     await user.click(
       within(dialog()).getByRole("button", { name: "Delete subject" }),
     );
-    await waitFor(() => expect(notice()).toHaveTextContent("Deleted Extra 8."));
-    expect(rowNames("All Subjects")).toEqual(["Extra 7", "Extra 9"]);
+    await waitFor(() =>
+      expect(notice()).toHaveTextContent("Deleted React.js."),
+    );
+    expect(rowNames("All Subjects")).toEqual(["Node.js", "SQL"]);
     expect(screen.getByText("Showing 11 – 12")).toBeInTheDocument();
   });
 
@@ -842,15 +865,15 @@ describe("deleting from a row", () => {
       }),
     );
     await screen.findByText("Showing 11 – 11");
-    expect(rowNames("All Subjects")).toEqual(["Extra 7"]);
+    expect(rowNames("All Subjects")).toEqual(["SQL"]);
 
-    await user.click(deleteIn(subjectRow("Extra 7")));
+    await user.click(deleteIn(subjectRow("SQL")));
     await user.click(
       within(dialog()).getByRole("button", { name: "Delete subject" }),
     );
-    await waitFor(() => expect(notice()).toHaveTextContent("Deleted Extra 7."));
+    await waitFor(() => expect(notice()).toHaveTextContent("Deleted SQL."));
     expect(rowNames("All Subjects")).toHaveLength(10);
-    expect(rowNames("All Subjects")[0]).toBe(javascript.name);
+    expect(rowNames("All Subjects")[0]).toBe("Extra 1");
     // Ten subjects fit on one page, so the page buttons go away.
     expect(
       screen.queryByRole("navigation", { name: "All Subjects pages" }),
@@ -1341,7 +1364,7 @@ describe("New Subject form", () => {
 });
 
 describe("New Set form", () => {
-  const titleField = () => screen.getByLabelText("Title");
+  const titleField = () => screen.getByLabelText("Name");
   const descriptionField = () => screen.getByLabelText("Description");
   const createButton = () => screen.getByRole("button", { name: "Create set" });
 
@@ -1367,11 +1390,11 @@ describe("New Set form", () => {
     expect(await heading(javascript.name)).toBeInTheDocument();
   });
 
-  it("shows both errors on an empty submit and focuses Title", async () => {
+  it("shows both errors on an empty submit and focuses Name", async () => {
     const user = await open();
     await user.click(createButton());
     expect(titleField()).toHaveAccessibleDescription(
-      expect.stringContaining("Enter a title."),
+      expect.stringContaining("Enter a name."),
     );
     expect(titleField()).toHaveAttribute("aria-invalid", "true");
     expect(descriptionField()).toHaveAccessibleDescription(
@@ -1383,25 +1406,25 @@ describe("New Set form", () => {
     );
   });
 
-  it("shows the max-length message for a too-long title", async () => {
+  it("shows the max-length message for a too-long name", async () => {
     const user = await open();
     await user.type(titleField(), "a".repeat(61));
     await user.type(descriptionField(), "Fine.");
     await user.click(createButton());
     expect(titleField()).toHaveAccessibleDescription(
-      expect.stringContaining("Keep the title to 60 characters or fewer."),
+      expect.stringContaining("Keep the name to 60 characters or fewer."),
     );
     expect(titleField()).toHaveFocus();
     expect(descriptionField()).not.toHaveAttribute("aria-invalid");
   });
 
-  it("shows a duplicate title under Title, naming the subject", async () => {
+  it("shows a duplicate name under Name, naming the subject", async () => {
     const user = await open();
     await user.type(titleField(), "CLOSURES");
     await user.type(descriptionField(), "Again.");
     await user.click(createButton());
 
-    const message = `${javascript.name} already has a set with this title.`;
+    const message = `${javascript.name} already has a set with this name.`;
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(titleField()).toHaveAccessibleDescription(
       expect.stringContaining(message),
@@ -1435,7 +1458,7 @@ describe("New Set form", () => {
     expect(cells[1]).toHaveTextContent("0 / 30");
   });
 
-  it("allows a title another subject already uses", async () => {
+  it("allows a name another subject already uses", async () => {
     const user = await open("react");
     await user.type(titleField(), "Closures");
     await user.type(descriptionField(), "In components.");
@@ -1468,9 +1491,9 @@ describe("New Set form", () => {
     const real = contentApi.createSet;
     const spy = vi
       .spyOn(contentApi, "createSet")
-      .mockImplementation(async (subjectId, input) => {
+      .mockImplementation(async (subjectId, input, createdByUser) => {
         await wait.promise;
-        return real(subjectId, input);
+        return real(subjectId, input, createdByUser);
       });
 
     const user = await open();
@@ -1485,6 +1508,8 @@ describe("New Set form", () => {
     expect(spy).toHaveBeenCalledWith(
       "javascript",
       expect.objectContaining({ title: "Generators", description: "Yield." }),
+      // The logged-in admin, so it counts toward their Sets Created.
+      ADMIN.id,
     );
 
     await act(async () => wait.release());
@@ -2115,7 +2140,7 @@ describe("Edit Subject form", () => {
 });
 
 describe("Edit Set form", () => {
-  const titleField = () => screen.getByLabelText("Title");
+  const titleField = () => screen.getByLabelText("Name");
   const descriptionField = () => screen.getByLabelText("Description");
   const saveButton = () => screen.getByRole("button", { name: "Save changes" });
   const radio = (name: string) =>
@@ -2195,13 +2220,13 @@ describe("Edit Set form", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows a title another set in the subject has under Title", async () => {
+  it("shows a name another set in the subject has under Name", async () => {
     const user = await open();
     await user.clear(titleField());
     await user.type(titleField(), closures.title.toLowerCase());
     await user.click(saveButton());
 
-    const message = `${javascript.name} already has a set with this title.`;
+    const message = `${javascript.name} already has a set with this name.`;
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(titleField()).toHaveAccessibleDescription(
       expect.stringContaining(message),
@@ -2518,7 +2543,7 @@ describe("URLs from slugs", () => {
   it("opens a set titled New at new-2, and its edit page works", async () => {
     const user = await render("/admin/content/javascript/new");
     await heading("New Set");
-    await user.type(screen.getByLabelText("Title"), "New");
+    await user.type(screen.getByLabelText("Name"), "New");
     await user.type(screen.getByLabelText("Description"), "Named like a page.");
     await user.click(screen.getByRole("button", { name: "Create set" }));
     expect(await heading("New")).toBeInTheDocument();
@@ -2527,7 +2552,7 @@ describe("URLs from slugs", () => {
     await user.click(screen.getByRole("link", { name: "Edit Set" }));
     expect(await heading("Edit New")).toBeInTheDocument();
     expect(url()).toBe("URL /admin/content/javascript/new-2/edit");
-    expect(screen.getByLabelText("Title")).toHaveValue("New");
+    expect(screen.getByLabelText("Name")).toHaveValue("New");
   });
 
   it("keeps a seeded subject's URL after a case-only rename", async () => {
@@ -2545,8 +2570,8 @@ describe("URLs from slugs", () => {
   it("keeps a seeded set's URL after a case-only rename", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}/edit`);
     await heading(`Edit ${scope.title}`);
-    await user.clear(screen.getByLabelText("Title"));
-    await user.type(screen.getByLabelText("Title"), "VARIABLES & SCOPE");
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "VARIABLES & SCOPE");
     await user.click(saveButton());
 
     expect(await heading("VARIABLES & SCOPE")).toBeInTheDocument();
@@ -2587,8 +2612,8 @@ describe("URLs from slugs", () => {
     const spy = vi.spyOn(contentApi, "updateSet");
     const user = await render("/admin/content/go/basics/edit");
     await heading("Edit Basics");
-    await user.clear(screen.getByLabelText("Title"));
-    await user.type(screen.getByLabelText("Title"), "Fundamentals");
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "Fundamentals");
     await user.click(saveButton());
 
     expect(await heading("Fundamentals")).toBeInTheDocument();
@@ -3002,7 +3027,7 @@ describe("Browse links", () => {
     );
     expect(await heading(javascript.name)).toBeInTheDocument();
     expect(url()).toBe("URL /admin/content/javascript");
-    expect(rowNames("Sets")).toEqual(javascript.sets.map((s) => s.title));
+    expect(rowNames("Sets")).toEqual(setTitlesAZ(javascript));
   });
 
   it("links a new subject's Browse by its slug, not its id", async () => {
@@ -3086,5 +3111,588 @@ describe("Browse links", () => {
       ).not.toBeInTheDocument();
       expect(editIn(item)).toBeInTheDocument();
     }
+  });
+});
+
+// ---- Search and sort ---------------------------------------------------
+// Real timers: a search runs 300 ms after typing stops, well inside
+// findBy/waitFor's 1 s. The exact wait has its own tests in
+// SearchBox.test.tsx; the matching and ordering rules in contentApi.test.ts.
+
+type Typist = ReturnType<typeof userEvent.setup>;
+const sortMenu = () => screen.getByRole("combobox", { name: "Sort by" });
+const menuLabels = () =>
+  within(sortMenu())
+    .getAllByRole("option")
+    .map((o) => o.textContent);
+const selected = () =>
+  (sortMenu() as HTMLSelectElement).selectedOptions[0].textContent;
+
+describe("searching and sorting subjects", () => {
+  const searchBox = () =>
+    screen.getByRole("searchbox", { name: "Search subjects" });
+  // The count in the panel's header ("4 subjects").
+  const count = (text: string) =>
+    within(region("All Subjects")).findByText(text);
+
+  async function searchFor(user: Typist, text: string) {
+    await user.clear(searchBox());
+    if (text) await user.type(searchBox(), text);
+  }
+
+  async function open() {
+    const user = await render("/admin/content");
+    await heading("Subjects");
+    return user;
+  }
+
+  it("has an empty search box and a Sort menu above the list, starting at Name A–Z", async () => {
+    await open();
+    expect(searchBox()).toHaveValue("");
+    expect(searchBox()).toHaveAttribute("placeholder", "Search subjects");
+    // Above the panel, not inside it.
+    expect(
+      within(region("All Subjects")).queryByRole("searchbox"),
+    ).not.toBeInTheDocument();
+    expect(menuLabels()).toEqual([
+      "Sort: Name A–Z",
+      "Sort: Name Z–A",
+      "Sort: Most sets",
+      "Sort: Fewest sets",
+    ]);
+    expect(selected()).toBe("Sort: Name A–Z");
+    expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
+  });
+
+  it("announces the subject count, so screen readers hear how many matched", async () => {
+    await open();
+    expect(screen.getByText(`${SUBJECTS.length} subjects`)).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+  });
+
+  it("shows only subjects whose name contains the text, ignoring case and spaces around it", async () => {
+    const user = await open();
+    await searchFor(user, "  JS ");
+    expect(await count("2 subjects")).toBeInTheDocument();
+    expect(rowNames("All Subjects")).toEqual(["Node.js", "React.js"]);
+  });
+
+  it("doesn't match descriptions", async () => {
+    const user = await open();
+    // Only in React.js's description.
+    await searchFor(user, "hooks");
+    expect(await count("0 subjects")).toBeInTheDocument();
+  });
+
+  it("says no subjects match the trimmed text, instead of 'No subjects yet'", async () => {
+    const user = await open();
+    await searchFor(user, " cobol ");
+    expect(
+      await screen.findByText("No subjects match “cobol”."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 subjects")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("No subjects yet. Create one to start adding sets."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks for nothing until typing pauses, then once for the whole text", async () => {
+    const spy = vi.spyOn(contentApi, "listSubjects");
+    const user = await open();
+    spy.mockClear();
+
+    await user.type(searchBox(), "react");
+    expect(spy).not.toHaveBeenCalled();
+    expect(await count("1 subject")).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(1, {
+      query: "react",
+      sort: "name",
+      direction: "asc",
+    });
+  });
+
+  it("counts and pages the matches, starting again from page 1", async () => {
+    await growSubjectsTo(SUBJECTS.length + 12);
+    const user = await open();
+    await user.click(
+      within(pages("All Subjects pages")).getByRole("button", {
+        name: "Page 2",
+      }),
+    );
+    await screen.findByText("Showing 11 – 16");
+
+    await searchFor(user, "extra");
+    expect(await count("12 subjects")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 – 10")).toBeInTheDocument();
+    expect(
+      within(pages("All Subjects pages")).getByRole("button", {
+        name: "Page 1",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      within(pages("All Subjects pages")).queryByRole("button", {
+        name: "Page 3",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps page 2 of a search within the search, with nothing in the URL", async () => {
+    await growSubjectsTo(SUBJECTS.length + 12);
+    const user = await open();
+    await searchFor(user, "extra");
+    await count("12 subjects");
+    const firstPage = rowNames("All Subjects");
+
+    await user.click(
+      within(pages("All Subjects pages")).getByRole("button", {
+        name: "Next",
+      }),
+    );
+    expect(await screen.findByText("Showing 11 – 12")).toBeInTheDocument();
+    const secondPage = rowNames("All Subjects");
+    expect(secondPage).toHaveLength(2);
+    expect(secondPage.every((name) => name?.startsWith("Extra "))).toBe(true);
+    expect(new Set([...firstPage, ...secondPage]).size).toBe(12);
+    expect(screen.getByText("12 subjects")).toBeInTheDocument();
+    expect(searchBox()).toHaveValue("extra");
+    expect(url()).toBe("URL /admin/content");
+  });
+
+  it("hides the page buttons when the matches fit on one page", async () => {
+    await growSubjectsTo(SUBJECTS.length + 12);
+    const user = await open();
+    await searchFor(user, "extra 1");
+    expect(await count("4 subjects")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "All Subjects pages" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+  });
+
+  it("reloads within the search after deleting a row", async () => {
+    await growSubjectsTo(12);
+    const user = await open();
+    // Extra 1–8 match.
+    await searchFor(user, "extra");
+    await count("8 subjects");
+
+    await user.click(deleteIn(subjectRow("Extra 3")));
+    await user.click(
+      within(dialog()).getByRole("button", { name: "Delete subject" }),
+    );
+    await waitFor(() => expect(notice()).toHaveTextContent("Deleted Extra 3."));
+    expect(screen.getByText("7 subjects")).toBeInTheDocument();
+    expect(rowNames("All Subjects")).toEqual([
+      "Extra 1",
+      "Extra 2",
+      "Extra 4",
+      "Extra 5",
+      "Extra 6",
+      "Extra 7",
+      "Extra 8",
+    ]);
+    expect(searchBox()).toHaveValue("extra");
+  });
+
+  it("says no subjects match after deleting the only match", async () => {
+    const user = await open();
+    await searchFor(user, "sql");
+    await count("1 subject");
+    await user.click(deleteIn(subjectRow("SQL")));
+    await user.click(
+      within(dialog()).getByRole("button", { name: "Delete subject" }),
+    );
+    expect(
+      await screen.findByText("No subjects match “sql”."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 subjects")).toBeInTheDocument();
+  });
+
+  it("shows the full list again when the box is cleared", async () => {
+    const user = await open();
+    await searchFor(user, "sql");
+    await count("1 subject");
+
+    await user.clear(searchBox());
+    expect(await count(`${SUBJECTS.length} subjects`)).toBeInTheDocument();
+    expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
+  });
+
+  it("sorts by name Z–A and by number of sets, ties by name A–Z", async () => {
+    const user = await open();
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    await waitFor(() =>
+      expect(rowNames("All Subjects")).toEqual([
+        "SQL",
+        "React.js",
+        "Node.js",
+        "JavaScript",
+      ]),
+    );
+
+    // JavaScript 3 sets, React.js 2, Node.js 1, SQL 1.
+    await user.selectOptions(sortMenu(), "Sort: Most sets");
+    await waitFor(() =>
+      expect(rowNames("All Subjects")).toEqual([
+        "JavaScript",
+        "React.js",
+        "Node.js",
+        "SQL",
+      ]),
+    );
+
+    await user.selectOptions(sortMenu(), "Sort: Fewest sets");
+    await waitFor(() =>
+      expect(rowNames("All Subjects")).toEqual([
+        "Node.js",
+        "SQL",
+        "React.js",
+        "JavaScript",
+      ]),
+    );
+    expect(selected()).toBe("Sort: Fewest sets");
+    expect(url()).toBe("URL /admin/content");
+  });
+
+  it("shows the picked sort at once, before its page arrives", async () => {
+    const wait = gate();
+    let holding = false;
+    const real = contentApi.listSubjects;
+    vi.spyOn(contentApi, "listSubjects").mockImplementation(
+      async (page, options) => {
+        if (holding) await wait.promise;
+        return real(page, options);
+      },
+    );
+    const user = await open();
+    holding = true;
+
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    expect(selected()).toBe("Sort: Name Z–A");
+    expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
+
+    await act(async () => wait.release());
+    await waitFor(() => expect(rowNames("All Subjects")[0]).toBe("SQL"));
+  });
+
+  it("keeps the search when the sort changes, and the sort when the search changes", async () => {
+    const user = await open();
+    await searchFor(user, "js");
+    await count("2 subjects");
+
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    await waitFor(() =>
+      expect(rowNames("All Subjects")).toEqual(["React.js", "Node.js"]),
+    );
+    expect(searchBox()).toHaveValue("js");
+
+    await searchFor(user, "a");
+    // "a" is in JavaScript and React.js only. The count reads "2 subjects"
+    // before and after, so wait on the rows.
+    await waitFor(() =>
+      expect(rowNames("All Subjects")).toEqual(["React.js", "JavaScript"]),
+    );
+    expect(selected()).toBe("Sort: Name Z–A");
+  });
+
+  it("goes to page 1 on a new sort, and keeps the sort on page 2", async () => {
+    // Extra 1–8 and the 4 seeded subjects.
+    await growSubjectsTo(12);
+    const user = await open();
+    await user.click(
+      within(pages("All Subjects pages")).getByRole("button", {
+        name: "Page 2",
+      }),
+    );
+    await screen.findByText("Showing 11 – 12");
+
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    expect(await screen.findByText("Showing 1 – 10")).toBeInTheDocument();
+    expect(rowNames("All Subjects").slice(0, 4)).toEqual([
+      "SQL",
+      "React.js",
+      "Node.js",
+      "JavaScript",
+    ]);
+
+    await user.click(
+      within(pages("All Subjects pages")).getByRole("button", {
+        name: "Next",
+      }),
+    );
+    expect(await screen.findByText("Showing 11 – 12")).toBeInTheDocument();
+    expect(rowNames("All Subjects")).toEqual(["Extra 2", "Extra 1"]);
+    expect(url()).toBe("URL /admin/content");
+  });
+
+  it("reloads in the same order after deleting a row", async () => {
+    await growSubjectsTo(12);
+    const user = await open();
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    await screen.findByText("Showing 1 – 10");
+    await user.click(
+      within(pages("All Subjects pages")).getByRole("button", {
+        name: "Page 2",
+      }),
+    );
+    await waitFor(() =>
+      expect(rowNames("All Subjects")).toEqual(["Extra 2", "Extra 1"]),
+    );
+
+    await user.click(deleteIn(subjectRow("Extra 2")));
+    await user.click(
+      within(dialog()).getByRole("button", { name: "Delete subject" }),
+    );
+    await waitFor(() => expect(notice()).toHaveTextContent("Deleted Extra 2."));
+    expect(rowNames("All Subjects")).toEqual(["Extra 1"]);
+    expect(selected()).toBe("Sort: Name Z–A");
+  });
+
+  it("forgets the search and sort after leaving the page and coming back", async () => {
+    const user = await open();
+    await user.selectOptions(sortMenu(), "Sort: Most sets");
+    await searchFor(user, "sql");
+    await count("1 subject");
+    expect(url()).toBe("URL /admin/content");
+
+    await user.click(
+      within(tableIn("All Subjects")).getByRole("link", { name: "SQL" }),
+    );
+    await heading("SQL");
+    await user.click(screen.getByRole("link", { name: "Back to Subjects" }));
+    await heading("Subjects");
+    expect(searchBox()).toHaveValue("");
+    expect(selected()).toBe("Sort: Name A–Z");
+    expect(screen.getByText(`${SUBJECTS.length} subjects`)).toBeInTheDocument();
+    expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
+  });
+});
+
+describe("searching and sorting a subject's sets", () => {
+  const searchBox = () =>
+    screen.getByRole("searchbox", { name: "Search sets" });
+  const count = (text: string) => within(region("Sets")).findByText(text);
+
+  async function open() {
+    const user = await render("/admin/content/javascript");
+    await heading(javascript.name);
+    return user;
+  }
+
+  // The admin routes with a link to React.js above them, to move from one
+  // subject straight to another while the Subject page stays mounted.
+  function JumpLink() {
+    return (
+      <>
+        <Link to="/admin/content/react">Jump to React.js</Link>
+        <Outlet />
+      </>
+    );
+  }
+  const jumpRoutes: RouteObject[] = [
+    { element: <JumpLink />, children: routes },
+  ];
+
+  it("has its own search box and Sort menu, starting at Name A–Z, with an announced count", async () => {
+    await open();
+    expect(searchBox()).toHaveValue("");
+    expect(menuLabels()).toEqual([
+      "Sort: Name A–Z",
+      "Sort: Name Z–A",
+      "Sort: Most cards",
+      "Sort: Fewest cards",
+    ]);
+    expect(selected()).toBe("Sort: Name A–Z");
+    expect(rowNames("Sets")).toEqual(setTitlesAZ(javascript));
+    expect(
+      screen.getByText(plural(javascript.sets.length, "set")),
+    ).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("gives a set's cards no search, no Sort menu and no announced count", async () => {
+    await render(`/admin/content/javascript/${scope.id}`);
+    await heading(scope.title);
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Sort by" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(`${scope.cards.length} of 30`)).not.toHaveAttribute(
+      "aria-live",
+    );
+  });
+
+  it("shows only this subject's sets whose title contains the text, ignoring case and spaces around it", async () => {
+    const user = await open();
+    await user.type(searchBox(), "  ASYNC ");
+    expect(await count("1 set")).toBeInTheDocument();
+    expect(rowNames("Sets")).toEqual(["Promises & Async"]);
+  });
+
+  it("doesn't find another subject's sets, and says no sets match", async () => {
+    const user = await open();
+    await user.type(searchBox(), "hooks");
+    expect(
+      await screen.findByText("No sets match “hooks”."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 sets")).toBeInTheDocument();
+    expect(
+      screen.queryByText("No sets yet. Add one to start writing cards."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks only for this subject's sets, with the search and the sort", async () => {
+    const spy = vi.spyOn(contentApi, "listSets");
+    const user = await open();
+    spy.mockClear();
+    await user.type(searchBox(), "clos");
+    await count("1 set");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith("javascript", 1, {
+      query: "clos",
+      sort: "title",
+      direction: "asc",
+    });
+  });
+
+  it("sorts by name Z–A and by number of cards, ties by name A–Z", async () => {
+    const user = await open();
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    await waitFor(() =>
+      expect(rowNames("Sets")).toEqual([
+        "Variables & Scope",
+        "Promises & Async",
+        "Closures",
+      ]),
+    );
+    // Variables & Scope 5 cards, Promises & Async 5, Closures 4.
+    await user.selectOptions(sortMenu(), "Sort: Most cards");
+    await waitFor(() =>
+      expect(rowNames("Sets")).toEqual([
+        "Promises & Async",
+        "Variables & Scope",
+        "Closures",
+      ]),
+    );
+    await user.selectOptions(sortMenu(), "Sort: Fewest cards");
+    await waitFor(() =>
+      expect(rowNames("Sets")).toEqual([
+        "Closures",
+        "Promises & Async",
+        "Variables & Scope",
+      ]),
+    );
+    expect(url()).toBe("URL /admin/content/javascript");
+  });
+
+  it("keeps the search when the sort changes", async () => {
+    const user = await open();
+    await user.type(searchBox(), "&");
+    await count("2 sets");
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    await waitFor(() =>
+      expect(rowNames("Sets")).toEqual([
+        "Variables & Scope",
+        "Promises & Async",
+      ]),
+    );
+    expect(screen.getByText("2 sets")).toBeInTheDocument();
+  });
+
+  it("pages the matching sets and keeps page 2 within the search", async () => {
+    for (let n = 1; n <= 9; n++) {
+      await contentApi.createSet("javascript", {
+        title: `Extra ${n}`,
+        description: "More.",
+      });
+    }
+    // Plus "Extra Credit" and "Extra Time": 11 matches.
+    for (const title of ["Extra Credit", "Extra Time"]) {
+      await contentApi.createSet("javascript", {
+        title,
+        description: "More.",
+      });
+    }
+    const user = await open();
+    await user.type(searchBox(), "extra");
+    expect(await count("11 sets")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 – 10")).toBeInTheDocument();
+
+    await user.click(
+      within(pages("Sets pages")).getByRole("button", { name: "Page 2" }),
+    );
+    expect(await screen.findByText("Showing 11 – 11")).toBeInTheDocument();
+    expect(rowNames("Sets")).toEqual(["Extra Time"]);
+    expect(url()).toBe("URL /admin/content/javascript");
+  });
+
+  it("reloads within the search after deleting a set", async () => {
+    const user = await open();
+    await user.type(searchBox(), "&");
+    await count("2 sets");
+    expect(rowNames("Sets")).toEqual(["Promises & Async", "Variables & Scope"]);
+
+    await user.click(deleteIn(rowFor("Sets", "Variables & Scope")));
+    await user.click(
+      within(dialog()).getByRole("button", { name: "Delete set" }),
+    );
+    await waitFor(() =>
+      expect(notice()).toHaveTextContent("Deleted Variables & Scope."),
+    );
+    expect(rowNames("Sets")).toEqual(["Promises & Async"]);
+    expect(screen.getByText("1 set")).toBeInTheDocument();
+    expect(searchBox()).toHaveValue("&");
+  });
+
+  it("shows every set again when the box is cleared", async () => {
+    const user = await open();
+    await user.type(searchBox(), "clos");
+    await count("1 set");
+    await user.clear(searchBox());
+    expect(
+      await count(plural(javascript.sets.length, "set")),
+    ).toBeInTheDocument();
+    expect(rowNames("Sets")).toEqual(setTitlesAZ(javascript));
+  });
+
+  it("starts another subject with no search and the default sort", async () => {
+    await renderRoutes(jumpRoutes, {
+      route: "/admin/content/javascript",
+      user: ADMIN,
+    });
+    const user = userEvent.setup();
+    await heading(javascript.name);
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    await user.type(searchBox(), "clos");
+    await count("1 set");
+
+    await user.click(screen.getByRole("link", { name: "Jump to React.js" }));
+    await heading("React.js");
+    expect(searchBox()).toHaveValue("");
+    expect(selected()).toBe("Sort: Name A–Z");
+    expect(screen.getByText("2 sets")).toBeInTheDocument();
+    expect(rowNames("Sets")).toEqual(["Hooks", "Rendering"]);
+  });
+
+  it("forgets the search and sort after opening a set and coming back", async () => {
+    const user = await open();
+    await user.selectOptions(sortMenu(), "Sort: Most cards");
+    await user.type(searchBox(), "clos");
+    await count("1 set");
+
+    await user.click(
+      within(tableIn("Sets")).getByRole("link", { name: closures.title }),
+    );
+    await heading(closures.title);
+    await user.click(
+      screen.getByRole("link", { name: `Back to ${javascript.name}` }),
+    );
+    await heading(javascript.name);
+    expect(searchBox()).toHaveValue("");
+    expect(selected()).toBe("Sort: Name A–Z");
+    expect(rowNames("Sets")).toEqual(setTitlesAZ(javascript));
   });
 });

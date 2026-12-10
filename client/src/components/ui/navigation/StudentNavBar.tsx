@@ -6,7 +6,6 @@ const navItems: NavItem[] = [
   { name: "Study", link: "/study" },
   { name: "Test", link: "/test" },
   { name: "Resources", link: "/resources" },
-  { name: "Account", link: "/account" },
   { name: "Logout", link: "/logout" },
 ];
 

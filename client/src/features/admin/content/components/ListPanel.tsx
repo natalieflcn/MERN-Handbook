@@ -20,6 +20,9 @@ interface ListPanelProps {
   };
   // Replaces the count on the right when given (the cards' "5 of 30").
   count?: string;
+  // For a list with a search box (ListToolbar): the count is read out when
+  // it changes, so screen readers hear how many items a search found.
+  announceCount?: boolean;
   empty: string;
   // On the heading, which can take focus: after a row is deleted its
   // buttons are gone, so focus moves here instead of being lost.
@@ -35,6 +38,7 @@ function ListPanel({
   noun,
   list,
   count,
+  announceCount = false,
   empty,
   headingRef,
   children,
@@ -55,7 +59,9 @@ function ListPanel({
           {title}
         </h2>
         <div className="text-right font-display text-[15px] text-muted-100">
-          <p>{count ?? plural(list.total, noun)}</p>
+          <p aria-live={announceCount ? "polite" : undefined}>
+            {count ?? plural(list.total, noun)}
+          </p>
           {/* Announced when the page changes. */}
           {list.pageCount > 1 && (
             <p aria-live="polite" className="text-[14px] text-muted-200">

@@ -2,7 +2,7 @@ import type { Flashcard, FlashcardSet, Subject } from "../study/types";
 
 // The most cards a set may hold, which keeps a Leitner session a
 // manageable length.
-export const MAX_CARDS_PER_SET = 5;
+export const MAX_CARDS_PER_SET = 30;
 
 // Rows per page in every admin content list (subjects, sets, cards).
 export const CONTENT_PAGE_SIZE = 10;
@@ -68,6 +68,34 @@ export interface Page<T> {
   pageCount: number;
   pageSize: number;
 }
+
+// How a list of subjects or sets is searched and sorted. `query` matches
+// anywhere in the name (title for sets), ignoring case; "" matches all.
+// Ties on a count are always broken by name A–Z.
+export type SortDirection = "asc" | "desc";
+export type SubjectSort = "name" | "sets";
+export type SetSort = "title" | "cards";
+
+export interface ListOptions<Sort extends string> {
+  query: string;
+  sort: Sort;
+  direction: SortDirection;
+}
+
+export type SubjectListOptions = ListOptions<SubjectSort>;
+export type SetListOptions = ListOptions<SetSort>;
+
+// Both lists start alphabetical, unsearched.
+export const DEFAULT_SUBJECT_OPTIONS: SubjectListOptions = {
+  query: "",
+  sort: "name",
+  direction: "asc",
+};
+export const DEFAULT_SET_OPTIONS: SetListOptions = {
+  query: "",
+  sort: "title",
+  direction: "asc",
+};
 
 // What the forms send. Create forms leave out the status: new content
 // always starts as a draft.

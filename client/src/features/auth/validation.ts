@@ -9,9 +9,19 @@ export const MAX_NAME_LENGTH = 60;
 // test of an email is whether mail arrives.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validateName(name: string): string | null {
+// Whose account the form changes: "own" (signup, Account Settings) or
+// "other" (an admin editing a student), which words a message without
+// "your": "Enter a name." instead of "Enter your name.".
+export type Whose = "own" | "other";
+
+export function validateName(
+  name: string,
+  whose: Whose = "own",
+): string | null {
   const trimmed = name.trim();
-  if (trimmed === "") return "Enter your name.";
+  if (trimmed === "") {
+    return whose === "own" ? "Enter your name." : "Enter a name.";
+  }
   if (trimmed.length > MAX_NAME_LENGTH) {
     return `Use ${MAX_NAME_LENGTH} characters or fewer.`;
   }
@@ -45,8 +55,11 @@ export function validateNewPassword(password: string): string | null {
 export function validateConfirmPassword(
   password: string,
   confirm: string,
+  whose: Whose = "own",
 ): string | null {
-  if (confirm === "") return "Confirm your password.";
+  if (confirm === "") {
+    return whose === "own" ? "Confirm your password." : "Confirm the password.";
+  }
   if (confirm !== password) return "Passwords don't match.";
   return null;
 }

@@ -41,7 +41,7 @@ function SetOverview() {
             to={`/study/${subject.id}/${set.id}/session`}
             className="flex-none"
           >
-            Start Studying
+            Start studying
           </ButtonLink>
         </div>
         <p className="mt-4 max-w-[640px] text-muted-100">{set.description}</p>

@@ -13,7 +13,7 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 
 ## Current state
 
-- Phases 1–3 in progress: `client/` has routing (data router with loaders, a shared `RouteError`), role-based layouts and guards, mock auth (`features/auth/`), a styled guest **Home page**, a data-driven **Resources page**, **Study** (`features/study/`: `/study`, `/study/:subjectId`, set overview `/study/:subjectId/:setId`, Leitner session `.../session`; rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`; **complete for guests and students**) and **Test Mode** (`features/test/`, students only: `/test`, `/test/:subjectId`, setup `/test/:subjectId/:setId` with a Track Record panel and a paginated Test History table, test `.../session?timer=N`; rules in `testSession.ts`, track record and attempts in `trackRecord.ts`, history in `data/testHistory.ts`; **complete**) and the **Dashboard** (`features/dashboard/`, students only, `/dashboard`; **complete**: calculations in `scores.ts` / `activity.ts`, `loader.ts`, panels in `components/` built from the mockups in `docs/mockups/revisions/dashboard/`). **Auth pages** (`features/auth/pages/`: `/login`, `/signup`, `/forgot-password`, `/reset-password?token=…`) and **Account Settings** (`features/account/`, `/account` for students, `/admin/account` for admins) are **complete** against a mock auth API (`features/auth/authApi.ts`, accounts in memory). **Phase 4 (admin) is in progress:** **content management** is built (`features/admin/content/`, `/admin/content/...`, nav item "Subjects") against a mock content API (`features/content/contentApi.ts`, in memory, seeded from `SUBJECTS`). The admin dashboard (`/admin/dashboard`) and Users (`/admin/users`) are still placeholder `<div>`s. Study, Test and the Dashboard still read `SUBJECTS` directly, not `contentApi`. `server/` is empty.
+- Phases 1–3 in progress: `client/` has routing (data router with loaders, a shared `RouteError`), role-based layouts and guards, mock auth (`features/auth/`), a styled guest **Home page**, a data-driven **Resources page**, **Study** (`features/study/`: `/study` (intro + every subject, nothing active in the sidebar), `/study/:subjectId`, set overview `/study/:subjectId/:setId`, Leitner session `.../session`; rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`; **complete for guests and students**) and **Test Mode** (`features/test/`, students only: `/test` (intro, the test rules and every subject), `/test/:subjectId`, setup `/test/:subjectId/:setId` with a Track Record panel and a paginated Test History table, test `.../session?timer=N`; rules in `testSession.ts`, track record and attempts in `trackRecord.ts`, history in `data/testHistory.ts`; **complete**) and the **Dashboard** (`features/dashboard/`, students only, `/dashboard`; **complete**: calculations in `scores.ts` / `activity.ts`, `loader.ts`, panels in `components/` built from the mockups in `docs/mockups/revisions/dashboard/`). **Auth pages** (`features/auth/pages/`: `/login`, `/signup`, `/forgot-password`, `/reset-password?token=…`) and **Account Settings** (`features/account/`, `/account` for students, `/admin/account` for admins) are **complete** against a mock auth API (`features/auth/authApi.ts`, accounts in memory). **Phase 4 (admin) is in progress:** **content management** is built (`features/admin/content/`, `/admin/content/...`, nav item "Subjects") against a mock content API (`features/content/contentApi.ts`, in memory, seeded from `SUBJECTS`). The **admin Dashboard** (`features/admin/dashboard/`, `/admin/dashboard`) and **Users** (`features/admin/users/`, `/admin/users` list; the `/admin/users/:userId` profile pages are **built but uncommitted**, see current-feature.md) are built (list committed `ad436cb`); the dashboard's people and content are real mock accounts/content, its activity numbers are dummy. Study, Test and the Dashboard still read `SUBJECTS` directly, not `contentApi`. `server/` is empty.
 - Short definitions use `components/ui/InfoTooltip.tsx` (ⓘ, hover/focus, Esc); longer explanations use a native `<dialog>` like `ScoringInfo`.
 - Shared UI looks: button styles come from `client/src/components/ui/buttonStyles.ts` (`buttonClass(variant)`: primary / secondary / reveal / danger / neutral; `smallButton` for compact outlined row and page buttons), used by `ButtonLink` and by plain `<button>`s; grade wording and colors from `features/study/grades.ts`; **score (percentage) colors only from `client/src/components/ui/scoreTone.ts`** (donuts, bars, table numbers, and the Dashboard). Use `useId` for `aria-labelledby`/`aria-describedby` ids, not hardcoded strings.
 - **Pagination** everywhere uses `components/ui/Pagination.tsx` (Previous, page numbers, Next; `data-page` on each button; page never in the URL). Admin content lists fetch pages through `features/admin/content/usePagedList.ts`.
@@ -33,7 +33,10 @@ npm test          # run all tests once (Vitest)
 ```
 
 - `npm test` runs every test once; `npm run test:watch` re-runs on save. Tests sit next to the code they cover (`*.test.ts(x)`).
-- **Tests are written by the `test-writer` agent** (`.claude/agents/test-writer.md`) after a feature or a meaningful part of one (rule in CLAUDE.md). Give it what was built, the files and the expected behavior. A hook (`.claude/hooks/guard-test-files.mjs`) lets it write only `*.test.ts(x)` and `.claude/contexts/test-todos.md`. It reports code bugs instead of fixing them; fix them only with the user's approval, and don't change its tests to make them pass.
+- **Tests are written in two steps** after a feature or a meaningful part of one (rule in CLAUDE.md; split on 2026-12-09):
+  - The **`test-writer`** (`.claude/agents/test-writer.md`, Sonnet) writes the tests from the brief and fixes only mechanical errors (types, lint, setup).
+  - The **`test-runner`** (`.claude/agents/test-runner.md`, Opus) gets the brief plus the writer's report. It reviews and fills gaps, runs the new tests, the full suite and `tsc`, fixes test bugs, reports code bugs, and is the only one that writes `.claude/contexts/test-todos.md`.
+  - A hook (`.claude/hooks/guard-test-files.mjs`, given `writer` or `runner`) lets them write only `*.test.ts(x)` (and, for the runner, the to-do file). Fix reported code bugs only with the user's approval, and don't change their tests to make them pass.
 - A PostToolUse hook (`.claude/hooks/format-and-lint.mjs`, in `.claude/settings.json`) runs Prettier and `eslint --fix` on every file Claude writes or edits under `client/`. Prettier is now a devDependency with `client/.prettierrc.json`.
 - Test helpers in `src/test/`: `renderRoutes` (in-memory router + a fixed guest/student auth value, so tests don't depend on `AuthProvider`'s hand-edited `currentUser`) and `seededRandom`/`fixedRandom` (repeatable draws; Leitner functions take `rng` as a parameter for this).
 - Test files are type-checked by `tsc`, so the ES2020 target applies to them too (no `.at()`).
@@ -90,13 +93,42 @@ npm test          # run all tests once (Vitest)
 - Strongest/weakest subject; best/worst set per subject (no "worst" when only one is tested).
 - **Two activity calendars** side by side (Study, Tests), **26 weeks** each, GitHub layout (week columns, Sun–Sat rows), local-time days. **Streak rule:** the current streak counts through today, or through yesterday if today has no activity yet; it breaks only after a full day without activity.
 
+### Admin Dashboard
+
+- **Content is counted in cards, not subjects or sets** (user: a subject or set doesn't matter until it holds cards). The Cards Created tile shows the logged-in admin's count ("By You") above the platform total ("In Total"); an admin's count includes cards deleted since.
+- Ranked tables show at most **10 rows** (`TOP_ROWS`), except Cards Created by Admins (every admin). "This week" = last 7 days (`ACTIVE_DAYS`).
+- **Most Active** and **Popular Sets** rank by tests + finished study sessions together. **Struggling Sets** = lowest average (mean of each student's latest score on the set) among sets **at least 3 students** tested (`MIN_STUDENTS_FOR_STRUGGLING`). **Most Missed** = highest miss rate, where a miss is grade 1 or expired.
+- Names link to Users profiles; sets and subjects link to their **admin** content pages (admins can't open Study pages).
+- Platform calendars count every student's sessions, 2 per shade (`perLevel`), with the 26-week total bottom-left instead of streaks (`totalNoun`).
+- No "Most Improved" table (user removed it).
+
+### Admin Users
+
+- `/admin/users` lists **Students** or **Admins** (a switch), 10 a page. Students: Name, Email, Average Score, Joined, View Profile. Admins: Name, Email, Cards Created, Joined, View Profile. Names and View Profile open `/admin/users/:userId`.
+- **Search** matches anywhere in the name (case-insensitive), 300 ms after typing stops. **Sort** is one menu of 6 options: Newest/Oldest joined, Name A–Z/Z–A, Highest/Lowest score (students) or Most/Fewest cards (admins). Students with no tests sort last either way.
+- Search, sort and list live in the URL (`?role=admins&q=&sort=&dir=`, defaults left out) but every change **replaces** the history entry (user): Back leaves Users, Back from a profile restores the list. The page number never goes in the URL.
+- A student's average score, stats and test history come from their own (mock) history, worked out with the student Dashboard's rules. An admin's counts include subjects, sets and cards created, counting deleted ones; the **profile** shows all three (the admin Dashboard shows cards only).
+- **Profiles** (`/admin/users/:userId`): the name is the title, under "Back to Users"; there is no line under it.
+  - **Admins are read-only:** tiles for Subjects/Sets/Cards Created, then a Profile panel with Name, Email and Joined.
+  - **Students:**
+    - Four flat stats with vertical dividers: Last Active, Tests Taken, Questions Answered, Questions Mastered.
+    - Test History: Taken, Set, Subject, Score; 10 a page.
+    - Profile: name and email form, join date at the bottom.
+    - Password: **the admin sets a new password directly**, with a new + confirm field and no current password (user, 2026-12-09; this replaced "send a reset link").
+    - Delete Student: a dialog confirmed with the **admin's own** password, then Users shows "Deleted {name}.".
+  - Error messages on an admin's forms about a student don't say "your" ("Enter a name.", "Confirm the password."; `validation.ts` `whose: "other"`).
+
+### Mock APIs
+
+- Mock reads (`contentApi`, `authApi` lists and profiles) **never `delay()`**; only changes wait 400 ms (none in tests). A delay on reads made pages look frozen while loaders ran, with no loading state, and broke Back navigation. A global navigation spinner is deferred until the backend (user).
+
 ### Accounts and auth (frontend, mock API)
 
 - **Signup only creates students.** Admin accounts are created only by another admin, in Account Settings → Create Admin Account (email, password, confirm). The new admin logs in with those and sets their name later (it starts as the part of the email before the @). The backend must enforce this.
 - Passwords: at least 8 characters for new ones (`MIN_PASSWORD_LENGTH`); a current password is only checked for being filled in. Every new-password form has a confirm field. Names up to 60 characters. Email check is deliberately loose. Rules live in `features/auth/validation.ts`.
 - **Forgot password never reveals whether an email is registered** (same message either way).
 - **Reset password needs `?token=` in the URL**; without one the page shows "Link invalid" and a link to request a new one.
-- **Account Settings:** Profile (name + email in one form, no password needed to change the email: user's decision; join date at the bottom), Password (current + new + confirm), Create Admin Account (admins only), Delete Account (password confirmed in a native `<dialog>`, then `/logout`).
+- **Account Settings** is reached only from the button at the bottom of each Dashboard (no navbar link, user's decision). Sections: Profile (name + email in one form, no password needed to change the email: user's decision; join date at the bottom), Password (current + new + confirm), Create Admin Account (admins only), Delete Account (password confirmed in a native `<dialog>`, then `/logout`).
 - After login, the user returns to the page `RequireRole` sent them from (`state.from`), else their home page. `GuestOnly` does this redirect; `Login` only calls `login()`.
 
 ### General

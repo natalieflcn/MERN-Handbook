@@ -96,5 +96,22 @@ export function useAuthForm<F extends string>({
     };
   }
 
-  return { values, field, formError, submitting, succeeded, handleSubmit };
+  // Back to the starting values with no messages, e.g. when a dialog
+  // holding the form is closed without submitting.
+  function reset() {
+    setValues(initial);
+    setErrors({});
+    setFormError(null);
+    setSucceeded(false);
+  }
+
+  return {
+    values,
+    field,
+    formError,
+    submitting,
+    succeeded,
+    handleSubmit,
+    reset,
+  };
 }

@@ -4,8 +4,9 @@ import * as authApi from "../../auth/authApi";
 import type {
   AdminSummary,
   StudentSummary,
-  UserSummary,
+  StudentTest,
 } from "../../auth/authApi";
+import type { StudentStats } from "../../auth/mockStudentActivity";
 import type { Page } from "../../content/types";
 import { parseUsersQuery, type UsersQuery } from "./listParams";
 import { usersPaths } from "./paths";
@@ -26,9 +27,12 @@ export type UsersData =
       admins: Page<AdminSummary>;
     };
 
-export interface UserData {
-  user: UserSummary;
-}
+// An admin's profile needs only their summary; a student's also needs
+// their stats and the first page of their tests (the table fetches later
+// pages itself).
+export type UserData =
+  | { user: AdminSummary }
+  | { user: StudentSummary; stats: StudentStats; tests: Page<StudentTest> };
 
 // /admin/users?role=&q=&sort=&dir=
 export async function usersLoader({
@@ -58,5 +62,11 @@ export async function userLoader({
       back: { to: usersPaths.users, label: "Back to Users" },
     });
   }
-  return { user };
+  if (user.role === "admin") return { user };
+
+  const [stats, tests] = await Promise.all([
+    authApi.getStudentStatsFor(user.id),
+    authApi.listStudentTests(user.id, 1),
+  ]);
+  return { user, stats, tests };
 }

@@ -298,7 +298,7 @@ function AttemptResults({
   return (
     <>
       <button type="button" onClick={openResults} className={smallButton}>
-        View Results
+        Results
         <span className="sr-only"> from {label}</span>
       </button>
 

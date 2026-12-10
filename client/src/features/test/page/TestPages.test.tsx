@@ -5,7 +5,12 @@ import { renderRoutes, STUDENT } from "../../../test/renderWithProviders";
 import { SUBJECTS } from "../../study/data/mockStudyData";
 import { testRoute } from "../testRoute";
 import { getTestHistory } from "../data/testHistory";
-import { ATTEMPTS_PER_PAGE, getAttempts, getTrackRecord, latestScore } from "../trackRecord";
+import {
+  ATTEMPTS_PER_PAGE,
+  getAttempts,
+  getTrackRecord,
+  latestScore,
+} from "../trackRecord";
 import { GRADE_OPTIONS } from "../../study/grades";
 
 // Uses the real mock content. Math.random is pinned just under 1, so the
@@ -42,31 +47,179 @@ const gradeButton = (n: number) =>
   screen.getByRole("button", { name: new RegExp(`^Grade ${n}:`) });
 const reveal = () => screen.getByRole("button", { name: "Reveal Answer" });
 
-async function revealAndGrade(user: ReturnType<typeof userEvent.setup>, grade: number) {
+async function revealAndGrade(
+  user: ReturnType<typeof userEvent.setup>,
+  grade: number,
+) {
   await user.click(reveal());
   await user.click(gradeButton(grade));
 }
 
-describe("test picker and setup", () => {
-  it("lists the subject's sets, each linking to its test setup", async () => {
+const subjectList = () => screen.getByRole("region", { name: "Subjects" });
+const sidebarHome = () =>
+  within(sidebar()).getByRole("link", {
+    name: `SUBJECTS · ${SUBJECTS.length}`,
+  });
+const RULES = [
+  /The timer pauses as soon as you reveal the answer/,
+  /If the timer runs out before you reveal the answer, the question expires and scores 0%/,
+  /Your grades calculate your test score, which is saved to your track record/,
+];
+
+describe("test home (every subject)", () => {
+  it("lists every subject, linking to its Test page, with its size", async () => {
     await render("/test");
-    expect(screen.getByRole("heading", { level: 2, name: subject.name })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Test" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Every card in a set, shuffled, one at a time/),
+    ).toBeInTheDocument();
+    const list = subjectList();
+    expect(
+      within(list).getByRole("heading", { level: 2, name: "Subjects" }),
+    ).toBeInTheDocument();
+    expect(
+      within(list).getByText(`${SUBJECTS.length} subjects`),
+    ).toBeInTheDocument();
+
+    for (const s of SUBJECTS) {
+      const page = `/test/${s.id}`;
+      const name = within(list).getByRole("link", { name: s.name });
+      expect(name).toHaveAttribute("href", page);
+      expect(
+        within(list).getByRole("link", { name: `View ${s.name} sets` }),
+      ).toHaveAttribute("href", page);
+      const sets = s.sets.length;
+      const questions = s.sets.reduce((n, x) => n + x.cards.length, 0);
+      expect(
+        within(name.closest("li")!).getByText(
+          `${sets} ${sets === 1 ? "set" : "sets"} · ${questions} questions`,
+        ),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("shows how a test works, as a list of three rules", async () => {
+    await render("/test");
+    const header = screen
+      .getByRole("heading", { level: 1, name: "Test" })
+      .closest("header")!;
+    const rules = within(header).getAllByRole("listitem");
+    expect(rules).toHaveLength(RULES.length);
+    RULES.forEach((rule, i) => expect(rules[i]).toHaveTextContent(rule));
+  });
+
+  it("doesn't repeat the rules on a set's setup page", async () => {
+    await render(setup);
+    expect(
+      screen.getByRole("heading", { level: 1, name: set.title }),
+    ).toBeInTheDocument();
+    for (const rule of RULES) {
+      expect(screen.queryByText(rule)).not.toBeInTheDocument();
+    }
+  });
+
+  it("selects nothing in the sidebar and keeps every subject closed", async () => {
+    await render("/test");
+    for (const link of within(sidebar()).getAllByRole("link")) {
+      expect(link).not.toHaveAttribute("aria-current");
+    }
+    for (const s of SUBJECTS) {
+      expect(
+        within(sidebar()).getByRole("button", { name: `Show ${s.name} sets` }),
+      ).toHaveAttribute("aria-expanded", "false");
+    }
+    expect(sidebarHome()).toHaveAttribute("href", "/test");
+  });
+
+  it("opens a subject from View Sets, and marks it current in the sidebar", async () => {
+    const user = await render("/test");
+    await user.click(
+      screen.getByRole("link", { name: `View ${subject.name} sets` }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: subject.name }),
+    ).toBeInTheDocument();
+    expect(
+      within(sidebar()).getByRole("link", { name: subject.name }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      within(sidebar()).getByRole("button", {
+        name: `Hide ${subject.name} sets`,
+      }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each([
+    [
+      "the All Subjects link",
+      () => screen.getByRole("link", { name: "All Subjects" }),
+    ],
+    ["the sidebar's SUBJECTS header", sidebarHome],
+  ])(
+    "goes back to every subject from %s, with nothing current in the sidebar",
+    async (_, link) => {
+      const user = await render(`/test/${subject.id}`);
+      expect(link()).toHaveAttribute("href", "/test");
+      await user.click(link());
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Test" }),
+      ).toBeInTheDocument();
+      expect(subjectList()).toBeInTheDocument();
+      for (const l of within(sidebar()).getAllByRole("link")) {
+        expect(l).not.toHaveAttribute("aria-current");
+      }
+    },
+  );
+
+  it("shows the not-found page for an unknown subject, linking back to every subject", async () => {
+    await render("/test/nope");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Not Found" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to all subjects" }),
+    ).toHaveAttribute("href", "/test");
+  });
+});
+
+describe("test picker and setup", () => {
+  it("names the subject in the h1 instead of the Test intro", async () => {
+    await render(`/test/${subject.id}`);
+    const header = screen
+      .getByRole("heading", { level: 1, name: subject.name })
+      .closest("header")!;
+    expect(within(header).getByText(subject.description)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Test" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Subjects" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists the subject's sets, each linking to its test setup", async () => {
+    await render(`/test/${subject.id}`);
+    expect(
+      screen.getByRole("heading", { level: 1, name: subject.name }),
+    ).toBeInTheDocument();
     for (const s of subject.sets) {
-      expect(screen.getByRole("link", { name: `Test ${s.title}` })).toHaveAttribute(
-        "href",
-        `/test/${subject.id}/${s.id}`,
-      );
+      expect(
+        screen.getByRole("link", { name: `Test ${s.title}` }),
+      ).toHaveAttribute("href", `/test/${subject.id}/${s.id}`);
     }
     // The shared sidebar links stay under /test.
-    expect(within(sidebar()).getByRole("link", { name: subject.name })).toHaveAttribute(
-      "href",
-      `/test/${subject.id}`,
-    );
+    expect(
+      within(sidebar()).getByRole("link", { name: subject.name }),
+    ).toHaveAttribute("href", `/test/${subject.id}`);
   });
 
   it("starts with 30 seconds selected, and Begin starts the test with it", async () => {
     const user = await render(setup);
-    expect(screen.getByRole("heading", { level: 1, name: set.title })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: set.title }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "30s" })).toBeChecked();
 
     await user.click(screen.getByRole("radio", { name: "60s" }));
@@ -80,13 +233,17 @@ describe("test picker and setup", () => {
 
   it("accepts a custom duration, and rejects one out of range", async () => {
     const user = await render(setup);
-    const custom = screen.getByRole("spinbutton", { name: "Custom seconds per question" });
+    const custom = screen.getByRole("spinbutton", {
+      name: "Custom seconds per question",
+    });
 
     await user.type(custom, "5");
     // Typing chooses the custom time: no preset stays checked.
     expect(screen.getByRole("radio", { name: "30s" })).not.toBeChecked();
     await user.click(screen.getByRole("button", { name: "Begin Test" }));
-    expect(screen.getByText(/whole number of seconds from 10 to 300/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/whole number of seconds from 10 to 300/),
+    ).toBeInTheDocument();
     expect(custom).toHaveAttribute("aria-invalid", "true");
     expect(custom).toHaveFocus();
 
@@ -98,7 +255,9 @@ describe("test picker and setup", () => {
 
   it("clears the custom time when a preset is picked", async () => {
     const user = await render(setup);
-    const custom = screen.getByRole("spinbutton", { name: "Custom seconds per question" });
+    const custom = screen.getByRole("spinbutton", {
+      name: "Custom seconds per question",
+    });
     await user.type(custom, "45");
     await user.click(screen.getByRole("radio", { name: "90s" }));
     expect(custom).toHaveValue(null);
@@ -109,9 +268,13 @@ describe("test picker and setup", () => {
     const record = getTrackRecord(getTestHistory(), set.id)!;
     await render(setup);
     const panel = screen.getByRole("region", { name: "Track Record" });
-    expect(within(panel).getByText(new RegExp(`${record.attempts} attempts`))).toBeInTheDocument();
+    expect(
+      within(panel).getByText(new RegExp(`${record.attempts} attempts`)),
+    ).toBeInTheDocument();
     expect(within(panel).getByText("Latest Score")).toBeInTheDocument();
-    expect(within(panel).queryByText("No Attempts Yet")).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByText("No Attempts Yet"),
+    ).not.toBeInTheDocument();
   });
 
   it("asks for a first attempt on a set that has never been tested", async () => {
@@ -134,21 +297,41 @@ describe("test picker and setup", () => {
     expect(rows()).toHaveLength(ATTEMPTS_PER_PAGE);
     rows().forEach((row, i) => {
       expect(row).toHaveTextContent(`${attempts[i].score}%`);
-      expect(row).toHaveTextContent(`${attempts[i].expired} of ${attempts[i].total}`);
+      expect(row).toHaveTextContent(
+        `${attempts[i].expired} of ${attempts[i].total}`,
+      );
     });
 
-    const pages = within(history).getByRole("navigation", { name: "Test history pages" });
-    expect(within(pages).getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
-    expect(within(pages).getByRole("button", { name: "Previous" })).toHaveAttribute("aria-disabled", "true");
-    expect(within(pages).getByRole("button", { name: "Next" })).toHaveAttribute("data-page", "2");
+    const pages = within(history).getByRole("navigation", {
+      name: "Test history pages",
+    });
+    expect(
+      within(pages).getByRole("button", { name: "Page 1" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      within(pages).getByRole("button", { name: "Previous" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(within(pages).getByRole("button", { name: "Next" })).toHaveAttribute(
+      "data-page",
+      "2",
+    );
 
     await user.click(within(pages).getByRole("button", { name: "Next" }));
-    expect(await within(history).findByText(`Showing ${ATTEMPTS_PER_PAGE + 1} – ${attempts.length}`)).toBeInTheDocument();
+    expect(
+      await within(history).findByText(
+        `Showing ${ATTEMPTS_PER_PAGE + 1} – ${attempts.length}`,
+      ),
+    ).toBeInTheDocument();
     expect(rows()).toHaveLength(attempts.length - ATTEMPTS_PER_PAGE);
     // The oldest attempt has nothing to compare with.
     expect(rows()[rows().length - 1]).toHaveTextContent("First");
-    expect(within(pages).getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
-    expect(within(pages).getByRole("button", { name: "Next" })).toHaveAttribute("aria-disabled", "true");
+    expect(
+      within(pages).getByRole("button", { name: "Page 2" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(within(pages).getByRole("button", { name: "Next" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("says where attempts will appear when there are none", async () => {
@@ -156,7 +339,9 @@ describe("test picker and setup", () => {
     await render(`/test/${subject.id}/${untested.id}`);
     const history = screen.getByRole("region", { name: "Test History" });
     expect(within(history).queryByRole("table")).not.toBeInTheDocument();
-    expect(history).toHaveTextContent("Every attempt at this set will be listed here");
+    expect(history).toHaveTextContent(
+      "Every attempt at this set will be listed here",
+    );
   });
 
   it("opens an attempt's questions grouped worst first, without answers", async () => {
@@ -165,9 +350,13 @@ describe("test picker and setup", () => {
     type Response = (typeof latest.responses)[number];
     const user = await render(setup);
     // Closed dialogs are empty until opened.
-    expect(screen.queryByText(latest.responses[0].question)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(latest.responses[0].question),
+    ).not.toBeInTheDocument();
 
-    await user.click(screen.getAllByRole("button", { name: /^View Results/ })[0]);
+    await user.click(
+      screen.getAllByRole("button", { name: /^View Results/ })[0],
+    );
     const dialog = screen.getByRole("dialog", { name: /^Results from/ });
     // The full date, e.g. "Results from December 5th, 2026 at 11:14 AM".
     expect(within(dialog).getByRole("heading", { level: 2 })).toHaveTextContent(
@@ -184,7 +373,9 @@ describe("test picker and setup", () => {
         has: (r: Response) => !r.expired && r.grade === g.value,
       })),
     ].filter((g) => latest.responses.some(g.has));
-    const headings = await within(dialog).findAllByRole("heading", { level: 3 });
+    const headings = await within(dialog).findAllByRole("heading", {
+      level: 3,
+    });
     expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
     expect(headings).toHaveLength(groups.length);
     headings.forEach((h, i) => expect(h).toHaveTextContent(groups[i].title));
@@ -192,16 +383,24 @@ describe("test picker and setup", () => {
     for (const r of latest.responses) {
       expect(within(dialog).getAllByText(r.question).length).toBeGreaterThan(0);
     }
-    expect(within(dialog).queryByText(latest.responses[0].answer)).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(latest.responses[0].answer),
+    ).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByText(latest.responses[0].question)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(latest.responses[0].question),
+    ).not.toBeInTheDocument();
 
     // Reopening shows the questions straight away, without fetching again.
-    await user.click(screen.getAllByRole("button", { name: /^View Results/ })[0]);
+    await user.click(
+      screen.getAllByRole("button", { name: /^View Results/ })[0],
+    );
     expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
-    expect(within(dialog).getAllByText(latest.responses[0].question).length).toBeGreaterThan(0);
+    expect(
+      within(dialog).getAllByText(latest.responses[0].question).length,
+    ).toBeGreaterThan(0);
   });
 
   it.each(["Track Record", "Test History"])(
@@ -209,8 +408,12 @@ describe("test picker and setup", () => {
     async (panelName) => {
       const user = await render(setup);
       const panel = screen.getByRole("region", { name: panelName });
-      await user.click(within(panel).getByRole("button", { name: "How are Tests Scored?" }));
-      const dialog = screen.getByRole("dialog", { name: "How are Tests Scored?" });
+      await user.click(
+        within(panel).getByRole("button", { name: "How are Tests Scored?" }),
+      );
+      const dialog = screen.getByRole("dialog", {
+        name: "How are Tests Scored?",
+      });
       expect(within(dialog).getByText("Expired")).toBeInTheDocument();
       expect(within(dialog).getByText("0%")).toBeInTheDocument();
 
@@ -221,11 +424,12 @@ describe("test picker and setup", () => {
 
   it("shows the not-found page, beside the sidebar, for an unknown set", async () => {
     await render(`/test/${subject.id}/nope`);
-    expect(screen.getByRole("heading", { level: 1, name: "Not Found" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: `Back to ${subject.name} sets` })).toHaveAttribute(
-      "href",
-      `/test/${subject.id}`,
-    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Not Found" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: `Back to ${subject.name} sets` }),
+    ).toHaveAttribute("href", `/test/${subject.id}`);
     expect(sidebar()).toBeInTheDocument();
   });
 });
@@ -249,7 +453,9 @@ describe("taking a test", () => {
 
   it("doesn't show what each grade does to a card (that's Study only)", async () => {
     await render(session());
-    expect(screen.queryByText("Returns for review soonest")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Returns for review soonest"),
+    ).not.toBeInTheDocument();
   });
 
   it("expires the question and moves on when time runs out, and says so", async () => {
@@ -257,7 +463,9 @@ describe("taking a test", () => {
     act(() => vi.advanceTimersByTime(30_000));
 
     expect(screen.getByText(set.cards[1].question)).toBeInTheDocument();
-    expect(screen.getByText(`Question 2 of ${set.cards.length}`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`Question 2 of ${set.cards.length}`),
+    ).toBeInTheDocument();
     // Once in the visible panel, once in the screen reader announcement.
     expect(
       screen.getAllByText("Time ran out, so Question 1 expired."),
@@ -280,7 +488,9 @@ describe("taking a test", () => {
       await revealAndGrade(user, 4);
     }
 
-    expect(screen.getByRole("heading", { level: 2, name: "Test Complete" })).toHaveFocus();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Test Complete" }),
+    ).toHaveFocus();
     const n = set.cards.length;
     const average = (1 + 4 * (n - 1)) / n;
     expect(screen.getByText(average.toFixed(1))).toBeInTheDocument();
@@ -293,21 +503,29 @@ describe("taking a test", () => {
       .filter((el) => !el.closest("dialog"));
     expect(shown).toHaveLength(1);
     expect(screen.getByText("vs. last attempt")).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`${Math.abs(score - previous)} points`))).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`${Math.abs(score - previous)} points`)),
+    ).toBeInTheDocument();
     const needsWork = screen.getByRole("region", { name: "Needs Review" });
     expect(needsWork).toHaveTextContent("1 question (graded 1 or 2)");
     expect(within(needsWork).getByText("Expired")).toBeInTheDocument();
     // Every review question shares one name, so only one opens at a time.
     // (jsdom doesn't close the others; browsers do.)
     const names = new Set(
-      Array.from(document.querySelectorAll("details"), (d) => d.getAttribute("name")),
+      Array.from(document.querySelectorAll("details"), (d) =>
+        d.getAttribute("name"),
+      ),
     );
     expect(names.size).toBe(1);
     expect([...names][0]).toBeTruthy();
 
     const history = getTestHistory();
     expect(history).toHaveLength(saved + 1);
-    expect(history[0]).toMatchObject({ subjectId: subject.id, setId: set.id, timerSeconds: 30 });
+    expect(history[0]).toMatchObject({
+      subjectId: subject.id,
+      setId: set.id,
+      timerSeconds: 30,
+    });
     expect(history[0].responses[0]).toMatchObject({
       cardId: set.cards[0].id,
       question: set.cards[0].question,
@@ -322,7 +540,9 @@ describe("taking a test", () => {
     for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 3);
 
     await user.click(screen.getByRole("button", { name: "Retake Test" }));
-    expect(screen.getByText(`Question 1 of ${set.cards.length}`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`Question 1 of ${set.cards.length}`),
+    ).toBeInTheDocument();
     expect(gradeButton(1)).toBeDisabled();
   });
 
@@ -335,14 +555,19 @@ describe("taking a test", () => {
     // Same grades both times, so the same score.
     expect(screen.getByText("Same as last attempt")).toBeInTheDocument();
     const strengths = screen.getByRole("region", { name: "Strengths" });
-    expect(strengths).toHaveTextContent(`${set.cards.length} questions (graded 3 or 4)`);
+    expect(strengths).toHaveTextContent(
+      `${set.cards.length} questions (graded 3 or 4)`,
+    );
   });
 
   it("says it's the first attempt on a set with no history", async () => {
     const untested = subject.sets[1];
     expect(latestScore(getTestHistory(), untested.id)).toBeNull();
-    const user = await render(`/test/${subject.id}/${untested.id}/session?timer=30`);
-    for (let i = 0; i < untested.cards.length; i++) await revealAndGrade(user, 4);
+    const user = await render(
+      `/test/${subject.id}/${untested.id}/session?timer=30`,
+    );
+    for (let i = 0; i < untested.cards.length; i++)
+      await revealAndGrade(user, 4);
 
     expect(screen.getByText("First attempt")).toBeInTheDocument();
     expect(screen.queryByText("vs. last attempt")).not.toBeInTheDocument();
@@ -350,18 +575,21 @@ describe("taking a test", () => {
 
   it("links back to the set's setup page by name", async () => {
     await render(session());
-    expect(screen.getByRole("link", { name: `Back to ${set.title}` })).toHaveAttribute(
-      "href",
-      setup,
-    );
+    expect(
+      screen.getByRole("link", { name: `Back to ${set.title}` }),
+    ).toHaveAttribute("href", setup);
   });
 
   it("asks before leaving mid-test, and stays if the user cancels", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = await render(session());
 
-    await user.click(screen.getByRole("link", { name: `Back to ${set.title}` }));
-    expect(confirm).toHaveBeenCalledWith("End this session? Your peformance during this test won't be saved.");
+    await user.click(
+      screen.getByRole("link", { name: `Back to ${set.title}` }),
+    );
+    expect(confirm).toHaveBeenCalledWith(
+      "End this session? Your peformance during this test won't be saved.",
+    );
     expect(reveal()).toBeInTheDocument();
   });
 
@@ -369,8 +597,12 @@ describe("taking a test", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const user = await render(session());
 
-    await user.click(screen.getByRole("link", { name: `Back to ${set.title}` }));
-    expect(await screen.findByRole("button", { name: "Begin Test" })).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("link", { name: `Back to ${set.title}` }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Begin Test" }),
+    ).toBeInTheDocument();
   });
 
   it("leaves without asking once the results show", async () => {
@@ -378,7 +610,9 @@ describe("taking a test", () => {
     const user = await render(session());
     for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 4);
 
-    await user.click(screen.getByRole("link", { name: `Back to ${set.title}` }));
+    await user.click(
+      screen.getByRole("link", { name: `Back to ${set.title}` }),
+    );
     expect(confirm).not.toHaveBeenCalled();
   });
 

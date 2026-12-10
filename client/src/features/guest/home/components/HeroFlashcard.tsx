@@ -112,7 +112,7 @@ function HeroFlashcard() {
             `mt-6 group-hover:outline-green-0 duration-300 ease-in-out ${revealed ? "outline-green-0" : "outline-transparent"}`,
           )}
         >
-          {revealed ? "Show Question" : "Reveal Answer"}
+          {revealed ? "Show question" : "Reveal answer"}
         </button>
 
         <p className="mt-5 mb-2.5 text-[13px] text-muted-200">

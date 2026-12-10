@@ -1,16 +1,17 @@
 import type { RouteObject } from "react-router";
 import SubjectLayout from "./page/SubjectLayout";
+import StudyHome from "./page/StudyHome";
 import Study from "./page/Study";
 import SetOverview from "./page/SetOverview";
 import StudySessionPage from "./page/StudySessionPage";
-import { contentLoaders } from "./page/loaders";
+import { contentLoaders, subjectsLoader } from "./page/loaders";
 import RouteError from "../../router/RouteError";
 import Spinner from "../../components/ui/Spinner";
 
 // Every Study URL. Used by PublicRoutes, and by the Study tests so they run
 // against the real route tree.
 //
-//   /study                          first subject's sets   (SubjectLayout)
+//   /study                          intro + every subject  (SubjectLayout)
 //   /study/:subjectId               that subject's sets    (SubjectLayout)
 //   /study/:subjectId/:setId        the set's overview     (SubjectLayout)
 //   /study/:subjectId/:setId/session  a study session      (no sidebar)
@@ -34,9 +35,8 @@ export const studyRoute: RouteObject = {
           errorElement: <RouteError contained />,
           HydrateFallback: Spinner,
           children: [
-            // One route for /study and /study/:subjectId, so switching
-            // subjects keeps the page mounted.
-            { path: ":subjectId?", loader: subjectLoader, element: <Study /> },
+            { index: true, loader: subjectsLoader, element: <StudyHome /> },
+            { path: ":subjectId", loader: subjectLoader, element: <Study /> },
             {
               path: ":subjectId/:setId",
               loader: setLoader,

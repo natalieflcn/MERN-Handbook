@@ -388,7 +388,7 @@ describe("Students list", () => {
       ["Jordan Patel", 72],
       ["Diego Alvarez", 63],
       ["Priya Raman", 54],
-      ["Hana Suzuki", 47],
+      ["Hana Suzuki", 49],
     ] as const) {
       const cell = cellsOf(name)[1];
       expect(cell).toHaveTextContent(`${score}%`);
@@ -465,8 +465,8 @@ describe("Students list", () => {
       "page",
     );
     // Page 2's scores and dashes follow the same rules.
-    expect(cellsOf("Tomás Silva")[1]).toHaveTextContent("36%");
-    expect(cellsOf("Tomás Silva")[1]).toHaveClass(scoreTone(36).text);
+    expect(cellsOf("Tomás Silva")[1]).toHaveTextContent("40%");
+    expect(cellsOf("Tomás Silva")[1]).toHaveClass(scoreTone(40).text);
     expect(cellsOf("Leila Haddad")[1]).toHaveAccessibleName("No tests yet");
     expect(url()).toBe("URL /admin/users");
 
@@ -1279,8 +1279,40 @@ describe("loading a new search or sort", () => {
   });
 });
 
+// ---- Profiles -----------------------------------------------------------
+
+// A settings panel or list on a profile, by its heading.
+const section = (name: string) => screen.getByRole("region", { name });
+// The figure under a stat's label ("Tests Taken" → "6").
+const statValue = (label: string) =>
+  screen.getByText(label, { selector: "dt" }).nextElementSibling;
+// Every stat label on the page, in order.
+const statLabels = () =>
+  Array.from(document.querySelectorAll("dt"))
+    .map((dt) => dt.textContent)
+    .filter((t) => t !== "Joined" && t !== "Name" && t !== "Email");
+// A seeded admin as the logged-in user, so their password checks pass.
+async function asAdmin(name: string): Promise<User> {
+  const a = await admin(name);
+  return {
+    id: a.id,
+    name: a.name,
+    email: a.email,
+    role: "admin",
+    joinedAt: a.joinedAt,
+  };
+}
+// A promise the test resolves when it chooses, to hold a request open.
+function gate() {
+  let release = () => {};
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
 describe("profile page", () => {
-  it("shows a student's name, role, email and join date under a link back to Users", async () => {
+  it("shows a student's name as the title under a link back to Users, with no line under it", async () => {
     const maya = await student("Maya Chen");
     await render(`/admin/users/${maya.id}`);
     expect(await heading("Maya Chen")).toBeInTheDocument();
@@ -1288,26 +1320,15 @@ describe("profile page", () => {
       "href",
       "/admin/users",
     );
-
-    const line = screen.getByText(/^Student · /);
-    expect(line).toHaveTextContent(
-      "Student · maya.chen@example.com · Joined December 7, 2026",
-    );
-    const time = within(line).getByText("December 7, 2026");
-    expect(time.tagName).toBe("TIME");
-    expect(time).toHaveAttribute(
-      "dateTime",
-      new Date(maya.joinedAt).toISOString(),
-    );
+    expect(screen.queryByText(/^Student · /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Admin · /)).not.toBeInTheDocument();
   });
 
-  it("shows an admin's name, role, email and join date", async () => {
+  it("shows an admin's name as the title with no line under it", async () => {
     const nina = await admin("Nina Ortiz");
     await render(`/admin/users/${nina.id}`);
     expect(await heading("Nina Ortiz")).toBeInTheDocument();
-    expect(screen.getByText(/^Admin · /)).toHaveTextContent(
-      "Admin · nina.ortiz@example.com · Joined August 11, 2026",
-    );
+    expect(screen.queryByText(/^Admin · /)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Student · /)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Users" })).toHaveAttribute(
       "href",
@@ -1315,23 +1336,26 @@ describe("profile page", () => {
     );
   });
 
-  it("shows a profile for an admin made by createAdmin", async () => {
+  it("shows a profile for an admin made by createAdmin, with nothing created", async () => {
     vi.setSystemTime(NOW + 1000);
     const made = await authApi.createAdmin("grace@example.com", "pass1234");
     await render(`/admin/users/${made.id}`);
     expect(await heading("grace")).toBeInTheDocument();
-    expect(screen.getByText(/^Admin · /)).toHaveTextContent(
-      "Admin · grace@example.com · Joined December 9, 2026",
-    );
+    const profile = section("Profile");
+    expect(within(profile).getByText("grace@example.com")).toBeInTheDocument();
+    expect(within(profile).getByText("December 9, 2026")).toBeInTheDocument();
+    for (const label of ["Subjects Created", "Sets Created", "Cards Created"]) {
+      expect(statValue(label)).toHaveTextContent(/^0$/);
+    }
   });
 
   it("goes back to the Users list from the back link", async () => {
     const isla = await student("Isla Murray");
     const user = await render(`/admin/users/${isla.id}`);
     expect(await heading("Isla Murray")).toBeInTheDocument();
-    expect(screen.getByText(/^Student · /)).toHaveTextContent(
-      "Joined September 10, 2026",
-    );
+    expect(
+      within(section("Profile")).getByText("September 10, 2026"),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Back to Users" }));
     expect(await heading("Users")).toBeInTheDocument();
@@ -1343,9 +1367,9 @@ describe("profile page", () => {
     await authApi.updateProfile(sam.id, "Samuel Okafor", "sam@example.com");
     await render(`/admin/users/${sam.id}`);
     expect(await heading("Samuel Okafor")).toBeInTheDocument();
-    expect(
-      screen.getByText(/^Student · sam@example\.com · Joined/),
-    ).toBeInTheDocument();
+    expect(within(section("Profile")).getByLabelText("Email")).toHaveValue(
+      "sam@example.com",
+    );
   });
 
   it("shows Not Found with a link back to Users for an unknown id, inside the admin layout", async () => {
@@ -1367,5 +1391,945 @@ describe("profile page", () => {
     await authApi.deleteAccount(maya.id, "password123");
     await render(`/admin/users/${maya.id}`);
     expect(await heading("Not Found")).toBeInTheDocument();
+  });
+});
+
+describe("admin profile", () => {
+  it("shows the subjects, sets and cards the admin has created", async () => {
+    const nina = await admin("Nina Ortiz");
+    await render(`/admin/users/${nina.id}`);
+    await heading("Nina Ortiz");
+    expect(statLabels()).toEqual([
+      "Subjects Created",
+      "Sets Created",
+      "Cards Created",
+    ]);
+    expect(statValue("Subjects Created")).toHaveTextContent(/^3$/);
+    expect(statValue("Sets Created")).toHaveTextContent(/^9$/);
+    expect(statValue("Cards Created")).toHaveTextContent(/^64$/);
+  });
+
+  it("counts content the admin added since, on top of the seeded numbers", async () => {
+    const kofi = await admin("Kofi Asante");
+    const subject = await contentApi.createSubject(
+      { name: "Go", description: "Goroutines." },
+      kofi.id,
+    );
+    await contentApi.createSet(
+      subject.id,
+      { title: "Channels", description: "Send and receive." },
+      kofi.id,
+    );
+    await contentApi.createCard(
+      "javascript",
+      "js-scope",
+      {
+        question: "Q?",
+        answer: "A.",
+      },
+      kofi.id,
+    );
+    await render(`/admin/users/${kofi.id}`);
+    await heading("Kofi Asante");
+    expect(statValue("Subjects Created")).toHaveTextContent(/^1$/);
+    expect(statValue("Sets Created")).toHaveTextContent(/^3$/);
+    expect(statValue("Cards Created")).toHaveTextContent(/^13$/);
+  });
+
+  it("shows the name, email and join date read-only in a Profile panel", async () => {
+    const nina = await admin("Nina Ortiz");
+    await render(`/admin/users/${nina.id}`);
+    await heading("Nina Ortiz");
+    const profile = section("Profile");
+    expect(
+      within(profile).getByText(
+        "Admins change their own name and email in Account Settings.",
+      ),
+    ).toBeInTheDocument();
+    const pairs = within(profile)
+      .getAllByRole("term")
+      .map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
+    expect(pairs).toEqual([
+      ["Name", "Nina Ortiz"],
+      ["Email", "nina.ortiz@example.com"],
+      ["Joined", "August 11, 2026"],
+    ]);
+    const time = within(profile).getByText("August 11, 2026");
+    expect(time.tagName).toBe("TIME");
+    expect(time).toHaveAttribute(
+      "dateTime",
+      new Date(nina.joinedAt).toISOString(),
+    );
+  });
+
+  it("has no form, fields or account actions for an admin", async () => {
+    const nina = await admin("Nina Ortiz");
+    await render(`/admin/users/${nina.id}`);
+    await heading("Nina Ortiz");
+    const main = screen.getByRole("main");
+    expect(within(main).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(main.querySelector("input, form, dialog")).toBeNull();
+    expect(within(main).queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Password" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Delete Student" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Test History" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("student profile", () => {
+  it("shows the stats, then Test History, Profile, Password and Delete Student, in that order", async () => {
+    const jordan = await student("Jordan Patel");
+    await render(`/admin/users/${jordan.id}`);
+    await heading("Jordan Patel");
+    expect(statLabels()).toEqual([
+      "Last Active",
+      "Tests Taken",
+      "Questions Answered",
+      "Questions Mastered",
+    ]);
+    const regions = screen
+      .getAllByRole("region")
+      .map((r) => r.getAttribute("aria-labelledby"))
+      .map((id) => document.getElementById(id ?? "")?.textContent);
+    expect(
+      regions.filter((name) =>
+        ["Test History", "Profile", "Password", "Delete Student"].includes(
+          name ?? "",
+        ),
+      ),
+    ).toEqual(["Test History", "Profile", "Password", "Delete Student"]);
+    // The stats come before the first section.
+    const stats = screen.getByText("Last Active", { selector: "dt" });
+    expect(
+      stats.compareDocumentPosition(section("Test History")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  describe("stats", () => {
+    it("shows last active, tests taken, questions answered and questions mastered", async () => {
+      const sam = await student("Sam Okafor");
+      await render(`/admin/users/${sam.id}`);
+      await heading("Sam Okafor");
+      expect(statValue("Last Active")).toHaveTextContent(/^Yesterday$/);
+      expect(statValue("Tests Taken")).toHaveTextContent(/^11$/);
+      expect(statValue("Questions Answered")).toHaveTextContent(/^49$/);
+      expect(statValue("Questions Mastered")).toHaveTextContent(/^12$/);
+    });
+
+    it("agrees with the student's stats from the API", async () => {
+      const zara = await student("Zara Ahmed");
+      const stats = await authApi.getStudentStatsFor(zara.id);
+      await render(`/admin/users/${zara.id}`);
+      await heading("Zara Ahmed");
+      expect(statValue("Last Active")).toHaveTextContent(/^Today$/);
+      expect(statValue("Tests Taken")).toHaveTextContent(
+        String(stats.testsTaken),
+      );
+      expect(statValue("Questions Answered")).toHaveTextContent(
+        String(stats.questionsAnswered),
+      );
+      expect(statValue("Questions Mastered")).toHaveTextContent(
+        String(stats.questionsMastered),
+      );
+    });
+
+    it("says how many days ago, and the date after a month", async () => {
+      const tomas = await student("Tomás Silva");
+      await render(`/admin/users/${tomas.id}`);
+      await heading("Tomás Silva");
+      expect(statValue("Last Active")).toHaveTextContent(/^19 days ago$/);
+      document.body.innerHTML = "";
+
+      // Sofia Rossi was last active 40 days before December 9.
+      const sofia = await student("Sofia Rossi");
+      await render(`/admin/users/${sofia.id}`);
+      await heading("Sofia Rossi");
+      expect(statValue("Last Active")).toHaveTextContent(/^Oct 30, 2026$/);
+    });
+
+    it("says Never and zeros for a student who has never been active", async () => {
+      const lucas = await student("Lucas Moreau");
+      await render(`/admin/users/${lucas.id}`);
+      await heading("Lucas Moreau");
+      expect(statValue("Last Active")).toHaveTextContent(/^Never$/);
+      for (const label of [
+        "Tests Taken",
+        "Questions Answered",
+        "Questions Mastered",
+      ]) {
+        expect(statValue(label)).toHaveTextContent(/^0$/);
+      }
+    });
+
+    it("counts study sessions as activity even with no tests", async () => {
+      const maya = await student("Maya Chen");
+      await render(`/admin/users/${maya.id}`);
+      await heading("Maya Chen");
+      expect(statValue("Last Active")).toHaveTextContent(/^Today$/);
+      expect(statValue("Tests Taken")).toHaveTextContent(/^0$/);
+    });
+
+    it("shows no stats for a new signup", async () => {
+      const ada = await authApi.signup("Ada", "ada@example.com", "pass1234");
+      await render(`/admin/users/${ada.id}`);
+      await heading("Ada");
+      expect(statValue("Last Active")).toHaveTextContent(/^Never$/);
+      expect(statValue("Tests Taken")).toHaveTextContent(/^0$/);
+      expect(
+        within(section("Test History")).getByText("There are no tests yet."),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("Test History", () => {
+    const historyTable = () =>
+      within(section("Test History")).getByRole("table", {
+        name: "Test History",
+      });
+    const rows = () =>
+      within(historyTable())
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => [
+          within(row).getByRole("rowheader").textContent,
+          ...within(row)
+            .getAllByRole("cell")
+            .map((c) => c.textContent),
+        ]);
+
+    it("has Taken, Set, Subject and Score columns and no Actions column", async () => {
+      const jordan = await student("Jordan Patel");
+      await render(`/admin/users/${jordan.id}`);
+      await heading("Jordan Patel");
+      expect(
+        within(historyTable())
+          .getAllByRole("columnheader")
+          .map((th) => th.textContent),
+      ).toEqual(["TAKEN", "SET", "SUBJECT", "SCORE"]);
+      expect(
+        within(historyTable()).queryByText("Actions"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("lists the tests newest first with date and time, set, subject and score", async () => {
+      const jordan = await student("Jordan Patel");
+      await render(`/admin/users/${jordan.id}`);
+      await heading("Jordan Patel");
+      expect(
+        within(section("Test History")).getByText("6 tests"),
+      ).toBeInTheDocument();
+      const shown = rows();
+      expect(shown).toHaveLength(6);
+      expect(shown.slice(0, 3)).toEqual([
+        ["Dec 9, 202612:00 PM", "Closures", "JavaScript", "70%"],
+        [expect.stringMatching(/^Dec 8, 2026/), "Hooks", "React.js", "70%"],
+        [expect.stringMatching(/^Dec 8, 2026/), "Event Loop", "Node.js", "75%"],
+      ]);
+    });
+
+    it("puts the date and time in a time element, the date as the row header", async () => {
+      const jordan = await student("Jordan Patel");
+      await render(`/admin/users/${jordan.id}`);
+      await heading("Jordan Patel");
+      const [first] = within(historyTable()).getAllByRole("rowheader");
+      const time = first.querySelector("time");
+      expect(time).not.toBeNull();
+      expect(time).toHaveAttribute("dateTime", new Date(NOW).toISOString());
+      expect(within(first).getByText("Dec 9, 2026")).toBeInTheDocument();
+      expect(within(first).getByText("12:00 PM")).toBeInTheDocument();
+    });
+
+    it("colors each score by its band", async () => {
+      const hana = await student("Hana Suzuki");
+      await render(`/admin/users/${hana.id}`);
+      await heading("Hana Suzuki");
+      const scoreCells = within(historyTable())
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[2]);
+      expect(scoreCells.map((c) => c.textContent)).toEqual([
+        "48%",
+        "48%",
+        "50%",
+      ]);
+      expect(scoreCells[0]).toHaveClass(scoreTone(48).text);
+      const zara = await student("Zara Ahmed");
+      document.body.innerHTML = "";
+      await render(`/admin/users/${zara.id}`);
+      await heading("Zara Ahmed");
+      const zaraScore = within(
+        within(historyTable()).getAllByRole("row")[1],
+      ).getAllByRole("cell")[2];
+      expect(zaraScore).toHaveTextContent("100%");
+      expect(zaraScore).toHaveClass(scoreTone(100).text);
+      expect(zaraScore).not.toHaveClass(scoreTone(48).text);
+    });
+
+    it("pages ten tests at a time without putting the page in the URL", async () => {
+      const zara = await student("Zara Ahmed");
+      const page2 = await authApi.listStudentTests(zara.id, 2);
+      const user = await render(`/admin/users/${zara.id}`);
+      await heading("Zara Ahmed");
+      expect(
+        within(section("Test History")).getByText("27 tests"),
+      ).toBeInTheDocument();
+      expect(rows()).toHaveLength(10);
+      const nav = screen.getByRole("navigation", {
+        name: "Test History pages",
+      });
+
+      await user.click(within(nav).getByRole("button", { name: "Page 2" }));
+      expect(await screen.findByText("Showing 11 – 20")).toBeInTheDocument();
+      await waitFor(() =>
+        expect(rows().map((r) => r[1])).toEqual(
+          page2.items.map((t) => t.setTitle),
+        ),
+      );
+      expect(url()).toBe(`URL /admin/users/${zara.id}`);
+
+      await user.click(within(nav).getByRole("button", { name: "Page 3" }));
+      expect(await screen.findByText("Showing 21 – 27")).toBeInTheDocument();
+      expect(rows()).toHaveLength(7);
+      expect(url()).toBe(`URL /admin/users/${zara.id}`);
+    });
+
+    it("shows no page buttons when every test fits on one page", async () => {
+      const jordan = await student("Jordan Patel");
+      await render(`/admin/users/${jordan.id}`);
+      await heading("Jordan Patel");
+      expect(
+        screen.queryByRole("navigation", { name: "Test History pages" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says there are no tests yet instead of an empty table", async () => {
+      const maya = await student("Maya Chen");
+      await render(`/admin/users/${maya.id}`);
+      await heading("Maya Chen");
+      const history = section("Test History");
+      expect(
+        within(history).getByText("There are no tests yet."),
+      ).toBeInTheDocument();
+      expect(within(history).queryByRole("table")).not.toBeInTheDocument();
+      expect(within(history).getByText("0 tests")).toBeInTheDocument();
+    });
+  });
+
+  describe("Profile", () => {
+    const nameField = () => within(section("Profile")).getByLabelText("Name");
+    const emailField = () => within(section("Profile")).getByLabelText("Email");
+    const saveButton = () =>
+      within(section("Profile")).getByRole("button", { name: "Save changes" });
+    const status = () => within(section("Profile")).getByRole("status");
+
+    async function openSam() {
+      const sam = await student("Sam Okafor");
+      const user = await render(`/admin/users/${sam.id}`);
+      await heading("Sam Okafor");
+      return { sam, user };
+    }
+
+    it("starts with the student's name and email, with autofill off", async () => {
+      await openSam();
+      expect(nameField()).toHaveValue("Sam Okafor");
+      expect(emailField()).toHaveValue("sam.okafor@example.com");
+      expect(nameField()).toHaveAttribute("autoComplete", "off");
+      expect(emailField()).toHaveAttribute("autoComplete", "off");
+    });
+
+    it("shows the join date at the bottom, read-only, in a time element", async () => {
+      const maya = await student("Maya Chen");
+      await render(`/admin/users/${maya.id}`);
+      await heading("Maya Chen");
+      const profile = section("Profile");
+      const term = within(profile).getByRole("term");
+      expect(term).toHaveTextContent("Joined");
+      const time = within(profile).getByText("December 7, 2026");
+      expect(time.tagName).toBe("TIME");
+      expect(time).toHaveAttribute(
+        "dateTime",
+        new Date(maya.joinedAt).toISOString(),
+      );
+      // Below the form, not inside it.
+      const form = profile.querySelector("form") as HTMLElement;
+      expect(form.contains(time)).toBe(false);
+      expect(
+        form.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("saves a new name and email, says Saved. and updates the title", async () => {
+      const { sam, user } = await openSam();
+      await user.clear(nameField());
+      await user.type(nameField(), "Samuel Okafor");
+      await user.clear(emailField());
+      await user.type(emailField(), "samuel@example.com");
+      await user.click(saveButton());
+
+      expect(await heading("Samuel Okafor")).toBeInTheDocument();
+      expect(status()).toHaveTextContent("Saved.");
+      expect(await authApi.getUser(sam.id)).toMatchObject({
+        name: "Samuel Okafor",
+        email: "samuel@example.com",
+      });
+      expect(nameField()).toHaveValue("Samuel Okafor");
+      expect(emailField()).toHaveValue("samuel@example.com");
+    });
+
+    it("shows the new name in the Users list afterwards", async () => {
+      const { user } = await openSam();
+      await user.clear(nameField());
+      await user.type(nameField(), "Samuel Okafor");
+      await user.click(saveButton());
+      await heading("Samuel Okafor");
+
+      await user.click(screen.getByRole("link", { name: "Back to Users" }));
+      await heading("Users");
+      expect(rowNames()).toContain("Samuel Okafor");
+      expect(rowNames()).not.toContain("Sam Okafor");
+    });
+
+    it("clears Saved. once a field changes", async () => {
+      const { user } = await openSam();
+      await user.click(saveButton());
+      await waitFor(() => expect(status()).toHaveTextContent("Saved."));
+      await user.type(nameField(), "!");
+      expect(status()).toHaveTextContent("");
+    });
+
+    it("shows an email another account uses under the Email field", async () => {
+      const { sam, user } = await openSam();
+      await user.clear(emailField());
+      await user.type(emailField(), "Nina.Ortiz@example.com");
+      await user.click(saveButton());
+
+      await waitFor(() =>
+        expect(emailField()).toHaveAccessibleDescription(
+          "An account with this email already exists.",
+        ),
+      );
+      expect(emailField()).toHaveAttribute("aria-invalid", "true");
+      expect(emailField()).toHaveFocus();
+      expect(status()).not.toHaveTextContent("Saved.");
+      expect(await authApi.getUser(sam.id)).toMatchObject({
+        email: "sam.okafor@example.com",
+      });
+      expect(await heading("Sam Okafor")).toBeInTheDocument();
+    });
+
+    it("checks the fields on submit like Account Settings", async () => {
+      const { sam, user } = await openSam();
+      const spy = vi.spyOn(authApi, "updateStudent");
+      await user.clear(nameField());
+      await user.clear(emailField());
+      await user.type(emailField(), "not-an-email");
+      await user.click(saveButton());
+
+      // The admin is naming the student, not themselves.
+      expect(nameField()).toHaveAccessibleDescription("Enter a name.");
+      expect(emailField()).toHaveAccessibleDescription(
+        "Enter a valid email address, like name@example.com.",
+      );
+      expect(nameField()).toHaveFocus();
+      expect(spy).not.toHaveBeenCalled();
+
+      await user.clear(emailField());
+      await user.type(nameField(), "Sam");
+      await user.click(saveButton());
+      expect(emailField()).toHaveAccessibleDescription(
+        "Enter an email address.",
+      );
+      expect(nameField()).not.toHaveAttribute("aria-invalid");
+      expect(spy).not.toHaveBeenCalled();
+      expect(await authApi.getUser(sam.id)).toMatchObject({
+        name: "Sam Okafor",
+      });
+    });
+
+    it("reads Saving… while saving and ignores a second submit", async () => {
+      const wait = gate();
+      const real = authApi.updateStudent;
+      const spy = vi
+        .spyOn(authApi, "updateStudent")
+        .mockImplementation(async (id, name, email) => {
+          await wait.promise;
+          return real(id, name, email);
+        });
+      const { user } = await openSam();
+      await user.click(saveButton());
+
+      const busy = await within(section("Profile")).findByRole("button", {
+        name: "Saving…",
+      });
+      expect(busy).toHaveAttribute("aria-disabled", "true");
+      await user.click(busy);
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      await act(async () => wait.release());
+      await waitFor(() => expect(status()).toHaveTextContent("Saved."));
+      expect(saveButton()).toBeInTheDocument();
+    });
+
+    it("shows a student deleted meanwhile as an alert", async () => {
+      const { sam, user } = await openSam();
+      const nina = await admin("Nina Ortiz");
+      await authApi.deleteStudent(nina.id, "password123", sam.id);
+      await user.click(saveButton());
+      expect(
+        await within(section("Profile")).findByRole("alert"),
+      ).toHaveTextContent("This student no longer exists.");
+    });
+  });
+
+  describe("Password", () => {
+    const newField = () =>
+      within(section("Password")).getByLabelText("New password");
+    const confirmField = () =>
+      within(section("Password")).getByLabelText("Confirm new password");
+    const changeButton = () =>
+      within(section("Password")).getByRole("button", {
+        name: "Change password",
+      });
+    const status = () => within(section("Password")).getByRole("status");
+
+    async function openSam() {
+      const sam = await student("Sam Okafor");
+      const user = await render(`/admin/users/${sam.id}`);
+      await heading("Sam Okafor");
+      return { sam, user };
+    }
+
+    it("asks for a new password and its confirmation, with no current password", async () => {
+      await openSam();
+      const password = section("Password");
+      expect(
+        within(password).getByText("Set a new password for this student."),
+      ).toBeInTheDocument();
+      expect(newField()).toHaveValue("");
+      expect(newField()).toHaveAttribute("type", "password");
+      expect(newField()).toHaveAccessibleDescription("At least 8 characters.");
+      expect(confirmField()).toHaveValue("");
+      expect(
+        within(password).queryByLabelText(/current password/i),
+      ).not.toBeInTheDocument();
+      expect(
+        within(password).getByRole("button", { name: "Show new password" }),
+      ).toBeInTheDocument();
+    });
+
+    it("has no Send reset link button or dialog", async () => {
+      await openSam();
+      expect(
+        screen.queryByRole("button", { name: "Send reset link" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(section("Password")).queryByRole("dialog", { hidden: true }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("changes the password, says Password changed. and empties both fields", async () => {
+      const { sam, user } = await openSam();
+      await user.type(newField(), "fresh-pass-1");
+      await user.type(confirmField(), "fresh-pass-1");
+      await user.click(changeButton());
+
+      await waitFor(() =>
+        expect(status()).toHaveTextContent("Password changed."),
+      );
+      expect(newField()).toHaveValue("");
+      expect(confirmField()).toHaveValue("");
+      expect(
+        (await authApi.login("sam.okafor@example.com", "fresh-pass-1")).id,
+      ).toBe(sam.id);
+      await expect(
+        authApi.login("sam.okafor@example.com", "password123"),
+      ).rejects.toThrow("Incorrect email or password.");
+    });
+
+    it("shows the Account Settings messages on submit and changes nothing", async () => {
+      const { user } = await openSam();
+      const spy = vi.spyOn(authApi, "setStudentPassword");
+
+      await user.click(changeButton());
+      expect(newField()).toHaveAccessibleDescription(
+        expect.stringContaining("Enter a password."),
+      );
+      // It's the student's password, not the admin's.
+      expect(confirmField()).toHaveAccessibleDescription(
+        "Confirm the password.",
+      );
+      expect(newField()).toHaveFocus();
+
+      await user.type(newField(), "short");
+      await user.type(confirmField(), "short");
+      await user.click(changeButton());
+      expect(newField()).toHaveAccessibleDescription(
+        expect.stringContaining("Use at least 8 characters."),
+      );
+
+      await user.clear(newField());
+      await user.type(newField(), "long-enough-1");
+      await user.click(changeButton());
+      expect(newField()).not.toHaveAttribute("aria-invalid");
+      expect(confirmField()).toHaveAccessibleDescription(
+        "Passwords don't match.",
+      );
+      expect(confirmField()).toHaveFocus();
+      expect(spy).not.toHaveBeenCalled();
+      expect(status()).toHaveTextContent("");
+    });
+
+    it("accepts exactly 8 characters", async () => {
+      const { sam, user } = await openSam();
+      await user.type(newField(), "12345678");
+      await user.type(confirmField(), "12345678");
+      await user.click(changeButton());
+      await waitFor(() =>
+        expect(status()).toHaveTextContent("Password changed."),
+      );
+      expect(
+        (await authApi.login("sam.okafor@example.com", "12345678")).id,
+      ).toBe(sam.id);
+    });
+
+    it("reads Saving… while saving and ignores a second submit", async () => {
+      const wait = gate();
+      const real = authApi.setStudentPassword;
+      const spy = vi
+        .spyOn(authApi, "setStudentPassword")
+        .mockImplementation(async (id, password) => {
+          await wait.promise;
+          return real(id, password);
+        });
+      const { sam, user } = await openSam();
+      await user.type(newField(), "fresh-pass-1");
+      await user.type(confirmField(), "fresh-pass-1");
+      await user.click(changeButton());
+
+      const busy = await within(section("Password")).findByRole("button", {
+        name: "Saving…",
+      });
+      expect(busy).toHaveAttribute("aria-disabled", "true");
+      await user.click(busy);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(sam.id, "fresh-pass-1");
+
+      await act(async () => wait.release());
+      await waitFor(() =>
+        expect(status()).toHaveTextContent("Password changed."),
+      );
+    });
+
+    it("shows a student deleted meanwhile as an alert, keeping the fields", async () => {
+      const { sam, user } = await openSam();
+      const nina = await admin("Nina Ortiz");
+      await authApi.deleteStudent(nina.id, "password123", sam.id);
+      await user.type(newField(), "fresh-pass-1");
+      await user.type(confirmField(), "fresh-pass-1");
+      await user.click(changeButton());
+      expect(
+        await within(section("Password")).findByRole("alert"),
+      ).toHaveTextContent("This student no longer exists.");
+      expect(newField()).toHaveValue("fresh-pass-1");
+      expect(status()).toHaveTextContent("");
+    });
+  });
+
+  describe("Delete Student", () => {
+    const dialog = () =>
+      within(section("Delete Student")).getByRole("dialog", { hidden: true });
+    const passwordField = () =>
+      within(dialog()).getByLabelText("Your password");
+    const confirmButton = () =>
+      within(dialog()).getByRole("button", { name: "Delete student" });
+
+    async function openJordan(as = "Nina Ortiz") {
+      const jordan = await student("Jordan Patel");
+      const user = await render(`/admin/users/${jordan.id}`, await asAdmin(as));
+      await heading("Jordan Patel");
+      return { jordan, user };
+    }
+    async function openDialog(user: UserEvents) {
+      await user.click(
+        within(section("Delete Student")).getByRole("button", {
+          name: "Delete student",
+        }),
+      );
+    }
+
+    it("is a danger section explaining what is lost, with a closed dialog", async () => {
+      await openJordan();
+      const panel = section("Delete Student");
+      expect(panel).toHaveTextContent(
+        /test history, scores and study activity/,
+      );
+      expect(dialog()).not.toHaveAttribute("open");
+    });
+
+    it("opens a dialog named after the student, asking for your password", async () => {
+      const { user } = await openJordan();
+      await openDialog(user);
+      expect(dialog()).toHaveAttribute("open");
+      expect(dialog()).toHaveAccessibleName("Delete Jordan Patel?");
+      expect(dialog()).toHaveAccessibleDescription(
+        /account, test history, scores and study activity/,
+      );
+      expect(passwordField()).toHaveValue("");
+      expect(passwordField()).toHaveAttribute("type", "password");
+    });
+
+    it("closes on Cancel without deleting", async () => {
+      const { jordan, user } = await openJordan();
+      const spy = vi.spyOn(authApi, "deleteStudent");
+      await openDialog(user);
+      await user.click(
+        within(dialog()).getByRole("button", { name: "Cancel" }),
+      );
+      expect(dialog()).not.toHaveAttribute("open");
+      expect(spy).not.toHaveBeenCalled();
+      expect(await authApi.getUser(jordan.id)).not.toBeNull();
+    });
+
+    it("asks for a password when it's left empty", async () => {
+      const { jordan, user } = await openJordan();
+      const spy = vi.spyOn(authApi, "deleteStudent");
+      await openDialog(user);
+      await user.click(confirmButton());
+      expect(passwordField()).toHaveAccessibleDescription(
+        "Enter your password.",
+      );
+      expect(passwordField()).toHaveFocus();
+      expect(spy).not.toHaveBeenCalled();
+      expect(await authApi.getUser(jordan.id)).not.toBeNull();
+    });
+
+    it("shows a wrong password under the field and keeps the student", async () => {
+      const { jordan, user } = await openJordan();
+      await openDialog(user);
+      await user.type(passwordField(), "wrong-pass");
+      await user.click(confirmButton());
+      await waitFor(() =>
+        expect(passwordField()).toHaveAccessibleDescription(
+          "That password is incorrect.",
+        ),
+      );
+      expect(passwordField()).toHaveAttribute("aria-invalid", "true");
+      expect(dialog()).toHaveAttribute("open");
+      expect(url()).toBe(`URL /admin/users/${jordan.id}`);
+      expect(await authApi.getUser(jordan.id)).not.toBeNull();
+    });
+
+    it("rejects the student's password: it checks the logged-in admin's", async () => {
+      const { jordan, user } = await openJordan();
+      await authApi.setStudentPassword(jordan.id, "jordans-pass");
+      await openDialog(user);
+      await user.type(passwordField(), "jordans-pass");
+      await user.click(confirmButton());
+      await waitFor(() =>
+        expect(passwordField()).toHaveAccessibleDescription(
+          "That password is incorrect.",
+        ),
+      );
+      expect(await authApi.getUser(jordan.id)).not.toBeNull();
+    });
+
+    it("deletes with the admin's password, then shows Users with the notice and without the student", async () => {
+      const { jordan, user } = await openJordan();
+      const nina = await admin("Nina Ortiz");
+      const spy = vi.spyOn(authApi, "deleteStudent");
+      await openDialog(user);
+      await user.type(passwordField(), "password123");
+      await user.click(confirmButton());
+
+      expect(await heading("Users")).toBeInTheDocument();
+      expect(url()).toBe("URL /admin/users");
+      expect(spy).toHaveBeenCalledWith(nina.id, "password123", jordan.id);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Deleted Jordan Patel.",
+      );
+      expect(screen.getByText("24 students")).toBeInTheDocument();
+      expect(rowNames()).not.toContain("Jordan Patel");
+      expect(await authApi.getUser(jordan.id)).toBeNull();
+    });
+
+    it("works for another admin with their own password", async () => {
+      const { jordan, user } = await openJordan("Kofi Asante");
+      await openDialog(user);
+      await user.type(passwordField(), "password123");
+      await user.click(confirmButton());
+      expect(await heading("Users")).toBeInTheDocument();
+      expect(await authApi.getUser(jordan.id)).toBeNull();
+    });
+
+    it("gives the deleted student's profile URL Not Found on Back", async () => {
+      const { user } = await openJordan();
+      await openDialog(user);
+      await user.type(passwordField(), "password123");
+      await user.click(confirmButton());
+      await heading("Users");
+
+      await back(user);
+      expect(await heading("Not Found")).toBeInTheDocument();
+      expect(screen.getByText("This user doesn't exist.")).toBeInTheDocument();
+    });
+
+    it("reads Deleting… while deleting and ignores a second submit", async () => {
+      const wait = gate();
+      const real = authApi.deleteStudent;
+      const spy = vi
+        .spyOn(authApi, "deleteStudent")
+        .mockImplementation(async (adminId, password, id) => {
+          await wait.promise;
+          return real(adminId, password, id);
+        });
+      const { user } = await openJordan();
+      await openDialog(user);
+      await user.type(passwordField(), "password123");
+      await user.click(confirmButton());
+
+      const busy = await within(dialog()).findByRole("button", {
+        name: "Deleting…",
+      });
+      expect(busy).toHaveAttribute("aria-disabled", "true");
+      await user.click(busy);
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      await act(async () => wait.release());
+      expect(await heading("Users")).toBeInTheDocument();
+    });
+
+    describe("reopening after closing without deleting", () => {
+      async function reopen(user: UserEvents) {
+        expect(dialog()).not.toHaveAttribute("open");
+        await openDialog(user);
+        expect(dialog()).toHaveAttribute("open");
+      }
+      function expectClean() {
+        expect(passwordField()).toHaveValue("");
+        expect(passwordField()).not.toHaveAttribute("aria-invalid");
+        expect(passwordField()).not.toHaveAccessibleDescription(
+          /That password is incorrect|Enter your password/,
+        );
+        expect(within(dialog()).queryByRole("alert")).not.toBeInTheDocument();
+      }
+
+      it("starts with an empty password after Cancel", async () => {
+        const { jordan, user } = await openJordan();
+        await openDialog(user);
+        await user.type(passwordField(), "half-typed");
+        await user.click(
+          within(dialog()).getByRole("button", { name: "Cancel" }),
+        );
+        await reopen(user);
+        expectClean();
+        expect(await authApi.getUser(jordan.id)).not.toBeNull();
+      });
+
+      it("drops That password is incorrect. after Cancel", async () => {
+        const { user } = await openJordan();
+        await openDialog(user);
+        await user.type(passwordField(), "wrong-pass");
+        await user.click(confirmButton());
+        await waitFor(() =>
+          expect(passwordField()).toHaveAccessibleDescription(
+            "That password is incorrect.",
+          ),
+        );
+        await user.click(
+          within(dialog()).getByRole("button", { name: "Cancel" }),
+        );
+        await reopen(user);
+        expectClean();
+      });
+
+      it("drops Enter your password. after Esc", async () => {
+        const { user } = await openJordan();
+        await openDialog(user);
+        await user.click(confirmButton());
+        expect(passwordField()).toHaveAccessibleDescription(
+          "Enter your password.",
+        );
+        // Esc in a browser fires "cancel", then closes the dialog, which
+        // fires "close". jsdom has neither, so do the same by hand.
+        const el = dialog() as HTMLDialogElement;
+        fireEvent(el, new Event("cancel", { cancelable: true }));
+        act(() => el.close());
+        await reopen(user);
+        expectClean();
+      });
+
+      it("drops the typed password after a backdrop click", async () => {
+        const { user } = await openJordan();
+        await openDialog(user);
+        await user.type(passwordField(), "half-typed");
+        // A click whose target is the <dialog> itself is on the backdrop.
+        await user.click(dialog());
+        await reopen(user);
+        expectClean();
+      });
+
+      it("keeps the password while the dialog stays open", async () => {
+        const { user } = await openJordan();
+        await openDialog(user);
+        await user.type(passwordField(), "half-typed");
+        // A click inside the content isn't the backdrop.
+        await user.click(
+          within(dialog()).getByRole("heading", {
+            name: "Delete Jordan Patel?",
+          }),
+        );
+        expect(dialog()).toHaveAttribute("open");
+        expect(passwordField()).toHaveValue("half-typed");
+      });
+
+      it("drops a form alert after Cancel", async () => {
+        const { user } = await openJordan();
+        vi.spyOn(authApi, "deleteStudent").mockRejectedValue(
+          new authApi.AuthError("This student no longer exists."),
+        );
+        await openDialog(user);
+        await user.type(passwordField(), "password123");
+        await user.click(confirmButton());
+        expect(await within(dialog()).findByRole("alert")).toHaveTextContent(
+          "This student no longer exists.",
+        );
+        await user.click(
+          within(dialog()).getByRole("button", { name: "Cancel" }),
+        );
+        await reopen(user);
+        expectClean();
+      });
+
+      it("still deletes after a wrong try, Cancel and reopening", async () => {
+        const { jordan, user } = await openJordan();
+        await openDialog(user);
+        await user.type(passwordField(), "wrong-pass");
+        await user.click(confirmButton());
+        await within(dialog()).findByText("That password is incorrect.");
+        await user.click(
+          within(dialog()).getByRole("button", { name: "Cancel" }),
+        );
+        await reopen(user);
+        await user.type(passwordField(), "password123");
+        await user.click(confirmButton());
+        expect(await heading("Users")).toBeInTheDocument();
+        expect(await authApi.getUser(jordan.id)).toBeNull();
+      });
+    });
+  });
+});
+
+describe("Users page notices", () => {
+  it("has no notice on a plain visit", async () => {
+    await render("/admin/users");
+    await heading("Users");
+    expect(screen.getByRole("status")).toHaveTextContent("");
   });
 });

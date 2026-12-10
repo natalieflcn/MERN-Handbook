@@ -8,6 +8,10 @@ import type { FlashcardSet, Subject } from "../types";
 // throw a 404 when it doesn't exist, so the pages themselves only ever see
 // valid data. With a backend these become API calls.
 
+export interface SubjectsData {
+  subjects: Subject[];
+}
+
 export interface SubjectData {
   subject: Subject;
 }
@@ -20,11 +24,9 @@ export interface SetData {
 // One pair of loaders per section. `basePath` ("/study" or "/test") only
 // decides where a 404's "Back to …" link goes, so it stays in the section.
 export function contentLoaders(basePath: string) {
-  // <base> and <base>/:subjectId. Plain <base> shows the first subject.
+  // <base>/:subjectId.
   function subjectLoader({ params }: LoaderFunctionArgs): SubjectData {
-    if (!params.subjectId) return { subject: SUBJECTS[0] };
-
-    const subject = findSubject(params.subjectId);
+    const subject = findSubject(params.subjectId ?? "");
     if (!subject) {
       throw notFound({
         message: "This subject doesn't exist.",
@@ -56,4 +58,9 @@ export function contentLoaders(basePath: string) {
   }
 
   return { subjectLoader, setLoader };
+}
+
+// <base> itself (/study, /test): every subject. The same for both sections.
+export function subjectsLoader(): SubjectsData {
+  return { subjects: SUBJECTS };
 }

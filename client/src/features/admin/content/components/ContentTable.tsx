@@ -7,12 +7,18 @@ interface ContentTableProps {
   // (a <th scope="row">). A last column without a visible heading holds
   // the Edit and Delete buttons.
   columns: string[];
+  // false for a table whose rows have no buttons (a student's tests).
+  actions?: boolean;
   children: ReactNode;
 }
 
 // The subjects and sets tables, inside a ListPanel. Rows come from the
 // page (see SubjectsPage, SubjectPage).
-function ContentTable({ columns, children }: ContentTableProps) {
+function ContentTable({
+  columns,
+  actions = true,
+  children,
+}: ContentTableProps) {
   // Named by the ListPanel's heading: "All Subjects" table.
   const headingId = useListHeadingId();
   return (
@@ -27,9 +33,11 @@ function ContentTable({ columns, children }: ContentTableProps) {
               {label.toUpperCase()}
             </th>
           ))}
-          <th scope="col" className={headCell}>
-            <span className="sr-only">Actions</span>
-          </th>
+          {actions && (
+            <th scope="col" className={headCell}>
+              <span className="sr-only">Actions</span>
+            </th>
+          )}
         </tr>
       </thead>
       <tbody className="divide-y divide-line-200">{children}</tbody>

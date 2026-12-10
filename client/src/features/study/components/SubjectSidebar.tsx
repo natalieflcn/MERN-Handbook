@@ -51,9 +51,17 @@ function SubjectSidebar({
       aria-label="Subjects"
       className="flex flex-col rounded-2xl border border-line-200 bg-surface-100 lg:min-h-0"
     >
-      <p className="border-b border-line-200 px-5 py-4 font-mono text-[12px] tracking-[0.12em] text-muted-200">
-        SUBJECTS · {subjects.length}
-      </p>
+      {/* Back to the section's own page (/study or /test), which lists
+          every subject. p-3 plus the link's px-2 py-1 keeps the old
+          header's spacing. */}
+      <div className="border-b border-line-200 p-3">
+        <Link
+          to={basePath}
+          className="block rounded-lg px-2 py-1 font-mono text-[12px] tracking-[0.12em] text-muted-200 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-green-0 motion-safe:transition-colors"
+        >
+          SUBJECTS · {subjects.length}
+        </Link>
+      </div>
 
       {/* overscroll-contain: reaching the end of the list doesn't start
           scrolling the page behind it. */}

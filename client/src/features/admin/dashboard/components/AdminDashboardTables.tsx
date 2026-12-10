@@ -53,7 +53,7 @@ function ViewProfileCell({ id, name }: { id: string; name: string }) {
   return (
     <td className={`${cell} text-right`}>
       <Link to={usersPaths.user(id)} className={rowButtonSecondary}>
-        View Profile <span className="sr-only">of {name}</span>
+        View profile <span className="sr-only">of {name}</span>
       </Link>
     </td>
   );

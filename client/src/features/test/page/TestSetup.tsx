@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Link, useLoaderData, useNavigate } from "react-router";
-import { FiArrowLeft, FiCheck } from "react-icons/fi";
+import { FiArrowLeft } from "react-icons/fi";
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import type { TestSetupData } from "../loaders";
 import TrackRecordPanel from "../components/TrackRecordPanel";
@@ -15,12 +15,6 @@ import {
 
 type TimerChoice = (typeof TIMER_PRESETS)[number] | "custom";
 
-const RULES = [
-  "The timer pauses as soon as you reveal the answer, so reading it doesn't cost you time",
-  "If the timer runs out before you reveal the answer, the question expires and scores 0%",
-  "Your grades calculate your test score, which is saved to your track record",
-];
-
 // One radio option, styled as a pill. The real radio input is visually
 // hidden but still focusable; the label shows its checked and focused
 // states (has-checked, has-focus-visible).
@@ -34,10 +28,11 @@ const customField =
 const customIdle = "border-line-300 bg-surface-200 text-light-0";
 const customChosen = "border-green-100 bg-green-tint text-green-0";
 
-// /test/:subjectId/:setId — what the test covers, the rules, and the time
-// per question, with the student's track record beside it (below it on
-// narrower screens), then a table of every past attempt. Begin starts the test at .../session?timer=N; the
-// timer is in the URL so a refresh keeps it. Shown inside SubjectLayout.
+// /test/:subjectId/:setId — what the test covers and the time per question,
+// with the student's track record beside it (below it on narrower screens),
+// then a table of every past attempt. The rules of a test are on /test.
+// Begin starts the test at .../session?timer=N; the timer is in the URL so a
+// refresh keeps it. Shown inside SubjectLayout.
 function TestSetup() {
   const { subject, set, trackRecord, history } = useLoaderData<TestSetupData>();
   const navigate = useNavigate();
@@ -72,11 +67,12 @@ function TestSetup() {
     //   the track record runs from just below the back link (mt-8) down to
     //   the bottom of the form.
     // - When the track record is taller, the left column (stretched the same
-    //   way) is a flex column and the form grows (flex-1) to fill it. Inside
-    //   the form the fieldset takes the extra height, so Begin Test sits at
-    //   the bottom, level with the track record's last row.
+    //   way) is a flex column with justify-between: the header stays at the
+    //   top and the form, at its own height, sits at the bottom, level with
+    //   the track record's. The extra space goes between them; gap-6 is the
+    //   least there can be.
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="xl:flex xl:flex-col">
+      <div className="xl:flex xl:flex-col xl:justify-between xl:gap-6">
         <header>
           <Link
             to={`/test/${subject.id}`}
@@ -89,29 +85,18 @@ function TestSetup() {
             {set.title}
           </h1>
           <p className="mt-3 max-w-[640px] text-muted-100">{set.description}</p>
-          <p className="mt-3 mb-4 font-mono text-[13px] text-muted-200">
+          <p className="mt-3 font-mono text-[13px] text-muted-200">
             {count} {count === 1 ? "question" : "questions"}
           </p>
         </header>
 
-        <ul className="flex flex-col gap-2.5">
-          {RULES.map((rule) => (
-            <li key={rule} className="flex gap-3 text-[14px] text-light-200">
-              <FiCheck
-                aria-hidden="true"
-                className="mt-1 flex-none text-green-0"
-              />
-              {rule}
-            </li>
-          ))}
-        </ul>
-
+        {/* The rules of a test are on /test (TestHome), not repeated here. */}
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-5 max-w-[640px] rounded-[20px] border border-line-200 bg-surface-100 p-6 sm:px-7 xl:flex xl:flex-1 xl:flex-col"
+          className="mt-6 max-w-[640px] rounded-[20px] border border-line-200 bg-surface-100 p-6 sm:px-7 xl:mt-0"
         >
-          <fieldset aria-labelledby={legendId} className="xl:flex-1">
+          <fieldset aria-labelledby={legendId}>
             {/* A <legend> can't be laid out freely, so a heading-styled <p>
               names the group through aria-labelledby instead. */}
             <p
@@ -188,11 +173,8 @@ function TestSetup() {
             )}
           </fieldset>
 
-          <button
-            type="submit"
-            className={buttonClass("primary", "mt-3 self-start")}
-          >
-            Begin Test
+          <button type="submit" className={buttonClass("primary", "mt-3")}>
+            Begin
           </button>
         </form>
       </div>

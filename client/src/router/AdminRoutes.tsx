@@ -1,5 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import AccountSettings from "../features/account/page/AccountSettings";
+import { adminDashboardLoader } from "../features/admin/dashboard/loader";
+import AdminDashboard from "../features/admin/dashboard/page/AdminDashboard";
 import {
   cardLoader,
   setLoader,
@@ -15,11 +17,18 @@ import SetPage from "../features/admin/content/pages/SetPage";
 import EditSetPage from "../features/admin/content/pages/EditSetPage";
 import NewCardPage from "../features/admin/content/pages/NewCardPage";
 import EditCardPage from "../features/admin/content/pages/EditCardPage";
+import { userLoader, usersLoader } from "../features/admin/users/loaders";
+import UsersPage from "../features/admin/users/pages/UsersPage";
+import UserProfilePage from "../features/admin/users/pages/UserProfilePage";
 
 // Children of "/admin". The admin role check wraps these in AppRouter.
 const AdminRoutes: RouteObject[] = [
   { index: true, element: <Navigate to="dashboard" replace /> },
-  { path: "dashboard", element: <div>dashboard</div> },
+  {
+    path: "dashboard",
+    loader: adminDashboardLoader,
+    element: <AdminDashboard />,
+  },
   // Content management, named "Subjects" in the nav. URLs name subjects
   // and sets by slug. "new" and "edit" are matched before :subjectSlug and
   // :setSlug (a fixed segment beats a param), and the content API never
@@ -40,7 +49,11 @@ const AdminRoutes: RouteObject[] = [
         loader: subjectLoader,
         element: <NewSetPage />,
       },
-      { path: ":subjectSlug/:setSlug", loader: setLoader, element: <SetPage /> },
+      {
+        path: ":subjectSlug/:setSlug",
+        loader: setLoader,
+        element: <SetPage />,
+      },
       {
         path: ":subjectSlug/:setSlug/edit",
         loader: setLoader,
@@ -58,7 +71,13 @@ const AdminRoutes: RouteObject[] = [
       },
     ],
   },
-  { path: "users", element: <div>users</div> },
+  {
+    path: "users",
+    children: [
+      { index: true, loader: usersLoader, element: <UsersPage /> },
+      { path: ":userId", loader: userLoader, element: <UserProfilePage /> },
+    ],
+  },
   { path: "account", element: <AccountSettings /> },
   // 404 for unknown /admin/* URLs, rendered inside AdminLayout.
   { path: "*", element: <div>404: page not found</div> },

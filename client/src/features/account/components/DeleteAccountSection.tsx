@@ -36,7 +36,12 @@ function DeleteAccountSection({ user }: { user: User }) {
     <SettingsSection
       title="Delete Account"
       tone="danger"
-      description="Permanently delete your account and everything saved with it, including your test history, scores and study activity. This can't be undone."
+      // Admins have no study or test history; what they lose is access.
+      description={
+        user.role === "admin"
+          ? "Permanently delete your account and remove your access to creating flashcard sets and managing users."
+          : "Permanently delete your account and everything saved with it, including your test history, scores and study activity. This can't be undone."
+      }
     >
       <button
         type="button"
@@ -52,6 +57,9 @@ function DeleteAccountSection({ user }: { user: User }) {
         ref={dialogRef}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
+        // However it's closed (Cancel, Esc, the backdrop), the typed
+        // password and any error are cleared for next time.
+        onClose={form.reset}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}

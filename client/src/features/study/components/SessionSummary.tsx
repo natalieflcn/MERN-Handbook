@@ -342,7 +342,7 @@ function SummaryFooter({
   const actions = (
     <>
       <button type="button" onClick={onRestart} className={buttonClass()}>
-        Study This Set Again
+        Study this set again
       </button>
       <ButtonLink to={`/study/${subject.id}`} variant="secondary">
         Return to {subject.name}

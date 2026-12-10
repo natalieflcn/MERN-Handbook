@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as api from "./contentApi";
 import { ContentError } from "./contentApi";
-import { CONTENT_PAGE_SIZE, MAX_CARDS_PER_SET } from "./types";
-import type { SetSummary } from "./types";
+import {
+  CONTENT_PAGE_SIZE,
+  DEFAULT_SET_OPTIONS,
+  DEFAULT_SUBJECT_OPTIONS,
+  MAX_CARDS_PER_SET,
+} from "./types";
+import type { SetListOptions, SetSummary, SubjectListOptions } from "./types";
 import { SUBJECTS } from "../study/data/mockStudyData";
 
 beforeEach(() => {
@@ -33,6 +38,16 @@ const scope = javascript.sets[0];
 const closures = javascript.sets[1];
 const cardTotal = (subject: (typeof SUBJECTS)[number]) =>
   subject.sets.reduce((sum, set) => sum + set.cards.length, 0);
+
+// Lists come back by name (title for sets) A–Z, ignoring case, by default.
+function alphabetical<T>(rows: readonly T[], name: (row: T) => string): T[] {
+  return [...rows].sort((a, b) =>
+    name(a).localeCompare(name(b), undefined, { sensitivity: "base" }),
+  );
+}
+const seededSubjects = alphabetical(SUBJECTS, (s) => s.name);
+const setsOf = (subject: (typeof SUBJECTS)[number]) =>
+  alphabetical(subject.sets, (s) => s.title);
 
 // A set's summary by its id (lookups by id are gone from the API, so this
 // walks the subject's pages of sets).
@@ -102,7 +117,8 @@ describe("pagination", () => {
 
     const second = await api.listSubjects(2);
     expect(second).toMatchObject({ total: 11, page: 2, pageCount: 2 });
-    expect(second.items.map((s) => s.name)).toEqual(["Extra 7"]);
+    // Extra 1–7, then the seeded subjects A–Z: SQL comes last.
+    expect(second.items.map((s) => s.name)).toEqual(["SQL"]);
   });
 
   it("gives page 1 for a page below 1 or not a number", async () => {
@@ -110,7 +126,7 @@ describe("pagination", () => {
     for (const page of [0, -1, -50, Number.NaN]) {
       const result = await api.listSubjects(page);
       expect(result.page).toBe(1);
-      expect(result.items[0].id).toBe(javascript.id);
+      expect(result.items[0].name).toBe("Extra 1");
     }
   });
 
@@ -119,7 +135,7 @@ describe("pagination", () => {
     for (const page of [3, 99, Number.POSITIVE_INFINITY]) {
       const result = await api.listSubjects(page);
       expect(result.page).toBe(2);
-      expect(result.items.map((s) => s.name)).toEqual(["Extra 7", "Extra 8"]);
+      expect(result.items.map((s) => s.name)).toEqual(["React.js", "SQL"]);
     }
   });
 
@@ -141,12 +157,12 @@ describe("seeded content", () => {
   it("keeps the Study ids for subjects and sets, with each slug equal to its id", async () => {
     const subjects = (await api.listSubjects(1)).items;
     expect(subjects.map((s) => [s.id, s.slug])).toEqual(
-      SUBJECTS.map((s) => [s.id, s.id]),
+      seededSubjects.map((s) => [s.id, s.id]),
     );
     for (const subject of SUBJECTS) {
       const sets = (await api.listSets(subject.id, 1)).items;
       expect(sets.map((s) => [s.id, s.slug])).toEqual(
-        subject.sets.map((s) => [s.id, s.id]),
+        setsOf(subject).map((s) => [s.id, s.id]),
       );
     }
   });
@@ -158,10 +174,10 @@ describe("seeded content", () => {
 });
 
 describe("listSubjects and findSubjectBySlug", () => {
-  it("starts with every Study subject, all published, in order, with slugs and set and card counts", async () => {
+  it("starts with every Study subject, all published, by name A–Z, with slugs and set and card counts", async () => {
     const { items } = await api.listSubjects(1);
     expect(items).toEqual(
-      SUBJECTS.map((s) => ({
+      seededSubjects.map((s) => ({
         id: s.id,
         slug: s.id,
         name: s.name,
@@ -173,11 +189,18 @@ describe("listSubjects and findSubjectBySlug", () => {
     );
   });
 
-  it("lists subjects in the order they were created", async () => {
+  it("lists new subjects in name order, not at the end", async () => {
     await api.createSubject(subjectInput("Go"));
     await api.createSubject(subjectInput("Assembly"));
     const slugs = (await api.listSubjects(1)).items.map((s) => s.slug);
-    expect(slugs).toEqual([...SUBJECTS.map((s) => s.id), "go", "assembly"]);
+    expect(slugs).toEqual([
+      "assembly",
+      "go",
+      "javascript",
+      "nodejs",
+      "react",
+      "sql",
+    ]);
   });
 
   it("returns a subject's summary by slug, and undefined for an unknown slug", async () => {
@@ -485,7 +508,7 @@ describe("updateSubject", () => {
     });
     const sets = await api.listSets("javascript", 1);
     expect(sets.items.map((s) => [s.id, s.slug])).toEqual(
-      javascript.sets.map((s) => [s.id, s.id]),
+      setsOf(javascript).map((s) => [s.id, s.id]),
     );
     expect(sets.items.every((s) => s.subjectId === "javascript")).toBe(true);
     expect(await api.findSetBySlug("javascript", scope.id)).toMatchObject({
@@ -531,17 +554,20 @@ describe("updateSubject", () => {
     expect(back.slug).toBe("golang");
   });
 
-  it("keeps the subject in its place in the list", async () => {
+  it("moves a renamed subject to its new place by name", async () => {
     await api.updateSubject("react", {
       name: "Aardvark",
       description: "First alphabetically.",
       status: "draft",
     });
     const { items } = await api.listSubjects(1);
-    expect(items.map((s) => s.id)).toEqual(SUBJECTS.map((s) => s.id));
-    expect(items.map((s) => s.slug)).toEqual(
-      SUBJECTS.map((s) => (s.id === "react" ? "aardvark" : s.id)),
-    );
+    expect(items.map((s) => s.id)).toEqual([
+      "react",
+      "javascript",
+      "nodejs",
+      "sql",
+    ]);
+    expect(items[0].slug).toBe("aardvark");
   });
 
   it("can move a subject from draft to published and back to draft", async () => {
@@ -633,7 +659,7 @@ describe("deleteSubject", () => {
 
     const { items, total } = await api.listSubjects(1);
     expect(total).toBe(SUBJECTS.length - 1);
-    expect(items.map((s) => s.id)).toEqual(SUBJECTS.slice(1).map((s) => s.id));
+    expect(items.map((s) => s.id)).toEqual(["nodejs", "react", "sql"]);
   });
 
   it("frees the name and slug for a new subject, which gets a new id", async () => {
@@ -661,7 +687,7 @@ describe("deleteSubject", () => {
 });
 
 describe("listSets and findSetBySlug", () => {
-  it("lists a subject's sets in order as summaries with slugs", async () => {
+  it("lists a subject's sets by title A–Z as summaries with slugs", async () => {
     const page = await api.listSets("javascript", 1);
     expect(page).toMatchObject({
       total: javascript.sets.length,
@@ -669,7 +695,7 @@ describe("listSets and findSetBySlug", () => {
       pageCount: 1,
     });
     expect(page.items).toEqual(
-      javascript.sets.map((set) => ({
+      setsOf(javascript).map((set) => ({
         id: set.id,
         slug: set.id,
         subjectId: "javascript",
@@ -689,7 +715,11 @@ describe("listSets and findSetBySlug", () => {
     const second = await api.listSets("javascript", 2);
     expect(second).toMatchObject({ total, page: 2, pageCount: 2 });
     expect(second.items).toHaveLength(total - 10);
-    expect(second.items[second.items.length - 1].title).toBe("Extra 9");
+    // A–Z: Closures, Extra 1–9, then Promises & Async and Variables & Scope.
+    expect(second.items.map((s) => s.title)).toEqual([
+      "Promises & Async",
+      "Variables & Scope",
+    ]);
   });
 
   it("returns a set by its subject's id and its slug", async () => {
@@ -753,7 +783,7 @@ describe("listSets and findSetBySlug", () => {
 });
 
 describe("createSet", () => {
-  it("adds a trimmed draft set with no cards to the end of the subject's sets", async () => {
+  it("adds a trimmed draft set with no cards to the subject's sets, in title order", async () => {
     const created = await api.createSet("javascript", {
       title: "  Generators ",
       description: " Yield and iterators.  ",
@@ -770,7 +800,8 @@ describe("createSet", () => {
 
     const { items } = await api.listSets("javascript", 1);
     expect(items).toHaveLength(javascript.sets.length + 1);
-    expect(items[items.length - 1]).toEqual(created);
+    // Closures, Generators, Promises & Async, Variables & Scope.
+    expect(items[1]).toEqual(created);
     // The subject's count goes up; its status doesn't change.
     expect(await api.findSubjectBySlug("javascript")).toMatchObject({
       setCount: javascript.sets.length + 1,
@@ -793,7 +824,7 @@ describe("createSet", () => {
   it("refuses a title already in that subject, ignoring case and outer spaces, under the title field", async () => {
     for (const title of ["Closures", "closures", "  CLOSURES "]) {
       const err = await errorFrom(api.createSet("javascript", setInput(title)));
-      expect(err.message).toBe("JavaScript already has a set with this title.");
+      expect(err.message).toBe("JavaScript already has a set with this name.");
       expect(err.field).toBe("title");
     }
     expect((await api.listSets("javascript", 1)).total).toBe(
@@ -803,7 +834,7 @@ describe("createSet", () => {
 
   it("names the subject in the duplicate-title message", async () => {
     const err = await errorFrom(api.createSet("react", setInput("Hooks")));
-    expect(err.message).toBe("React.js already has a set with this title.");
+    expect(err.message).toBe("React.js already has a set with this name.");
   });
 
   it("allows the same title in a different subject, with the same slug and no subject prefix", async () => {
@@ -878,8 +909,8 @@ describe("updateSet", () => {
       updated,
     );
     expect(await api.findSetBySlug("javascript", closures.id)).toBeUndefined();
-    // Same place in the list, with its cards, still under its id.
-    expect((await api.listSets("javascript", 1)).items[1]).toEqual(updated);
+    // Still first by title, with its cards, still under its id.
+    expect((await api.listSets("javascript", 1)).items[0]).toEqual(updated);
     expect((await api.listCards("javascript", closures.id, 1)).items).toEqual(
       closures.cards,
     );
@@ -975,7 +1006,7 @@ describe("updateSet", () => {
         status: "published",
       }),
     );
-    expect(err.message).toBe("JavaScript already has a set with this title.");
+    expect(err.message).toBe("JavaScript already has a set with this name.");
     expect(err.field).toBe("title");
     expect(await api.findSetBySlug("javascript", scope.id)).toMatchObject({
       title: scope.title,
@@ -1310,5 +1341,293 @@ describe("ContentError", () => {
     expect(withField.message).toBe("Bad.");
     expect(withField.field).toBe("name");
     expect(new ContentError("Bad.").field).toBeUndefined();
+  });
+});
+
+// Options for a search with the default sort.
+const subjectSearch = (query: string): SubjectListOptions => ({
+  ...DEFAULT_SUBJECT_OPTIONS,
+  query,
+});
+const setSearch = (query: string): SetListOptions => ({
+  ...DEFAULT_SET_OPTIONS,
+  query,
+});
+
+describe("searching subjects", () => {
+  const names = async (page: number, query: string) =>
+    (await api.listSubjects(page, subjectSearch(query))).items.map(
+      (s) => s.name,
+    );
+
+  it("lists every subject for an empty query or one of only spaces", async () => {
+    const all = await api.listSubjects(1);
+    expect(all.total).toBe(SUBJECTS.length);
+    expect(await api.listSubjects(1, subjectSearch(""))).toEqual(all);
+    expect(await api.listSubjects(1, subjectSearch("   "))).toEqual(all);
+  });
+
+  it("matches anywhere in the name, ignoring case", async () => {
+    expect(await names(1, "js")).toEqual(["Node.js", "React.js"]);
+    expect(await names(1, "SCRIPT")).toEqual(["JavaScript"]);
+    expect(await names(1, "Ql")).toEqual(["SQL"]);
+  });
+
+  it("trims spaces around the query", async () => {
+    expect(await names(1, "  react  ")).toEqual(["React.js"]);
+  });
+
+  it("doesn't trim or split spaces inside the query", async () => {
+    await api.createSubject(subjectInput("System Design"));
+    expect(await names(1, "system design")).toEqual(["System Design"]);
+    expect(await names(1, "system  design")).toEqual([]);
+  });
+
+  it("doesn't search descriptions", async () => {
+    // "closures" and "hooks" are only in descriptions.
+    expect(await names(1, "closures")).toEqual([]);
+    expect(await names(1, "hooks")).toEqual([]);
+  });
+
+  it("gives an empty page 1 of 1 when nothing matches", async () => {
+    expect(await api.listSubjects(1, subjectSearch("cobol"))).toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      pageCount: 1,
+      pageSize: 10,
+    });
+  });
+
+  it("counts and pages the matches, not every subject", async () => {
+    // 12 extras match "extra"; the 4 seeded subjects don't.
+    await growSubjectsTo(SUBJECTS.length + 12);
+    const first = await api.listSubjects(1, subjectSearch("extra"));
+    expect(first).toMatchObject({ total: 12, page: 1, pageCount: 2 });
+    expect(first.items).toHaveLength(10);
+
+    const second = await api.listSubjects(2, subjectSearch("EXTRA"));
+    expect(second).toMatchObject({ total: 12, page: 2, pageCount: 2 });
+    expect(second.items).toHaveLength(2);
+
+    // Every match once across the two pages, and nothing else.
+    const seen = [...first.items, ...second.items].map((s) => s.name);
+    expect([...seen].sort()).toEqual(
+      Array.from({ length: 12 }, (_, i) => `Extra ${i + 1}`).sort(),
+    );
+  });
+
+  it("clamps a page past the end of the matches", async () => {
+    await growSubjectsTo(SUBJECTS.length + 12);
+    // "extra 1" matches Extra 1, 10, 11 and 12: one page.
+    const result = await api.listSubjects(3, subjectSearch("extra 1"));
+    expect(result).toMatchObject({ total: 4, page: 1, pageCount: 1 });
+    expect(result.items.map((s) => s.name)).toEqual([
+      "Extra 1",
+      "Extra 10",
+      "Extra 11",
+      "Extra 12",
+    ]);
+  });
+
+  it("finds drafts as well as published subjects", async () => {
+    await api.createSubject(subjectInput("Go"));
+    const [go] = (await api.listSubjects(1, subjectSearch("go"))).items;
+    expect(go).toMatchObject({ name: "Go", status: "draft" });
+  });
+});
+
+describe("sorting subjects", () => {
+  const sorted = async (
+    sort: SubjectListOptions["sort"],
+    direction: SubjectListOptions["direction"],
+    query = "",
+  ) =>
+    (await api.listSubjects(1, { query, sort, direction })).items.map(
+      (s) => s.name,
+    );
+
+  it("lists subjects by name A–Z by default", async () => {
+    expect(DEFAULT_SUBJECT_OPTIONS).toEqual({
+      query: "",
+      sort: "name",
+      direction: "asc",
+    });
+    expect((await api.listSubjects(1)).items.map((s) => s.name)).toEqual([
+      "JavaScript",
+      "Node.js",
+      "React.js",
+      "SQL",
+    ]);
+  });
+
+  it("sorts names ignoring case, either way", async () => {
+    await api.createSubject(subjectInput("algorithms"));
+    expect(await sorted("name", "asc")).toEqual([
+      "algorithms",
+      "JavaScript",
+      "Node.js",
+      "React.js",
+      "SQL",
+    ]);
+    expect(await sorted("name", "desc")).toEqual([
+      "SQL",
+      "React.js",
+      "Node.js",
+      "JavaScript",
+      "algorithms",
+    ]);
+  });
+
+  it("sorts by number of sets, breaking ties by name A–Z in both directions", async () => {
+    // JavaScript 3, React.js 2, Node.js 1, SQL 1.
+    expect(await sorted("sets", "desc")).toEqual([
+      "JavaScript",
+      "React.js",
+      "Node.js",
+      "SQL",
+    ]);
+    expect(await sorted("sets", "asc")).toEqual([
+      "Node.js",
+      "SQL",
+      "React.js",
+      "JavaScript",
+    ]);
+  });
+
+  it("searches first, then sorts the matches", async () => {
+    expect(await sorted("name", "desc", "JS")).toEqual(["React.js", "Node.js"]);
+    expect(await sorted("sets", "asc", "js")).toEqual(["Node.js", "React.js"]);
+  });
+
+  it("sorts before paging, so page 2 continues the order", async () => {
+    await growSubjectsTo(SUBJECTS.length + 12);
+    const options: SubjectListOptions = {
+      query: "",
+      sort: "name",
+      direction: "desc",
+    };
+    const first = (await api.listSubjects(1, options)).items.map((s) => s.name);
+    const second = (await api.listSubjects(2, options)).items.map(
+      (s) => s.name,
+    );
+    expect(first.slice(0, 3)).toEqual(["SQL", "React.js", "Node.js"]);
+    expect(second[second.length - 1]).toBe("Extra 1");
+    expect(first.length + second.length).toBe(SUBJECTS.length + 12);
+  });
+});
+
+describe("searching sets", () => {
+  const titles = async (subjectId: string, page: number, query: string) =>
+    (await api.listSets(subjectId, page, setSearch(query))).items.map(
+      (s) => s.title,
+    );
+
+  it("lists every set of the subject for an empty query", async () => {
+    const all = await api.listSets("javascript", 1);
+    expect(all.total).toBe(javascript.sets.length);
+    expect(await api.listSets("javascript", 1, setSearch(""))).toEqual(all);
+    expect(await api.listSets("javascript", 1, setSearch("  "))).toEqual(all);
+  });
+
+  it("matches anywhere in the title, ignoring case, after trimming", async () => {
+    expect(await titles("javascript", 1, "ASYNC")).toEqual([
+      "Promises & Async",
+    ]);
+    expect(await titles("javascript", 1, " & ")).toEqual([
+      "Promises & Async",
+      "Variables & Scope",
+    ]);
+    expect(await titles("javascript", 1, "  clos ")).toEqual(["Closures"]);
+  });
+
+  it("searches only the given subject's sets", async () => {
+    // Hooks is a React.js set.
+    expect(await titles("javascript", 1, "hooks")).toEqual([]);
+    expect(await titles("react", 1, "hooks")).toEqual(["Hooks"]);
+  });
+
+  it("doesn't search descriptions", async () => {
+    // From the Closures and Variables & Scope descriptions.
+    expect(await titles("javascript", 1, "remember")).toEqual([]);
+    expect(await titles("javascript", 1, "hoisting")).toEqual([]);
+  });
+
+  it("counts and pages the matches", async () => {
+    for (let n = 1; n <= 11; n++) {
+      await api.createSet("javascript", setInput(`Extra ${n}`));
+    }
+    const first = await api.listSets("javascript", 1, setSearch("extra"));
+    expect(first).toMatchObject({ total: 11, page: 1, pageCount: 2 });
+    expect(first.items).toHaveLength(10);
+    const second = await api.listSets("javascript", 2, setSearch("extra"));
+    expect(second).toMatchObject({ total: 11, page: 2, pageCount: 2 });
+    expect(second.items).toHaveLength(1);
+    const seen = [...first.items, ...second.items].map((s) => s.title);
+    expect(new Set(seen).size).toBe(11);
+    expect(seen.every((title) => title.startsWith("Extra "))).toBe(true);
+  });
+
+  it("gives an empty page 1 of 1 when nothing matches", async () => {
+    expect(await api.listSets("javascript", 2, setSearch("nope"))).toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      pageCount: 1,
+      pageSize: 10,
+    });
+  });
+});
+
+describe("sorting sets", () => {
+  const sorted = async (
+    sort: SetListOptions["sort"],
+    direction: SetListOptions["direction"],
+    query = "",
+  ) =>
+    (await api.listSets("javascript", 1, { query, sort, direction })).items.map(
+      (s) => s.title,
+    );
+
+  it("lists sets by title A–Z by default", async () => {
+    expect(DEFAULT_SET_OPTIONS).toEqual({
+      query: "",
+      sort: "title",
+      direction: "asc",
+    });
+    expect(
+      (await api.listSets("javascript", 1)).items.map((s) => s.title),
+    ).toEqual(["Closures", "Promises & Async", "Variables & Scope"]);
+  });
+
+  it("sorts titles Z–A, ignoring case", async () => {
+    await api.createSet("javascript", setInput("arrays"));
+    expect(await sorted("title", "desc")).toEqual([
+      "Variables & Scope",
+      "Promises & Async",
+      "Closures",
+      "arrays",
+    ]);
+  });
+
+  it("sorts by number of cards, breaking ties by title A–Z in both directions", async () => {
+    // Variables & Scope 5, Promises & Async 5, Closures 4.
+    expect(await sorted("cards", "desc")).toEqual([
+      "Promises & Async",
+      "Variables & Scope",
+      "Closures",
+    ]);
+    expect(await sorted("cards", "asc")).toEqual([
+      "Closures",
+      "Promises & Async",
+      "Variables & Scope",
+    ]);
+  });
+
+  it("searches first, then sorts the matches", async () => {
+    expect(await sorted("title", "desc", "&")).toEqual([
+      "Variables & Scope",
+      "Promises & Async",
+    ]);
   });
 });

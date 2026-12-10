@@ -21,6 +21,28 @@ describe("validateName", () => {
     expect(validateName(` ${"a".repeat(MAX_NAME_LENGTH)} `)).toBeNull();
     expect(validateName("a".repeat(MAX_NAME_LENGTH + 1))).toMatch(/or fewer/);
   });
+
+  it("says your name by default and for your own account", () => {
+    expect(validateName("")).toBe("Enter your name.");
+    expect(validateName("", "own")).toBe("Enter your name.");
+    expect(validateName("  ", "own")).toBe("Enter your name.");
+  });
+
+  it("says a name, without your, for someone else's account", () => {
+    expect(validateName("", "other")).toBe("Enter a name.");
+    expect(validateName("   ", "other")).toBe("Enter a name.");
+  });
+
+  it("checks someone else's name the same way apart from the wording", () => {
+    expect(validateName(" Sam ", "other")).toBeNull();
+    expect(validateName("a".repeat(MAX_NAME_LENGTH), "other")).toBeNull();
+    expect(validateName("a".repeat(MAX_NAME_LENGTH + 1), "other")).toBe(
+      validateName("a".repeat(MAX_NAME_LENGTH + 1), "own"),
+    );
+    expect(validateName("a".repeat(MAX_NAME_LENGTH + 1), "other")).toBe(
+      `Use ${MAX_NAME_LENGTH} characters or fewer.`,
+    );
+  });
 });
 
 describe("validateEmail", () => {
@@ -70,5 +92,28 @@ describe("validateConfirmPassword", () => {
       "Passwords don't match.",
     );
     expect(validateConfirmPassword("secret12", "secret12")).toBeNull();
+  });
+
+  it("says your password by default and for your own account", () => {
+    expect(validateConfirmPassword("secret12", "", "own")).toBe(
+      "Confirm your password.",
+    );
+    expect(validateConfirmPassword("", "")).toBe("Confirm your password.");
+  });
+
+  it("says the password, without your, for someone else's account", () => {
+    expect(validateConfirmPassword("secret12", "", "other")).toBe(
+      "Confirm the password.",
+    );
+    expect(validateConfirmPassword("", "", "other")).toBe(
+      "Confirm the password.",
+    );
+  });
+
+  it("checks someone else's confirmation the same way apart from the wording", () => {
+    expect(validateConfirmPassword("secret12", "Secret12", "other")).toBe(
+      "Passwords don't match.",
+    );
+    expect(validateConfirmPassword("secret12", "secret12", "other")).toBeNull();
   });
 });

@@ -73,7 +73,7 @@ function StudyCard({
           `hover:outline-green-0 ${revealed ? "outline-green-0" : "outline-transparent"}`,
         )}
       >
-        {revealed ? "Hide Answer" : "Reveal Answer"}
+        {revealed ? "Hide answer" : "Reveal answer"}
       </button>
     </article>
   );

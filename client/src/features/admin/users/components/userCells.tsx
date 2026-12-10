@@ -40,7 +40,7 @@ export function ViewProfileCell({ user }: { user: UserSummary }) {
   return (
     <td className={`${cell} text-right`}>
       <Link to={usersPaths.user(user.id)} className={rowButtonSecondary}>
-        View Profile <span className="sr-only">of {user.name}</span>
+        View profile <span className="sr-only">of {user.name}</span>
       </Link>
     </td>
   );

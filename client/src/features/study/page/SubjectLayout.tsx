@@ -8,6 +8,9 @@ import SubjectSidebar from "../components/SubjectSidebar";
 // links stay in that section. Moving between those pages keeps this layout
 // mounted, so the sidebar keeps which subjects are open.
 //
+// The section's own page (/study, /test) lists every subject, so nothing in
+// the sidebar is highlighted there.
+//
 // If the URL names a subject or set that doesn't exist, the page's loader
 // throws a 404, which shows in the content column (see studyRoute). The
 // sidebar stays, so it checks the ids itself and only highlights what
@@ -15,9 +18,7 @@ import SubjectSidebar from "../components/SubjectSidebar";
 // subject highlights just the subject.
 function SubjectLayout({ basePath }: { basePath: "/study" | "/test" }) {
   const params = useParams();
-  const subject = params.subjectId
-    ? findSubject(params.subjectId)
-    : SUBJECTS[0];
+  const subject = params.subjectId ? findSubject(params.subjectId) : undefined;
   const set = subject?.sets.find((s) => s.id === params.setId);
   const { pathname } = useLocation();
 

@@ -55,7 +55,7 @@ function NewCardPage() {
         disabled={full}
         defaultValues={{ question: "", answer: "" }}
         save={async (values) => {
-          // Counted toward the admin's "Cards created" on the Users page.
+          // Counted toward the admin's "Cards created" (Users, profile).
           const card = await contentApi.createCard(
             subject.id,
             set.id,

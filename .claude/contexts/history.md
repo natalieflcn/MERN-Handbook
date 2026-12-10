@@ -1456,3 +1456,311 @@ At the time of writing (2026-12-08, HEAD `64d75aa` plus this session's uncommitt
 - `npm run lint`: passes.
 - `npm run build`: passes, with only the existing warning about chunks over 500 kB.
 - `npm test`: **3 failed, 946 passed** (949 tests, 30 files). The 3 failures are the row-name tests in `ContentPages.test.tsx` (Open item 1a), waiting on the user's approval.
+
+
+---
+
+<!-- Archived by /refresh on 2026-12-09 18:06 -->
+
+# Session Recap
+
+_Last updated: 2026-12-09_
+
+Stable facts and domain rules (stack, commands, Study/Leitner, Test Mode, Dashboard, accounts and auth, content statuses, ids and slugs, deleting, pagination, the test-writer workflow) are in [project-overview.md](project-overview.md). Older recaps are in [history.md](history.md). The test-writer's items are in [test-todos.md](test-todos.md); everything there is ticked. [current-feature.md](current-feature.md) has nothing pending.
+
+## Where things stand
+
+Phase 4 (admin). Admin content management (subjects → sets → cards against the mock `contentApi`) was committed at `a7fc7c6`. This session polished it: fading notices, table names, Browse buttons, New Card's "Card N/30" label, red-tint delete buttons, the **Archived status removed**, Edit page titles that name the item, and a New Card reset bug fix. **None of it is committed** (the user commits themselves).
+
+**Next:**
+1. Ask about `MAX_CARDS_PER_SET` = 5 (Open item 1). It breaks 46 tests.
+2. Walk the user through the code if they ask. The reading order was given in the last session: useNotice → FormMessages → AdminPageHeader → FadingStatus → NewCardPage/CardForm → useContentForm → listHeading/ListPanel/ContentTable → RowActions → button styles → Archived removal.
+3. Then the rest of Phase 4: switch Study, Test and the Dashboard to `contentApi`; Users management; the admin dashboard.
+
+## Code architecture (as built)
+
+The admin content architecture is in history.md (the previous recap) and in the file comments. Paths are under `client/src/`. Changes this session:
+
+- **Notices fade out** (`features/admin/content/useNotice.ts`):
+  - `NOTICE_MS` = 3000.
+  - `Notice { message, id }`.
+  - `useNotice()` returns `[notice, showNotice]`. It reads `location.state.notice` (id 0). `showNotice(text)` bumps the id, so the same text twice ("Deleted card 3.") restarts the fade. An effect clears the notice after `NOTICE_MS`.
+  - `AdminPageHeader` passes `message` and `fadeKey={notice.id}` to `FormStatus`.
+- **`FormStatus`** (`features/auth/components/FormMessages.tsx`):
+  - Optional `fadeKey?: string | number`. When given, the inner `<span key={fadeKey}>` gets `animate-fade-out-late`, the Test Mode expiry animation defined in `index.css` (3 s, fading over the last 20%).
+  - The `role="status"` `<p>` always stays in the page. Without `fadeKey` (Account Settings) behavior is unchanged.
+- **`components/FadingStatus.tsx`**:
+  - Props: `message` and `fadeKey`. It hides the message `NOTICE_MS` after the key changes, and a new key shows it again.
+  - Used by `NewCardPage` for "Card added." with `fadeKey={card.id}`.
+  - The timer logic is duplicated in `useNotice` and `FadingStatus`. Claude offered to merge them; not done.
+- **New Card** (`pages/NewCardPage.tsx`, `components/CardForm.tsx`):
+  - The intro is "Adding a card to **{set}**.".
+  - `CardForm` has an optional `heading` prop, rendered above the fields. New Card passes a `<p>` reading "Card {cardCount+1}/{MAX}" (screen readers hear "Card 5 of 30"), or "Set full ({count}/{MAX})" when the set is full.
+  - After each add, `save` calls `revalidator.revalidate()` (`useRevalidator`), so the count updates without leaving the page.
+  - The user set the label to `text-[13px]`.
+- **`useContentForm.ts` bug fixed**: the reset effect now depends on `saved` too, so New Card clears after every add. Before, `keepIsSubmitSuccessful` kept the flag `true` and the effect only ran once.
+- **Tables named by their heading**: `components/listHeading.ts` holds `ListHeadingContext` and `useListHeadingId()`. `ListPanel` provides its h2's id, and `ContentTable` sets `aria-labelledby`. The pages didn't change.
+- **Row actions** (`components/RowActions.tsx`):
+  - Optional `browseTo` renders a "Browse" link (`rowButtonSecondary`) before Edit and Delete. Subjects and sets have one; cards don't.
+  - The name links on the row titles were kept.
+  - The accessible-name space now sits outside the sr-only span in RowActions, DeleteAction and SetPage's full-set Add Card.
+- **Delete buttons use the red tint**: `buttonStyles.ts` `danger` and `tableStyles.ts` `rowButtonDanger` are now `border border-red-edge bg-red-tint text-red-0 hover:border-red-0` (5.7:1). This covers row Delete, "Delete this subject/set", the dialog's confirm Delete and Delete Account.
+- **Archived removed**: `ContentStatus` = `"draft" | "published"` (`features/content/types.ts`). `StatusField` has two radios in a 2-column grid. `StatusBadge` has no archived style. README, roadmap and project-overview were updated.
+- **Edit titles**: `EditSubjectPage` h1 is `Edit ${subject.name}` (the user's edit), and `EditSetPage` is `Edit ${set.title}`. Edit Card stays "Edit Card". The header buttons on the subject and set pages are still "Edit Subject" / "Edit Set".
+- **User edits this session** (keep them):
+  - StatusField descriptions (Draft: "Only admins can view this.").
+  - SubjectForm hint "The subject title. Up to … characters."; SetForm hint "The set title. Up to … characters.".
+  - The New Card label size.
+  - `MAX_CARDS_PER_SET` = 5 (see Open items).
+- **New tests** (test-writer): `useNotice.test.tsx`, `FadingStatus.test.tsx`, `auth/components/FormMessages.test.tsx`, plus additions to `ContentPages.test.tsx` and `contentApi.test.ts`. The notice tests use fake timers through a helper that steps timers while userEvent runs (Testing Library only auto-advances Jest's fake timers, not Vitest's).
+
+## Decisions and their reasons
+
+- **No Archived status** (user, 2026-12-08): "I don't see any use for it", and they didn't want to engineer it on the backend. Unpublishing goes back to Draft. Claude had proposed giving Archived real behavior (history kept, no new sessions); the user rejected it. Don't re-propose it.
+- **Notices fade for everyone, not only motion-safe** (user): it matches Test Mode, and an opacity fade isn't motion.
+- **Table names use `aria-labelledby` on the visible h2** (user chose this over an `aria-label` prop). A context was used so the pages don't change.
+- **Browse is a secondary-style row button before Edit and Delete** (user asked for "secondary"; the order was Claude's choice, not objected to).
+- **Delete buttons use the red tint** (user: "keep up with our color scheme"), including the dialog confirm and Delete Account (Claude flagged it; no objection).
+- **"Card N/30" is the number of the card being written** (count + 1), not the current total (user chose it). A full set says "Set full (30/30)" (Claude's wording, flagged).
+- **Edit pages name the item in the h1** (user started it on Edit Subject, then asked for Edit Set to match).
+
+## Open items
+
+1. **`MAX_CARDS_PER_SET` is 5** in `features/content/types.ts`. The user changed it, perhaps temporarily to see "Set full" or the disabled Add Card. project-overview.md still says 30 (the user's 2026-12-08 decision). With 5, **46 tests fail** (31 in ContentPages.test.tsx, 14 in contentApi.test.ts, 1 in mockStudyData.test.ts), because the seed sets with 5 cards count as full. Ask whether to restore 30 or make 5 the real cap. If it stays at 5, update project-overview and have the test-writer adjust the tests; don't edit tests yourself.
+2. **Not checked in a browser**: all of this session's UI (fades, Browse, red-tint buttons, Card N/30, Edit titles), plus the earlier admin pages, the login redirect fix, auth, Account Settings and the subject tiles.
+3. Possible cleanup: merge the 3 s timer in `useNotice` and `FadingStatus`.
+4. A notice sent in `location.state` shows again on Back to that page. Judged acceptable and not tested.
+5. **Split the test-writer into two agents** (user asked for a note on 2026-12-08; not done): a Sonnet agent that writes the tests, and a stronger-model agent that runs them and sorts real bugs from test mistakes. This touches `.claude/agents/test-writer.md`, a new agent file, the CLAUDE.md rule and `.claude/hooks/guard-test-files.mjs`. Propose it and get approval first.
+6. **Next Phase 4 steps**: switch Study, Test and the Dashboard to read published content from `contentApi` (slug URLs, history by id); Users management; the admin analytics dashboard.
+7. Carried over: no "Couldn't load" states for real fetches; 404 not-found unification is deferred (don't apply without asking); the calendar's lightest green is close to an empty day; the `SubjectTile` extra details are undecided.
+8. A background monitor ("live updates for artifact … TRkQafxcpZbvegNoyXXE13", the Home Page Mockup) was auto-armed when that artifact was published. It confused the user, who never asked for it, and it was stopped. Don't arm artifact watches without saying so.
+
+## Working with this user
+
+- Claude writes code; the user approves decisions. Propose with defaults (AskUserQuestion) and build after the OK. Small, clear requests (a button, a color) can be built directly, flagging every choice Claude made. Give a reading order when done.
+- They often send new requests mid-turn and edit files themselves (this session: EditSubjectPage title, form hints, StatusField text, label size, the card cap). Re-read before editing, keep their changes, and ask when an edit of theirs looks like it might be temporary.
+- **After a feature, run the `test-writer` agent.** When behavior changes mid-run, `SendMessage` the running agent. Show its code findings and fix them only with approval; never edit its tests.
+- They like proof that tests can fail. Check contrast when adding colors. Verify with `npx tsc -p .`, `npm run lint`, `npm run build` and `npm test` from `client/`. No `.at()`.
+- They commit themselves: one past-tense paragraph, no subject line. Run `/refresh` only when they type it.
+- Explain unfamiliar tooling plainly (they asked what the agent map's "live artifact" was).
+
+## Verification status
+
+At the time of writing (2026-12-09, HEAD `a7fc7c6` plus uncommitted work):
+- `npx tsc -p .`: passes.
+- `npm run lint`: passes.
+- `npm run build`: passes, with only the existing warning about chunks over 500 kB.
+- `npm test`: **46 failed, 961 passed** (1007 tests, 33 files), all from `MAX_CARDS_PER_SET` = 5 (Open item 1). With the cap at 30, all 1007 passed earlier in the session.
+
+
+---
+
+<!-- Archived by /refresh on 2026-12-09 18:29 -->
+
+# Session Recap
+
+_Last updated: 2026-12-09_
+
+Stable facts and domain rules (including the new **Admin Dashboard** rules) are in [project-overview.md](project-overview.md). Older recaps are in [history.md](history.md). Test-writer items: [test-todos.md](test-todos.md). [current-feature.md](current-feature.md) has nothing pending.
+
+## Where things stand
+
+Phase 4 (admin). This session built the **admin Dashboard** (`/admin/dashboard`). The user committed it together with the Users pages and other admin work as `ad436cb` ("Built the admin Dashboard and Users pages…"). The `MAX_CARDS_PER_SET` = 5 question from the last recap is settled: it's back to 30.
+
+**Since that commit, another session (or the user) is mid-change in `authApi.ts`, and it's uncommitted and unfinished:**
+- New `features/auth/mockStudentActivity.ts` generates per-student test and study history (`generateActivity`, `getStudentStats`).
+- `AdminSummary` now has `subjectsCreated` / `setsCreated` / `cardsCreated`. `contentApi.createSubject` / `createSet` / `createCard` take a creator id, through a new `createdBy` export, and New Subject / New Set / New Card pass `user?.id`.
+- authApi reads no longer `delay()`.
+- At the time of writing this breaks the build (`authApi.ts(402): Cannot find name 'testScore'`) and 8 tests (`authApi.test.ts` and 2 others). **Don't "fix" this without asking**: it's someone's work in progress. Check `git status` / `git diff` first.
+
+**Next:**
+1. When that authApi work lands, the dashboard's dummy `STUDENT_ACTIVITY` (in `mockAdminData.ts`) could come from `mockStudentActivity` instead. Propose it; don't just do it.
+2. The rest of Phase 4: switch Study, Test and the student Dashboard to `contentApi`; the Users profile page is still a placeholder.
+
+## Code architecture (as built): admin dashboard
+
+Under `client/src/features/admin/dashboard/`:
+- **`types.ts`**: `StudentActivity`, `SetActivity` (with `setSlug`, `subjectSlug`), `CardMisses` (with slugs), `AdminCards` (`id, name, email, joinedAt, cardsCreated`) and `AdminDashboardSource`.
+- **`mockAdminData.ts`**: `getMockAdminData(now, records)`. `records: PlatformRecords` holds the *real* students, admins and sets.
+  - Dummy numbers are matched by **student name** (`STUDENT_ACTIVITY`, the 25 authApi seed names) and by **set title** (`SET_ACTIVITY`, the 7 seed sets). Anything unknown gets zero activity.
+  - `CARD_MISSES` rows are dropped when their set title no longer exists.
+  - `sessionTimes()` makes 182 days of calendar timestamps, never in the future.
+  - `platformAverage` (68) and `questionsAnswered` (4127) are constants.
+- **`rankings.ts`**: plain functions `getPlatformOverview`, `getNewestStudents`, `getMostActiveStudents`, `getPopularSets`, `getStrugglingSets` (returns `ScoredSet`), `missRate`, `getMostMissedCards`, `getCardsByAdmin`, `cardsCreatedBy(admins, adminId)`, plus `totalSessions`. Constants: `TOP_ROWS`, `ACTIVE_DAYS`, `MIN_STUDENTS_FOR_STRUGGLING`.
+- **`loader.ts`**: `adminDashboardLoader` (async). `allPages()` reads every page of `authApi.listStudents` / `listAdmins` and `contentApi.listSubjects` / `listSets`, builds `PlatformRecords`, then runs the rankings. `AdminDashboardData` is in page order.
+- **`components/AdminSummaryTiles.tsx`**: props `overview`, `yourCards`.
+  - Grid `lg:grid-cols-[1fr_1fr_1fr_0.6fr]` (the cards tile is narrower).
+  - Platform Average uses `ScoreDonut size="xl"`.
+  - `Counts` is two `<dl>` groups with sr-only h2s "Students" and "Activity", and an ⓘ beside **each** label.
+  - The Cards Created `<section>` has "By You" above "In Total"; numbers show above their labels via `flex-col-reverse`.
+- **`components/AdminDashboardTables.tsx`**: six panels using the student `DashboardPanel`. Helpers: `PersonHead` (name links to `usersPaths.user(id)`), `ViewProfileCell` (a local copy of the Users page's, because that one needs a whole `UserSummary`), `SetCells` (links to `paths.set` / `paths.subject`), `ScoreCell` (19px bold `scoreTone` text, "—" plus sr-only "Not tested yet"), `JoinedCell` (`joinedFormat`).
+  - Newest Students: Student, Email, Joined, View Profile.
+  - Most Active Students: Student, Tests, Study Sessions, Joined, Last Active, View Profile.
+  - Popular Sets: Set, Subject, Tests, Study Sessions, Average Score.
+  - Struggling Sets: Set, Subject, Average Score, Students Tested, Tests.
+  - Most Missed Questions: Question, Set, Subject, Answers, Miss Rate ("29 of 46" underneath).
+  - Cards Created by Admins: Admin, Email, Cards Created, Joined.
+- **`page/AdminDashboard.tsx`**: h1, tiles (`yourCards` from `useAuth()` + `cardsCreatedBy`), calendars "Study Session Activity" and "Test Taking Activity" (titles are the user's edit; `perLevel={2}`, `totalNoun` gives "study sessions" / "tests taken"), the six tables, then an Account Settings link. The route is in `router/AdminRoutes.tsx`.
+
+Shared changes:
+- `DashboardPanel.tsx` now exports `Columns` (moved from DashboardTables).
+- `ActivityCalendar` has optional `perLevel` (level = `min(ceil(count/perLevel), 4)`) and `totalNoun`. With `totalNoun` there's no streak text, and the bottom-left reads "483 tests taken in 26 weeks". Students are unchanged.
+- `ScoreDonut` has an `xl` size (`size-36`, `text-3xl`).
+
+## Decisions and their reasons
+
+- **Cards, not subjects/sets, measure admin output** (user: subjects and sets don't matter without cards). Rejected: counting subjects and sets.
+- **Popular Sets rank by tests + study sessions combined** (user picked this over a sort toggle or two separate tables). Its Total column was later removed (user); Average Score replaced it.
+- **Real people and content, dummy activity**: needed so names and sets can link. Consequence: only 7 seed sets, so the set tables show 7 rows or fewer.
+- **Set and subject links go to admin content pages**, not Study (admins are denied Study).
+- **Struggling Sets needs at least 3 students tested** (Claude's choice, flagged; no objection), so one bad score doesn't top the list.
+- **Most Improved removed** (user). Don't re-add it.
+- **Per-label ⓘ** on the counts, not one per group (user: the grouped ones crammed several definitions together).
+- **Platform calendars show the total, not streaks**, in the bottom-left corner (user moved it there from the header).
+- **The bottom table is titled "Cards Created by Admins"** (user: "Cards by Admin" sounded vague; they briefly tried "Created Cards").
+- **Cards tile:** "By You" on top, "In Total" below (user asked for this order; the labels are Claude's). The last-card-added date was replaced by Joined, because accounts don't store it.
+- **Dummy admin names never use the user's real name** (Claude used it once by mistake and replaced it).
+
+## Open items
+
+1. **The authApi work in progress** (see Where things stand): build and 8 tests failing. Not ours.
+2. **Not checked in a browser**: the whole admin dashboard, plus everything listed in history (admin content polish, auth, Account Settings, subject tiles).
+3. Carried over:
+   - The 3 s timer is duplicated in `useNotice` and `FadingStatus` (offered merging; not done).
+   - A notice in `location.state` shows again on Back (judged acceptable).
+   - **Split the test-writer into two agents** (user asked for a note on 2026-12-08): a Sonnet writer and a stronger-model runner/triager. It touches `.claude/agents/test-writer.md`, a new agent, CLAUDE.md and `.claude/hooks/guard-test-files.mjs`. Propose first.
+   - No "Couldn't load" states for real fetches. 404 unification is deferred. The calendar's lightest green is close to an empty day. The `SubjectTile` extra details are undecided.
+   - Don't arm artifact watches without saying so.
+
+## Working with this user
+
+- Claude writes code; the user approves decisions. For a new feature, propose with defaults (AskUserQuestion), then build. Clear lists of small changes (like this session's 8-item list) can be built directly, flagging every choice Claude made. Give a reading order when done.
+- They send requests mid-turn and edit files themselves. This session they edited the calendar titles and the panel title, and another session edited authApi/Users in parallel. Re-read before editing, keep their changes, and ask when one looks temporary. **Parallel sessions happen**: when unrelated files change, say so and don't touch them.
+- Their messages can be terse or garbled ("replace make cards created panel thinner", "add students table"). Ask when it's ambiguous; when it's guessable, state the reading you chose.
+- **After a feature, run the `test-writer`**, and `SendMessage` it about every mid-run change (including the user's own edits). Show its findings; never edit its tests. The user must approve its Bash prompts, so mention when it's waiting.
+- Verify with `npx tsc -p .`, `npm run lint`, `npm run build` and `npm test` from `client/`. No `.at()`. Check contrast for colors: scoreTone's red-100 needs 19px bold.
+- They commit themselves: one past-tense paragraph, no subject line, covering the whole working tree. Claude writes the message when asked. Run `/refresh` only when they type it.
+
+## Verification status
+
+At the time of writing (2026-12-09, HEAD `ad436cb` plus someone's uncommitted authApi work):
+- `npx tsc -p .`: passed on the first run, but the build's type check then failed on `authApi.ts(402): Cannot find name 'testScore'` (files were changing while the checks ran).
+- `npm run lint`: passes.
+- `npm run build`: **fails** (the `testScore` error above).
+- `npm test`: **8 failed, 1340 passed** (1348 tests, 44 files), all from the in-progress authApi work. At commit time, everything passed (1348/1348), the build included.
+
+
+---
+
+<!-- Archived by /refresh on 2026-12-09 23:24 -->
+
+# Session Recap
+
+_Last updated: 2026-12-09_
+
+Stable facts and domain rules are in [project-overview.md](project-overview.md). It now has **Admin Users** and **Mock APIs** sections. Older recaps are in [history.md](history.md). Test-writer items: [test-todos.md](test-todos.md).
+
+**Start with [current-feature.md](current-feature.md).** It holds the full plan, the user's decisions and the remaining slices for the feature in progress, the **admin user profile pages**.
+
+## Where things stand
+
+Phase 4 (admin). Committed so far: content management, the admin Dashboard and the Users list (`ad436cb`). Two sessions ran in parallel today: one built the admin Dashboard, the other the Users page and its follow-ups.
+
+**Uncommitted now:** the Users follow-ups and **slice 1 (data) of the profile pages**:
+- `features/auth/mockStudentActivity.ts`;
+- the `authApi` profile calls;
+- `contentApi` counting subjects, sets and cards per creator.
+
+The authApi work that the previous recap called "someone's in-progress work, don't touch" is **this feature**, planned and approved by the user. It's no longer a mystery.
+
+**Next:**
+1. Slice 2, the admin profile page (read-only, with subjects/sets/cards created).
+2. Slice 3, the student profile page (stats, test history, edit profile, send reset link, delete).
+3. Then the `test-writer`. It must also fix the 8 tests slice 1 broke (listed in current-feature.md).
+
+After that, the rest of Phase 4: switch Study, Test and the student Dashboard to `contentApi`.
+
+## Code architecture (as built)
+
+Admin Dashboard internals (`features/admin/dashboard/`: `mockAdminData.ts`, `rankings.ts`, `loader.ts`, `AdminSummaryTiles`, `AdminDashboardTables`) are described in the archived recap at the end of history.md. Users and profile code:
+
+- **Users list** (`features/admin/users/`):
+  - `listParams.ts`: `UsersQuery`, `SORT_OPTIONS` (6 per list), `parseUsersQuery`, `toSearchParams` (defaults omitted), `sortValue` ("name:asc").
+  - `loaders.ts`: `usersLoader` reads the URL and returns `{options, students|admins: page 1}`. `userLoader` calls `getUser` and 404s.
+  - `pages/UsersPage.tsx`:
+    - `setSearchParams(..., { replace: true })`.
+    - `searching` comes from `useNavigation()` on the same path.
+    - The tables are keyed by the search string.
+  - `components/UsersToolbar.tsx`:
+    - A Students|Admins `aria-pressed` group, a search box and a "Sort by" select.
+    - The search debounce is `SEARCH_DELAY_MS` = 300.
+    - The box follows URL changes it didn't make (the `urlQuery` state).
+  - `StudentsTable` / `AdminsTable` pass `loading: list.loading || searching` to `ListPanel`.
+  - `userCells.tsx` holds the shared Name, Email, Joined and View Profile cells. `paths.ts` exports `usersPaths`; `joinedFormat.ts` formats join dates.
+- **`ListPanel`** (`features/admin/content/components/ListPanel.tsx`) overlays the shared `Spinner` while `list.loading`. Content lists get it too.
+- **authApi** (`features/auth/authApi.ts`):
+  - Users list: `listStudents` and `listAdmins` take `{query, sort, direction, page}`, built on `listByRole`. `getUser` returns either kind.
+  - Profiles: `getStudentStatsFor`, `listStudentTests`, `updateStudent`, `sendStudentPasswordReset`, `deleteStudent(adminId, adminPassword, id)`.
+  - Seeds: `SEED_STUDENTS` (activity numbers copied from the admin dashboard's `STUDENT_ACTIVITY`) and `SEED_ADMINS`; `seedMockUsers()`, `resetMockAccounts()`.
+  - Reads don't `delay()`.
+  - Details are in current-feature.md.
+- **contentApi**: `createdBy(id)` and `cardsCreatedBy(id)`, with an optional creator id on `createSubject`, `createSet` and `createCard`. `paginate` is exported.
+- **Navbars**: there's no Account link (`StudentNavBar`, `AdminNavBar`). Both Dashboards end with an Account Settings button.
+- **New Card** (`NewCardPage` + `CardForm` + `FormShell`):
+  - On a full set the form is disabled: a `<fieldset disabled>` holds the fields, and Save is aria-disabled.
+  - "Set Full (N/MAX)" shows in `text-green-0` (user asked for light green).
+  - `MAX_CARDS_PER_SET` is back to 30.
+  - `authStyles.input` has disabled styles.
+- **Delete Account** shows admin-specific wording for admins (`DeleteAccountSection.tsx`), the user's text. The confirm dialog still mentions test history for admins too. Claude flagged it; no answer.
+
+## Decisions and their reasons
+
+- **Profile-page decisions** (data source, reset link, password-confirmed delete, layout): see current-feature.md. Don't re-ask.
+- **Users URL state replaces history entries**: the user wanted Back to leave the page rather than step through searches. Rejected: keeping filters out of the URL entirely; pushing entries.
+- **Sort is one 6-option menu**: the user switched from a field menu with a separate ↑/↓ button.
+- **Search covers names only**, typed live (300 ms). Rejected: also matching email; searching on Enter.
+- **Students-only and admins-only lists**, not mixed (admins have no score).
+- **Seed accounts live in `authApi`** (user), so they can log in (`first.last@example.com` / `password123`). Emails have their accents stripped (user).
+- **Mock reads don't delay**: the delays froze `/admin/dashboard` for about 1.6 s and broke Back. **A global spinner in `MainContent` is deferred to the backend** (user). Claude advised against replacing the `<Outlet>` with a spinner, because it would unmount the Users search box.
+- **Full-set New Card form is fully disabled**, not just refused by the API (user).
+- **The Account link was removed from both navbars** (user).
+
+## Open items
+
+1. **Profile pages, slices 2–3**, then the test-writer (current-feature.md).
+2. **8 failing tests from slice 1** (scores now computed, admin shape, `createSet`'s 3rd argument). The test-writer updates them.
+3. **Tests that fail only in full runs** (pages appear later than the tests wait): ContentPages "admin nav › opens the Subjects page from the nav", AdminDashboard "opens from /admin", 2 TestPages tests. Each passes alone. Fixing them changes tests, so ask the user before sending them to the test-writer.
+4. ~~Split the test-writer~~ **Done (2026-12-09, another session):** `test-writer` (Sonnet) writes; `test-runner` (Opus) reviews, runs, triages and owns test-todos.md. See CLAUDE.md. Today the old test-writer broke its rules once (it edited a test with a Python script); the runner's Bash rules are the same, so watch for it.
+5. The admin dashboard's `STUDENT_ACTIVITY` could come from `mockStudentActivity`, so there's one copy. Propose it; don't just do it.
+6. test-todos.md, open items:
+   - "Cards by Admin" renamed (dashboard work).
+   - The old dashboard failures: they pass now; ask before ticking.
+   - An invalid `?dir=` is treated as missing. Claude suggested leaving the behavior and ticking it.
+7. **Nothing from today has been checked in a browser**: the Users page, toolbar, spinner, New Card disabled state and the admin dashboard.
+8. Carried over:
+   - The 3 s timer is duplicated in `useNotice` / `FadingStatus`.
+   - A notice in `location.state` shows again on Back.
+   - No "Couldn't load" states.
+   - 404 unification deferred.
+   - The calendar's lightest green is close to an empty day.
+   - `SubjectTile` extras undecided.
+   - `ProfileSection` keeps its own copy of `joinedFormat`.
+   - Don't arm artifact watches without saying so.
+
+## Working with this user
+
+- Claude writes code; the user approves decisions (memory: review piece by piece). For a feature, ask with defaults (AskUserQuestion), then build **in slices**, pausing after each with a reading order. When they say "continue", build the next slice. Small clear requests can be built directly, flagging every choice Claude made.
+- They send messages mid-turn and edit files themselves (today: empty-state wording "There are no students named …", "Set Full" capitalization, a Create Admin rename they then reverted). Re-read before editing and keep their changes. **Parallel sessions happen**: say so when unrelated files change, and don't touch them.
+- Terse or ambiguous messages: when it's guessable, say which reading you chose. Otherwise ask (as with "remove search filters … in browser history").
+- **After a feature, run the `test-writer`, then the `test-runner` with its report** (CLAUDE.md), and `SendMessage` whichever is running about every change made mid-run. Show its findings and fix them only with approval; never edit its tests. Mention when it's waiting on a permission prompt.
+- Verify with `npx tsc -p .`, `npm run lint`, `npm run build` and `npm test` from `client/`. No `.at()`. Check color contrast (scoreTone's red-100 needs 19px bold).
+- They commit themselves: one past-tense paragraph, no subject line. Run `/refresh` only when they type it; it can't be started by Claude.
+- Explain causes plainly before fixing (e.g. why Back seemed stuck), and give a recommendation rather than a survey.
+
+## Verification status
+
+At the time of writing (2026-12-09, HEAD `ad436cb` plus uncommitted work):
+- `npx tsc -p .`: passes.
+- `npm run lint`: passes.
+- `npm run build`: passes (only the existing >500 kB chunk warning).
+- `npm test`: **8 failed, 1340 passed** (1348). All 8 are from slice 1, as expected (see Open item 2). Occasionally 2–5 more of the timing failures in Open item 3 appear.

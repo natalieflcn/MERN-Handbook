@@ -1,4 +1,5 @@
 import { useLoaderData } from "react-router";
+import { useAuth } from "../../../auth/useAuth";
 import * as contentApi from "../../../content/contentApi";
 import type { SubjectData } from "../loaders";
 import { paths } from "../paths";
@@ -11,6 +12,7 @@ import SetForm from "../components/SetForm";
 function NewSetPage() {
   const { subject } = useLoaderData<SubjectData>();
   const navigateWithNotice = useNavigateWithNotice();
+  const { user } = useAuth();
   const subjectPath = paths.subject(subject.slug);
 
   return (
@@ -29,7 +31,8 @@ function NewSetPage() {
       <SetForm
         defaultValues={{ title: "", description: "", status: "draft" }}
         withStatus={false}
-        save={(values) => contentApi.createSet(subject.id, values)}
+        // Counted toward the admin's "Sets created" on their profile.
+        save={(values) => contentApi.createSet(subject.id, values, user?.id)}
         onSaved={(set) =>
           navigateWithNotice(paths.set(subject.slug, set.slug), "Set created.")
         }

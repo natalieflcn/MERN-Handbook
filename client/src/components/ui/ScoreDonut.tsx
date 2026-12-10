@@ -8,6 +8,8 @@ const SIZES = {
   sm: { box: "size-14", text: "text-[13px]" },
   md: { box: "size-24", text: "text-xl" },
   lg: { box: "size-28", text: "text-2xl" },
+  // The admin dashboard's Platform Average.
+  xl: { box: "size-36", text: "text-3xl" },
 };
 
 // A ring filled to `score` percent, with the percentage in the middle. The

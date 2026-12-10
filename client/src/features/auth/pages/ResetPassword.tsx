@@ -13,6 +13,12 @@ import PasswordField from "../components/PasswordField";
 import { FormAlert } from "../components/FormMessages";
 import { busy, textLink } from "../components/authStyles";
 
+const backToLogin = (
+  <Link to="/login" className={textLink}>
+    Back to log in
+  </Link>
+);
+
 // /reset-password?token=… — the page a reset email links to. The token
 // says which reset this is; without one the link is broken, so there's
 // nothing to submit. (Mock: try ?token=expired for the failure message.)
@@ -23,8 +29,9 @@ function ResetPassword() {
   if (!token) {
     return (
       <AuthCard
-        title="Link invalid"
+        title="Link Invalid"
         description="This password reset link is invalid or has expired."
+        footer={backToLogin}
       >
         <ButtonLink to="/forgot-password" className="w-full">
           Request a new link
@@ -66,11 +73,6 @@ function ResetForm({ token }: { token: string }) {
     <AuthCard
       title="Reset your password"
       description="Choose a new password for your account."
-      footer={
-        <Link to="/login" className={textLink}>
-          Back to log in
-        </Link>
-      }
     >
       <form
         onSubmit={form.handleSubmit}

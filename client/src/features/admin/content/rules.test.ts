@@ -6,34 +6,28 @@ import {
   MAX_QUESTION_LENGTH,
   answerRules,
   descriptionRules,
-  nameRules,
   questionRules,
-  titleRules,
+  nameRules,
 } from "./rules";
 
 describe("content form rules", () => {
-  it("uses 60 characters for names and titles and 200 for descriptions", () => {
+  it("uses 60 characters for names (subjects' and sets') and 200 for descriptions", () => {
     expect(MAX_NAME_LENGTH).toBe(60);
     expect(MAX_DESCRIPTION_LENGTH).toBe(200);
   });
 
   it("asks for a value when the field is empty or only spaces", () => {
-    expect(nameRules.validate("")).toBe("Enter a name.");
     expect(nameRules.validate("   ")).toBe("Enter a name.");
-    expect(titleRules.validate("")).toBe("Enter a title.");
-    expect(titleRules.validate(" \n\t ")).toBe("Enter a title.");
+    expect(nameRules.validate("")).toBe("Enter a name.");
+    expect(nameRules.validate(" \n\t ")).toBe("Enter a name.");
     expect(descriptionRules.validate("")).toBe("Enter a description.");
     expect(descriptionRules.validate("  ")).toBe("Enter a description.");
   });
 
-  it("accepts a name or title of exactly 60 characters and refuses 61", () => {
+  it("accepts a name of exactly 60 characters and refuses 61", () => {
     expect(nameRules.validate("a".repeat(60))).toBe(true);
     expect(nameRules.validate("a".repeat(61))).toBe(
       "Keep the name to 60 characters or fewer.",
-    );
-    expect(titleRules.validate("a".repeat(60))).toBe(true);
-    expect(titleRules.validate("a".repeat(61))).toBe(
-      "Keep the title to 60 characters or fewer.",
     );
   });
 
@@ -81,7 +75,7 @@ describe("content form rules", () => {
     expect(questionRules.validate("What is a closure?")).toBe(true);
     expect(answerRules.validate("A function plus its scope.")).toBe(true);
     expect(nameRules.validate("JavaScript")).toBe(true);
-    expect(titleRules.validate("Closures")).toBe(true);
+    expect(nameRules.validate("Closures")).toBe(true);
     expect(descriptionRules.validate("How functions remember scope.")).toBe(
       true,
     );

@@ -318,4 +318,68 @@ describe("Account Settings", () => {
       student.id,
     );
   });
+  describe("Delete Account dialog reopened after closing", () => {
+    async function openIt(user: ReturnType<typeof renderAuthApp>["user"]) {
+      await user.click(
+        within(section("Delete Account")).getByRole("button", {
+          name: "Delete account",
+        }),
+      );
+    }
+
+    it("starts with an empty password and no error after Cancel", async () => {
+      const { user } = renderAuthApp("/account", student);
+      const dialog = screen.getByRole("dialog", { hidden: true });
+      const password = () => within(dialog).getByLabelText("Password");
+      await openIt(user);
+      await user.type(password(), "wrong");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Delete account" }),
+      );
+      expect(
+        await within(dialog).findByText("That password is incorrect."),
+      ).toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      expect(dialog).not.toHaveAttribute("open");
+      await openIt(user);
+      expect(dialog).toHaveAttribute("open");
+      expect(password()).toHaveValue("");
+      expect(
+        within(dialog).queryByText("That password is incorrect."),
+      ).not.toBeInTheDocument();
+      expect(password()).not.toHaveAttribute("aria-invalid");
+    });
+
+    it("drops a half-typed password after a backdrop click", async () => {
+      const { user } = renderAuthApp("/account", student);
+      const dialog = screen.getByRole("dialog", { hidden: true });
+      await openIt(user);
+      await user.type(within(dialog).getByLabelText("Password"), "half");
+      await user.click(dialog);
+      expect(dialog).not.toHaveAttribute("open");
+      await openIt(user);
+      expect(within(dialog).getByLabelText("Password")).toHaveValue("");
+    });
+
+    it("drops an Enter your password. error after Esc", async () => {
+      const { user } = renderAuthApp("/account", student);
+      const dialog = screen.getByRole("dialog", {
+        hidden: true,
+      }) as HTMLDialogElement;
+      await openIt(user);
+      await user.click(
+        within(dialog).getByRole("button", { name: "Delete account" }),
+      );
+      expect(within(dialog).getByLabelText("Password")).toHaveAccessibleDescription(
+        "Enter your password.",
+      );
+      // jsdom doesn't fire Esc's events, so do it by hand.
+      act(() => dialog.close());
+      await openIt(user);
+      expect(
+        within(dialog).getByLabelText("Password"),
+      ).not.toHaveAccessibleDescription("Enter your password.");
+    });
+  });
 });

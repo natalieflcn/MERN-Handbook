@@ -5,6 +5,7 @@ import ButtonLink from "../../../../components/ui/ButtonLink";
 import { cell, textLink } from "../../../dashboard/components/tableStyles";
 import * as contentApi from "../../../content/contentApi";
 import {
+  DEFAULT_SET_OPTIONS,
   MAX_CARDS_PER_SET,
   type Page,
   type SetSummary,
@@ -19,9 +20,13 @@ import ContentTable from "../components/ContentTable";
 import DeleteAction from "../components/DeleteAction";
 import ListPanel from "../components/ListPanel";
 import RowActions from "../components/RowActions";
+import ListToolbar from "../components/ListToolbar";
+import { SET_SORTS } from "../sortOptions";
 import StatusBadge from "../components/StatusBadge";
 
 // /admin/content/:subjectSlug: one subject and its sets, ten to a page.
+// The toolbar over the sets searches them by name and sorts them by name
+// or number of cards (A–Z to start); both reset when the page is left.
 // "Add set" and "Edit Subject" sit by the title; each set row has Edit and
 // Delete; a "Delete this subject" button sits at the bottom right.
 function SubjectPage() {
@@ -46,7 +51,7 @@ function SubjectPage() {
               to={paths.editSubject(subject.slug)}
               variant="secondary"
             >
-              Edit Subject
+              Edit subject
             </ButtonLink>
           </>
         }
@@ -102,56 +107,76 @@ function SetsList({
   initial: Page<SetSummary>;
   onSetDeleted: (title: string) => void;
 }) {
-  const list = usePagedList(initial, (page) =>
-    contentApi.listSets(subjectId, page),
+  const list = usePagedList(
+    initial,
+    (page, options) => contentApi.listSets(subjectId, page, options),
+    DEFAULT_SET_OPTIONS,
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   return (
-    <ListPanel
-      title="Sets"
-      noun="set"
-      list={{ ...list, itemCount: list.items.length }}
-      empty="No sets yet. Add one to start writing cards."
-      headingRef={headingRef}
-    >
-      <ContentTable columns={["Set", "Status", "Cards"]}>
-        {list.items.map((set) => (
-          <tr key={set.id}>
-            <th scope="row" className={`${cell} text-left font-semibold`}>
-              <Link to={paths.set(subjectSlug, set.slug)} className={textLink}>
-                {set.title}
-              </Link>
-              <span className="mt-0.5 block text-[13px] font-normal text-muted-200">
-                {set.description}
-              </span>
-            </th>
-            <td className={cell}>
-              <StatusBadge status={set.status} />
-            </td>
-            <td className={`${cell} whitespace-nowrap tabular-nums`}>
-              {set.cardCount}
-              <span className="text-muted-200"> / {MAX_CARDS_PER_SET}</span>
-            </td>
-            <td className={cell}>
-              <RowActions
-                kind="set"
-                name={set.title}
-                browseTo={paths.set(subjectSlug, set.slug)}
-                editTo={paths.editSet(subjectSlug, set.slug)}
-                deleteDetails={setDeleteDetails(set)}
-                onDelete={() => contentApi.deleteSet(subjectId, set.id)}
-                onDeleted={async () => {
-                  await list.reload();
-                  onSetDeleted(set.title);
-                  headingRef.current?.focus();
-                }}
-              />
-            </td>
-          </tr>
-        ))}
-      </ContentTable>
-    </ListPanel>
+    <div className="flex flex-col gap-6">
+      <ListToolbar
+        searchLabel="Search sets"
+        onSearch={(query) => void list.update({ query })}
+        sortOptions={SET_SORTS}
+        sort={list.options.sort}
+        direction={list.options.direction}
+        onSort={({ sort, direction }) => void list.update({ sort, direction })}
+      />
+      <ListPanel
+        title="Sets"
+        noun="set"
+        list={{ ...list, itemCount: list.items.length }}
+        announceCount
+        empty={
+          list.shownOptions.query
+            ? `No sets match “${list.shownOptions.query}”.`
+            : "No sets yet. Add one to start writing cards."
+        }
+        headingRef={headingRef}
+      >
+        <ContentTable columns={["Set", "Status", "Cards"]}>
+          {list.items.map((set) => (
+            <tr key={set.id}>
+              <th scope="row" className={`${cell} text-left font-semibold`}>
+                <Link
+                  to={paths.set(subjectSlug, set.slug)}
+                  className={textLink}
+                >
+                  {set.title}
+                </Link>
+                <span className="mt-0.5 block text-[13px] font-normal text-muted-200">
+                  {set.description}
+                </span>
+              </th>
+              <td className={cell}>
+                <StatusBadge status={set.status} />
+              </td>
+              <td className={`${cell} whitespace-nowrap tabular-nums`}>
+                {set.cardCount}
+                <span className="text-muted-200"> / {MAX_CARDS_PER_SET}</span>
+              </td>
+              <td className={cell}>
+                <RowActions
+                  kind="set"
+                  name={set.title}
+                  browseTo={paths.set(subjectSlug, set.slug)}
+                  editTo={paths.editSet(subjectSlug, set.slug)}
+                  deleteDetails={setDeleteDetails(set)}
+                  onDelete={() => contentApi.deleteSet(subjectId, set.id)}
+                  onDeleted={async () => {
+                    await list.reload();
+                    onSetDeleted(set.title);
+                    headingRef.current?.focus();
+                  }}
+                />
+              </td>
+            </tr>
+          ))}
+        </ContentTable>
+      </ListPanel>
+    </div>
   );
 }
 

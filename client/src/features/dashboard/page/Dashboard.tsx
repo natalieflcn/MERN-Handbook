@@ -48,7 +48,7 @@ function Dashboard() {
       <TestHistory sets={testedSets} />
 
       <div className="flex justify-end">
-        <ButtonLink to="/account">Account Settings</ButtonLink>
+        <ButtonLink to="/account">Account settings</ButtonLink>
       </div>
     </div>
   );

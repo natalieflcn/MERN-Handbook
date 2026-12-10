@@ -128,32 +128,32 @@ function TestResults({
         className="lg:col-start-2 lg:row-start-2"
       />
 
-      <ReviewGroup
-        title="Needs Review"
-        grades="1 or 2"
-        responses={results.needsWork}
-        cardsById={cardsById}
-        name={reviewName}
-        empty="Nothing here: every answer was graded 3 or 4."
-      />
+      {
+        <ReviewGroup
+          title="Needs Review"
+          grades="1 or 2"
+          responses={results.needsWork}
+          cardsById={cardsById}
+          name={reviewName}
+        />
+      }
       <ReviewGroup
         title="Strengths"
         grades="3 or 4"
         responses={results.strong}
         cardsById={cardsById}
         name={reviewName}
-        empty="Nothing here yet. Study this set, then test again."
       />
 
       <div className="mt-2 flex flex-wrap gap-3 lg:col-span-2">
         <button type="button" onClick={onRetake} className={buttonClass()}>
-          Retake Test
+          Retake test
         </button>
         <ButtonLink to={`/study/${subject.id}/${set.id}`} variant="secondary">
-          Study This Set
+          Study this set
         </ButtonLink>
         <ButtonLink to={`/test/${subject.id}`} variant="secondary">
-          Choose Another Set
+          Choose another set
         </ButtonLink>
       </div>
     </div>
@@ -256,7 +256,6 @@ function ReviewGroup({
   responses,
   cardsById,
   name,
-  empty,
 }: {
   title: string;
   // Which grades the group holds, as words: "1 or 2".
@@ -264,9 +263,10 @@ function ReviewGroup({
   responses: TestResponse[];
   cardsById: Map<string, Flashcard>;
   name: string;
-  empty: string;
 }) {
   const headingId = useId();
+
+  if (responses.length === 0) return null;
 
   return (
     <section aria-labelledby={headingId} className={`${panel} lg:col-span-2`}>
@@ -293,52 +293,48 @@ function ReviewGroup({
         )}
       </div>
 
-      {responses.length === 0 ? (
-        <p className="mt-3 text-[15px] text-muted-100">{empty}</p>
-      ) : (
-        <ul className="mt-4 flex flex-col gap-2">
-          {responses.map((r) => {
-            const card = cardsById.get(r.cardId);
-            if (!card) return null;
-            const g = gradeOption(r.grade);
-            return (
-              <li key={r.cardId}>
-                <details
-                  name={name}
-                  className="group rounded-xl border border-line-200 bg-surface-200"
-                >
-                  <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-4 hover:bg-surface-300 group-open:rounded-b-none motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 [&::-webkit-details-marker]:hidden">
-                    <span
-                      className={`grid size-7 flex-none place-items-center rounded-md border text-[13px] font-bold ${g.chipClass}`}
-                    >
-                      <span aria-hidden="true">{g.value}</span>
-                      <span className="sr-only">
-                        Graded {g.value}, {g.label}:
-                      </span>
+      <ul className="mt-4 flex flex-col gap-2">
+        {responses.map((r) => {
+          const card = cardsById.get(r.cardId);
+          if (!card) return null;
+          const g = gradeOption(r.grade);
+          return (
+            <li key={r.cardId}>
+              <details
+                name={name}
+                className="group rounded-xl border border-line-200 bg-surface-200"
+              >
+                <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-4 hover:bg-surface-300 group-open:rounded-b-none motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 [&::-webkit-details-marker]:hidden">
+                  <span
+                    className={`grid size-7 flex-none place-items-center rounded-md border text-[13px] font-bold ${g.chipClass}`}
+                  >
+                    <span aria-hidden="true">{g.value}</span>
+                    <span className="sr-only">
+                      Graded {g.value}, {g.label}:
                     </span>
-                    <span className="min-w-0 flex-1 font-semibold text-light-0">
-                      {card.question}
+                  </span>
+                  <span className="min-w-0 flex-1 font-semibold text-light-0">
+                    {card.question}
+                  </span>
+                  {r.expired && (
+                    <span className="flex-none rounded-full border border-red-edge bg-red-tint px-2.5 py-0.5 font-mono text-[12px] text-red-0">
+                      Expired
                     </span>
-                    {r.expired && (
-                      <span className="flex-none rounded-full border border-red-edge bg-red-tint px-2.5 py-0.5 font-mono text-[12px] text-red-0">
-                        Expired
-                      </span>
-                    )}
-                  </summary>
-                  <div className="border-t border-line-300 px-4 py-4 sm:pl-14">
-                    <p className="font-mono text-[12px] tracking-[0.12em] text-green-0">
-                      ANSWER
-                    </p>
-                    <p className="mt-2 text-[15px] text-light-200">
-                      {card.answer}
-                    </p>
-                  </div>
-                </details>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  )}
+                </summary>
+                <div className="border-t border-line-300 px-4 py-4 sm:pl-14">
+                  <p className="font-mono text-[12px] tracking-[0.12em] text-green-0">
+                    ANSWER
+                  </p>
+                  <p className="mt-2 text-[15px] text-light-200">
+                    {card.answer}
+                  </p>
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

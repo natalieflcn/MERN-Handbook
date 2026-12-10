@@ -117,24 +117,62 @@ describe("usersLoader", () => {
 });
 
 describe("userLoader", () => {
-  it("sends the student the URL names", async () => {
+  it("sends the student the URL names, with their stats and first page of tests", async () => {
     const maya = (await authApi.listStudents({ ...students, page: 1 }))
       .items[0];
     expect(await userLoader(args("", { userId: maya.id }))).toEqual({
       user: maya,
+      stats: await authApi.getStudentStatsFor(maya.id),
+      tests: await authApi.listStudentTests(maya.id, 1),
     });
   });
 
-  it("sends the admin the URL names, so admins have profiles too", async () => {
+  it("sends only page 1 of a student's tests when they have more", async () => {
+    const zara = (
+      await authApi.listStudents({ ...students, query: "zara", page: 1 })
+    ).items[0];
+    const data = await userLoader(args("", { userId: zara.id }));
+    if (!("stats" in data)) throw new Error("Expected a student's data.");
+    expect(data.tests).toMatchObject({ page: 1, total: 27, pageCount: 3 });
+    expect(data.tests.items).toHaveLength(10);
+    expect(data.stats).toMatchObject({ testsTaken: 27, average: 100 });
+  });
+
+  it("sends a student with no tests an empty first page and null average", async () => {
+    const maya = (await authApi.listStudents({ ...students, page: 1 }))
+      .items[0];
+    const data = await userLoader(args("", { userId: maya.id }));
+    if (!("stats" in data)) throw new Error("Expected a student's data.");
+    expect(data.tests).toMatchObject({ items: [], total: 0, page: 1 });
+    expect(data.stats).toMatchObject({ testsTaken: 0, average: null });
+  });
+
+  it("sends the admin the URL names, so admins have profiles too, with no stats or tests", async () => {
     const [daniel] = (await authApi.listAdmins({ ...students, page: 1 })).items;
     expect(await userLoader(args("", { userId: daniel.id }))).toEqual({
       user: daniel,
     });
 
     const made = await authApi.createAdmin("grace@example.com", "pass1234");
-    expect(await userLoader(args("", { userId: made.id }))).toMatchObject({
-      user: { id: made.id, role: "admin", cardsCreated: 0 },
+    expect(await userLoader(args("", { userId: made.id }))).toEqual({
+      user: expect.objectContaining({
+        id: made.id,
+        role: "admin",
+        subjectsCreated: 0,
+        setsCreated: 0,
+        cardsCreated: 0,
+      }),
     });
+  });
+
+  it("throws a 404 for a student deleted by an admin", async () => {
+    const [nina] = (
+      await authApi.listAdmins({ ...students, query: "nina", page: 1 })
+    ).items;
+    const maya = (await authApi.listStudents({ ...students, page: 1 }))
+      .items[0];
+    await authApi.deleteStudent(nina.id, "password123", maya.id);
+    await expectUserNotFound(userLoader(args("", { userId: maya.id })));
   });
 
   it("throws a 404 with a link back to Users for an unknown id", async () => {

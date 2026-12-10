@@ -1,3 +1,4 @@
+import { useAuth } from "../../../auth/useAuth";
 import * as contentApi from "../../../content/contentApi";
 import { paths } from "../paths";
 import { useNavigateWithNotice } from "../useNotice";
@@ -8,6 +9,7 @@ import SubjectForm from "../components/SubjectForm";
 // its page.
 function NewSubjectPage() {
   const navigateWithNotice = useNavigateWithNotice();
+  const { user } = useAuth();
 
   return (
     <FormPage
@@ -18,7 +20,8 @@ function NewSubjectPage() {
       <SubjectForm
         defaultValues={{ name: "", description: "", status: "draft" }}
         withStatus={false}
-        save={contentApi.createSubject}
+        // Counted toward the admin's "Subjects created" on their profile.
+        save={(values) => contentApi.createSubject(values, user?.id)}
         onSaved={(subject) =>
           navigateWithNotice(paths.subject(subject.slug), "Subject created.")
         }

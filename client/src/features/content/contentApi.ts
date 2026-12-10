@@ -1,6 +1,8 @@
 import { SUBJECTS } from "../study/data/mockStudyData";
 import {
   CONTENT_PAGE_SIZE,
+  DEFAULT_SET_OPTIONS,
+  DEFAULT_SUBJECT_OPTIONS,
   MAX_CARDS_PER_SET,
   type AdminSet,
   type AdminSubject,
@@ -8,8 +10,11 @@ import {
   type Flashcard,
   type Page,
   type SetInput,
+  type SetListOptions,
   type SetSummary,
   type SetUpdate,
+  type SortDirection,
+  type SubjectListOptions,
   type SubjectInput,
   type SubjectSummary,
   type SubjectUpdate,
@@ -105,7 +110,8 @@ function sameText(a: string, b: string) {
 }
 
 // Page `page` of `all`, clamped to a real page (page 1 of an empty list).
-function paginate<T>(all: T[], page: number): Page<T> {
+// Also used by authApi's student list.
+export function paginate<T>(all: T[], page: number): Page<T> {
   const pageCount = Math.max(1, Math.ceil(all.length / CONTENT_PAGE_SIZE));
   const real = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
   const start = (real - 1) * CONTENT_PAGE_SIZE;
@@ -185,7 +191,7 @@ function checkSetTitle(
 ) {
   if (subject.sets.some((s) => s.id !== exceptId && sameText(s.title, title))) {
     throw new ContentError(
-      `${subject.name} already has a set with this title.`,
+      `${subject.name} already has a set with this name.`,
       "title",
     );
   }
@@ -223,11 +229,49 @@ function renamedSlug(
 
 // ---- Subjects ---------------------------------------------------------
 
-// GET /api/admin/subjects?page=N, in the order they were created.
+// Whether `text` contains the search `query`, anywhere and ignoring case
+// (the backend's `ILIKE '%' || $1 || '%'`). An empty query matches all.
+function matchesQuery(text: string, query: string): boolean {
+  return text.toLowerCase().includes(query.trim().toLowerCase());
+}
+
+// Sorts rows by name, or by a count with ties broken by name A–Z (the
+// backend's `ORDER BY set_count DESC, name ASC`). Names ignore case, and
+// numbers in them sort by value (user's choice): "Week 2" before
+// "Week 10". Postgres needs an ICU collation with `kn-true` for this.
+function sortRows<T>(
+  rows: T[],
+  name: (row: T) => string,
+  count: ((row: T) => number) | null,
+  direction: SortDirection,
+): T[] {
+  const sign = direction === "asc" ? 1 : -1;
+  const byName = (a: T, b: T) =>
+    name(a).localeCompare(name(b), undefined, { sensitivity: "base" });
+  return [...rows].sort((a, b) =>
+    count ? sign * (count(a) - count(b)) || byName(a, b) : sign * byName(a, b),
+  );
+}
+
+// GET /api/admin/subjects?page=N&query=…&sort=…&direction=…
+// `query` narrows the list to subjects whose name contains it; `sort`
+// orders it by name or by number of sets.
 export async function listSubjects(
   page: number,
+  options: SubjectListOptions = DEFAULT_SUBJECT_OPTIONS,
 ): Promise<Page<SubjectSummary>> {
-  return paginate(subjects.map(summarizeSubject), page);
+  const matches = subjects
+    .filter((subject) => matchesQuery(subject.name, options.query))
+    .map(summarizeSubject);
+  return paginate(
+    sortRows(
+      matches,
+      (s) => s.name,
+      options.sort === "sets" ? (s) => s.setCount : null,
+      options.direction,
+    ),
+    page,
+  );
 }
 
 // GET /api/admin/subjects?slug=… : the subject a URL names.
@@ -238,10 +282,42 @@ export async function findSubjectBySlug(
   return subject && summarizeSubject(subject);
 }
 
+// ---- Who created what -------------------------------------------------
+
+export interface CreatedCounts {
+  subjects: number;
+  sets: number;
+  cards: number;
+}
+
+// How many subjects, sets and cards each admin (by id) has added since
+// the app loaded. Kept apart from the content, so deleting something
+// doesn't lower the count. The backend will store who created each row
+// instead, and take the admin from the session rather than an argument.
+const created = new Map<string, CreatedCounts>();
+
+// For authApi's admin list and profiles: what `userId` has added.
+export function createdBy(userId: string): CreatedCounts {
+  return { subjects: 0, sets: 0, cards: 0, ...created.get(userId) };
+}
+
+export function cardsCreatedBy(userId: string): number {
+  return createdBy(userId).cards;
+}
+
+function countCreated(userId: string | undefined, kind: keyof CreatedCounts) {
+  if (!userId) return;
+  const counts = createdBy(userId);
+  counts[kind] += 1;
+  created.set(userId, counts);
+}
+
 // POST /api/admin/subjects. A draft with no sets; names are unique,
-// ignoring case. The slug is made from the name.
+// ignoring case. The slug is made from the name. `createdByUser`: the
+// admin adding it.
 export async function createSubject(
   input: SubjectInput,
+  createdByUser?: string,
 ): Promise<SubjectSummary> {
   await delay();
   const name = input.name.trim();
@@ -256,6 +332,7 @@ export async function createSubject(
     sets: [],
   };
   subjects.push(subject);
+  countCreated(createdByUser, "subjects");
   return summarizeSubject(subject);
 }
 
@@ -294,14 +371,24 @@ export async function deleteSubject(subjectId: string): Promise<void> {
 
 // ---- Sets -------------------------------------------------------------
 
-// GET /api/admin/subjects/:subjectId/sets?page=N
+// GET /api/admin/subjects/:subjectId/sets?page=N&query=…&sort=…&direction=…
+// `query` narrows the list to sets whose title contains it; `sort`
+// orders it by title or by number of cards.
 export async function listSets(
   subjectId: string,
   page: number,
+  options: SetListOptions = DEFAULT_SET_OPTIONS,
 ): Promise<Page<SetSummary>> {
-  const subject = storedSubject(subjectId);
+  const matches = storedSubject(subjectId)
+    .sets.filter((set) => matchesQuery(set.title, options.query))
+    .map((set) => summarizeSet(subjectId, set));
   return paginate(
-    subject.sets.map((set) => summarizeSet(subjectId, set)),
+    sortRows(
+      matches,
+      (s) => s.title,
+      options.sort === "cards" ? (s) => s.cardCount : null,
+      options.direction,
+    ),
     page,
   );
 }
@@ -320,9 +407,11 @@ export async function findSetBySlug(
 
 // POST /api/admin/subjects/:subjectId/sets. A draft with no cards. Titles
 // are unique within their subject, ignoring case, and so are slugs.
+// `createdByUser`: the admin adding it.
 export async function createSet(
   subjectId: string,
   input: SetInput,
+  createdByUser?: string,
 ): Promise<SetSummary> {
   await delay();
   const subject = storedSubject(subjectId);
@@ -338,6 +427,7 @@ export async function createSet(
     cards: [],
   };
   subject.sets.push(set);
+  countCreated(createdByUser, "sets");
   return summarizeSet(subjectId, set);
 }
 
@@ -404,11 +494,13 @@ export async function getCard(
 }
 
 // POST /api/admin/subjects/:subjectId/sets/:setId/cards. Added at the end
-// of the set. A full set (MAX_CARDS_PER_SET) refuses more.
+// of the set. A full set (MAX_CARDS_PER_SET) refuses more. `createdByUser` is
+// the admin adding it.
 export async function createCard(
   subjectId: string,
   setId: string,
   input: CardInput,
+  createdByUser?: string,
 ): Promise<Flashcard> {
   await delay();
   const set = storedSet(subjectId, setId);
@@ -424,6 +516,7 @@ export async function createCard(
     answer: input.answer.trim(),
   };
   set.cards.push(card);
+  countCreated(createdByUser, "cards");
   return { ...card };
 }
 
@@ -457,4 +550,5 @@ export async function deleteCard(
 export function resetMockContent() {
   subjects = seed();
   nextId = 1;
+  created.clear();
 }

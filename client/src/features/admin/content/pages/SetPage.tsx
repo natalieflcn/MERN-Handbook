@@ -61,7 +61,7 @@ function SetPage() {
                 )}
               >
                 <FiPlus aria-hidden="true" />
-                Add Card{" "}
+                Add card{" "}
                 <span className="sr-only">
                   (this set is full: a set holds at most {MAX_CARDS_PER_SET}{" "}
                   cards)
@@ -70,14 +70,14 @@ function SetPage() {
             ) : (
               <ButtonLink to={paths.newCard(subject.slug, set.slug)}>
                 <FiPlus aria-hidden="true" />
-                Add Card
+                Add card
               </ButtonLink>
             )}
             <ButtonLink
               to={paths.editSet(subject.slug, set.slug)}
-              variant="neutral"
+              variant="secondary"
             >
-              Edit Set
+              Edit set
             </ButtonLink>
           </>
         }

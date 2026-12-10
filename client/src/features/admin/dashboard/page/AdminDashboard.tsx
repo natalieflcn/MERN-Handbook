@@ -78,7 +78,7 @@ function AdminDashboard() {
       <CardsByAdmin admins={cardsByAdmin} />
 
       <div className="flex justify-end">
-        <ButtonLink to="/admin/account">Account Settings</ButtonLink>
+        <ButtonLink to="/admin/account">Account settings</ButtonLink>
       </div>
     </div>
   );

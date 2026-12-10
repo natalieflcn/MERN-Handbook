@@ -21,3 +21,90 @@
 - [x] **Open question: 14 Edit Subject tests wait for an h1 "Edit Subject"** (client/src/features/admin/content/pages/EditSubjectPage.tsx:19)
   Tests: ContentPages.test.tsx › Edit Subject form › (12 tests through `open()`), › Subjects page › opens a subject's edit page from its row, › Subject page › opens the New Set page and the Edit Subject page from the header, › URLs from slugs › keeps a seeded subject's URL after a case-only rename / saves a new subject by id…
   The page title is now `Edit ${subject.name}` ("Edit JavaScript"). It's in the diff but wasn't part of the changes the test-writer was asked to cover, so the tests were left alone. If the new title is intended, update `open()` and the other `heading("Edit Subject")` waits to `heading(\`Edit ${name}\`)` (Edit Set still says "Edit Set": decide whether it should match).
+
+## 2026-12-09: New Card form disabled when the set is full
+
+- [x] **Open question: Create Admin Account section renamed to "Create New Admin"** (client/src/features/account/components/CreateAdminSection.tsx:40)
+  Test: AccountSettings.test.tsx › Account Settings › lets an admin create another admin who can log in
+  Expected a region named "Create Admin Account", got none (the section title is now "Create New Admin"). This edit appeared in the working tree during the test run. It isn't part of the New Card feature, so the test was left alone. If the rename is intended, update `section("Create Admin Account")` in that test (and the "Create Admin Account" wording in project-overview.md and the AccountSettings.tsx comment).
+
+## 2026-12-09: Admin Users page (draft) and student profile placeholder
+
+- [x] **Open question: seeded emails keep accented letters** (client/src/features/auth/authApi.ts, `seedMockStudents`)
+  Tests: none (the seeded order and names are checked in authApi.test.ts › student list › seeds 25 students, newest first, ten to a page)
+  "Tomás Silva" and "Chloé Dubois" get `tomás.silva@example.com` and `chloé.dubois@example.com`. This follows the description (lowercased, spaces to dots), but real systems often reject or normalize non-ASCII local parts. Decide whether to strip accents (e.g. `normalize("NFD").replace(/\p{Diacritic}/gu, "")`) or leave them.
+- [x] **Follow-up: Users page and listStudents tests will need redoing after the redesign** (search, sort, Students/Admins switch, `listUsers` with options)
+  Tests: UsersPages.test.tsx › Users page › (all), authApi.test.ts › student list › (all), loaders.test.ts › usersLoader › (all)
+  These were written against the draft API (`listStudents(page)`, students only, newest first) and will break or go stale when it becomes `listUsers(options)`. Rerun the test-writer once the new version is built.
+
+## 2026-12-09: Admin dashboard (dummy data)
+
+- [x] **Open question: Most Improved says "+1 pts" for a one-point gain** (client/src/features/admin/dashboard/components/AdminDashboardTables.tsx, MostImproved's Gain cell)
+  Tests: none pin it (AdminDashboardTables.test.tsx › MostImproved checks "+14 pts")
+  The rest of the dashboard pluralizes with `plural()`. "pts" is an abbreviation, so "+1 pts" may be fine; decide whether a gain of 1 should read "+1 pt".
+  No longer applies: Most Improved was removed from the admin dashboard (2026-12-09).
+- [x] **Open question: the dashboard's dummy admins aren't the Users page's seeded admins** (client/src/features/admin/dashboard/mockAdminData.ts, `ADMINS`, vs client/src/features/auth/authApi.ts, `SEED_ADMINS`)
+  Tests: none
+  The dummy students match the Users page's seeded students (same names and join days), but Cards by Admin lists Riley Park, Marcus Reid, Elena Vos and Theo Grant, while the Users page seeds Nina Ortiz, Marcus Reid, Elena Petrova, Kofi Asante, Ruth Abernathy and Daniel Park (with different card counts). Decide whether the admin rows should match too, now that the Users page has admins.
+  Resolved: the dashboard's admins now come from authApi.listAdmins, so Cards by Admin lists the seeded admins with their real card counts (2026-12-09).
+
+## 2026-12-09: Admin dashboard (real people and content, dummy activity)
+
+- [x] **Open question: "Cards by Admin" panel renamed to "Created Cards"** (client/src/features/admin/dashboard/components/AdminDashboardTables.tsx:288, `CardsByAdmin`'s `title`)
+  Tests: AdminDashboardTables.test.tsx › CardsByAdmin › shows each admin's email, cards created and join date; AdminDashboard.test.tsx › admin dashboard page › shows the study and test calendars, then the six tables, in order / fills each table with the loader's rows / shows the seeded people and content / links each admin to their profile, without a View Profile link
+  Expected a region named "Cards by Admin" (the change brief: "Cards by Admin columns: Admin, Email, Cards Created, Joined" and the six-table order ending in "Cards by Admin"), got "Created Cards". The title, and a shorter ⓘ text ("How many cards each admin has created."), changed in the working tree while the tests were being written, and nobody mentioned it. The tests were left failing.
+  If the rename is intended, change "Cards by Admin" to "Created Cards" in `TABLES` and `section("Cards by Admin")` in AdminDashboard.test.tsx, and in `panel("Cards by Admin")` in AdminDashboardTables.test.tsx. Note the component is still called `CardsByAdmin` and the loader field `cardsByAdmin`; "Created Cards" also sits close to the summary tile "Cards Created".
+  Resolved: the user chose "Cards Created by Admins"; the 5 tests now use that title and also check the current ⓘ text (2026-12-09).
+
+## 2026-12-09: Admin Users page redesign (Students/Admins, search, sort, admin profiles)
+
+- [x] **Resolution note for "seeded emails keep accented letters" (2026-12-09 Admin Users page draft, above):** the user chose to strip the accents. authApi.ts now gives `tomas.silva@example.com` / `chloe.dubois@example.com` and keeps the accents in the names. Covered by authApi.test.ts › seedMockUsers › strips accents from seeded emails but keeps them in names, and UsersPages.test.tsx › Students list › shows an accented name with its accent-free seeded email. The test-writer only appends to this file, so tick that item, and the "Users page and listStudents tests will need redoing" follow-up under the same heading (now done), when you review this.
+
+- [x] **Sort, search and list changes replace the history entry instead of pushing a sort change** (client/src/features/admin/users/pages/UsersPage.tsx:23-27)
+  Test: UsersPages.test.tsx › sorting › adds a history entry, so Back returns to the previous sort
+  Expected Back after picking "Sort: Name Z–A" to return to /admin/users, got no movement (URL stays ?sort=name&dir=desc), because `change` always calls `setSearchParams(..., { replace: true })`. Rule: the feature brief says the search box updates the URL "with replace" and picking a sort "updates the URL with push". UsersPage.tsx changed during the test run (its new comment says every change replaces, so Back leaves the Users page), so this may be an intended change the brief didn't mention. Unsure.
+  Suggested fix: if push for sorts and list switches is still wanted, restore the `replace` parameter (`(next, replace = false)`) and pass `true` only from the search debounce. If replace everywhere is intended, change that test to expect Back to leave the Users page.
+
+- [x] **The search box keeps old text when the URL changes under it, then writes it back** (client/src/features/admin/users/components/UsersToolbar.tsx:31-39)
+  Test: UsersPages.test.tsx › URL changes from outside the toolbar › clears the search box and keeps the plain list after the nav's Users link
+  On /admin/users?q=maya, clicking the nav's Users link goes to /admin/users, but the box still says "maya" (its state is only set from the URL on mount) and 300 ms later the debounce effect sees "maya" ≠ "" and replaces the URL with ?q=maya again. Expected the box to show "" and the URL to stay /admin/users. Not stated in the brief, so unsure. The same thing would happen after Back between two list URLs if sort changes push again (item above).
+  Suggested fix: resync the text when `options.query` changes from outside, e.g. keep the last URL query in a ref and `setText(options.query)` when it differs, or key UsersToolbar by the search string so it remounts on each URL change (that also drops focus, so the ref approach is gentler).
+
+- [ ] **Open question: an invalid `dir` is treated as missing.** `?sort=name&dir=sideways` gives Name A–Z (dir falls back to defaultDirection), not newest joined. The brief only says a missing dir takes the default and an unknown sort+direction pair falls back to newest joined. Not tested; decide which you want.
+
+- [ ] **Not from this feature: 5 admin dashboard tests fail in the full run** (AdminDashboard.test.tsx, 4 tests; AdminDashboardTables.test.tsx › CardsByAdmin › shows each admin's email, cards created and join date)
+  They can't find a region named "Cards by Admin", and one section-order assertion differs. Those test files changed at 15:04 and 17:30, during this run, so this looks like work in progress elsewhere. Left alone.
+
+- [x] **Resolution note for the two Users items above (tick both):**
+  - History: the user decided every search, sort and Students/Admins change replaces the history entry. The push test is replaced by UsersPages.test.tsx › sorting / switching lists › replaces the history entry, so Back leaves Users for the page before it, and › switching lists › takes one Back to leave Users after a search, a sort and a switch. All pass.
+  - Search box: fixed in UsersToolbar.tsx (the box follows URL changes it didn't make). › URL changes from outside the toolbar › clears the search box … after the nav's Users link passes. Added › searching › keeps the text as typed across a pause, trailing space included ("maya " then "c" reads "maya c").
+
+## 2026-12-09: Admin content search and sort (Subjects list, a subject's Sets list)
+
+- [ ] **Pending: page-level search and sort tests for Subjects and Sets.** Held back on purpose while the layout changes (a toolbar with search and a Sort menu above ListPanel; ListPanel's `search` prop removed). Once it lands, cover it in ContentPages.test.tsx: the "Search subjects" / "Search sets" boxes and the Sort menu (subjects: name A–Z/Z–A, sets most/fewest; sets: title A–Z/Z–A, cards most/fewest); the count and "Showing" text follow the matches; page 2 of a search or sort stays within it; deleting a row while searching reloads within the search; `No subjects match “q”.` / `No sets match “q”.` with the trimmed text; clearing the box shows everything again; nothing requested until typing pauses; search and sort aren't in the URL and are gone after leaving and coming back; moving straight to another subject (SetsList keyed by subject id) starts with no search or sort; the Sets search only finds that subject's sets. A first version of the search tests was written and passed against the old layout (search inside ListPanel's header), then removed at the coordinator's request.
+
+- [ ] **Pending, page-level: 6 existing ContentPages tests still expect creation order** (the intended change to name/title A–Z by default). ContentPages.test.tsx › pagination › shows ten subjects a page… / goes to another page without putting the page in the URL / pages a subject's sets; › deleting from a row › stays on the same page after deleting a row there / shows the page before after deleting the only row on the last page; › Browse links › opens the subject's page with its sets from Browse. Update them to alphabetical order in the page-level run. (The contentApi.test.ts equivalents are already updated.)
+
+- [ ] **Open question: "Extra 10" sorts before "Extra 2".** Name and title sorting uses `localeCompare(…, { sensitivity: "base" })` without `numeric: true` (client/src/features/content/contentApi.ts, `sortRows`), so A–Z gives Extra 1, Extra 10, Extra 11, Extra 2, … The coordinator's brief describes exactly this, so it isn't recorded as a bug, but names like "Week 2" / "Week 10" or "Part 1…12" would read oddly. No test depends on this order either way. If natural order is wanted, add `numeric: true` (Postgres needs an ICU collation with `kn-true` or a different ORDER BY for the same result).
+
+- [ ] **Not from this feature: failures in the full run.** ContentPages.test.tsx › New Set form › reads Creating… while saving and ignores a second submit (createSet now gets a third `createdByUser` argument); authApi.test.ts (5) and UsersPages.test.tsx › Students list (2), all from the other session's uncommitted authApi work. Earlier in this run, Study.test.tsx (7), StudySessionPage.test.tsx (1) and TestPages.test.tsx (1) also failed. They couldn't find subject headings while the Study and Test pages were being reworked elsewhere (new StudyHome/TestHome, SubjectLayout and loaders changes), and by the final full run they passed. Left alone.
+
+- [ ] **Follow-up, same run (tick the two "Pending" items above once you've read this):** the toolbar landed during this run, so the page-level tests are now written. ContentPages.test.tsx › searching and sorting subjects (18 tests) and › searching and sorting a subject's sets (12), against ListToolbar (search box plus "Sort by" menu above the panel, `announceCount`) and the Sets labels "Sort: Name A–Z / Name Z–A". The 6 creation-order tests are updated to A–Z. All pass. Correction to the "Extra 10" item: one test now depends on the non-numeric order, ContentPages.test.tsx › pagination › pages a subject's sets (page 2 = Extra 9, Promises & Async, Variables & Scope). Update it if `numeric: true` is adopted. The final full run also showed new failures in admin/users/loaders.test.ts › userLoader › sends the student the URL names and UsersPages.test.tsx › profile page (2): Users work in progress elsewhere, left alone.
+
+## 2026-12-09: Admin user profile pages (/admin/users/:userId)
+
+No code issues found; the full suite passes (1528 tests). Open questions:
+
+- [ ] **Open question: the student forms say "your" about the student.** (client/src/features/admin/users/components/StudentProfileSection.tsx, StudentPasswordSection.tsx, which reuse `validateName` / `validateConfirmPassword` from features/auth/validation.ts)
+  Tests: UsersPages.test.tsx › student profile › Profile › checks the fields on submit like Account Settings; › Password › shows the Account Settings messages on submit and changes nothing
+  An admin editing Sam Okafor sees "Enter your name." and "Confirm your password.". The brief said to validate as Account Settings does, so the tests pin these messages. If the admin's forms should read "Enter a name." / "Confirm the password.", give the validators an optional wording and update those two tests. (The Delete dialog's "Enter your password." is right: it is the admin's own password.)
+
+- [ ] **Open question: the Delete Student dialog keeps the typed password and its error after Cancel.** (client/src/features/admin/users/components/DeleteStudentSection.tsx: the useAuthForm state isn't reset when the dialog opens)
+  Tests: none (read from the code, not checked). Delete Account behaves the same way. Decide whether reopening should start empty.
+
+- [ ] **Open question: Profile and Password sit side by side at every width.** (client/src/features/admin/users/components/StudentProfile.tsx: `grid grid-cols-[3fr_2fr]` has no breakpoint prefix)
+  Tests: none (layout only). On a phone the two panels would share a narrow row. If they should stack on small screens, use something like `lg:grid-cols-[3fr_2fr]`.
+
+- [ ] **Not covered: the "Unknown subject" / "Unknown set" fallbacks in `listStudentTests`.** No seeded test can reach them without mocking `findSubject`. authApi.test.ts › listStudentTests › names every test from the study content, never the fallbacks checks that the seeded history never shows them.
+
+- [ ] **Follow-up: "name" wording (2026-12-09).** The admin content tests now use "Name" wording on both forms and both Sort menus, with messages "Enter a name." / "Keep the name to 60 characters or fewer." / "A subject with this name already exists." / "<Subject> already has a set with this name." The data fields are unchanged (sets still `title`, sort key "title"), so a later title → name field rename still needs a test pass (`s.title`, `sort: "title"`, `setTitlesAZ` in contentApi.test.ts and ContentPages.test.tsx). ContentPages.test.tsx › New Set form › reads Creating… while saving and ignores a second submit now passes, so that part of the "Not from this feature" item above is resolved. `tsc` now reports unused `statLabels`, `asAdmin` and `gate` in UsersPages.test.tsx (around line 1290), which is Users work in progress elsewhere. Left alone.
