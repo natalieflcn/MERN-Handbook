@@ -63,7 +63,7 @@ describe("SubjectList", () => {
     expect(screen.getByText("1 subject")).toBeInTheDocument();
   });
 
-  it("links a card's name and View Sets to the subject in the given section", async () => {
+  it("links a card's name and its Browse button to the subject in the given section", async () => {
     await renderRoutes([
       {
         path: "/",
@@ -77,9 +77,10 @@ describe("SubjectList", () => {
       "href",
       "/test/tiny",
     );
-    expect(
-      screen.getByRole("link", { name: "View Tiny sets" }),
-    ).toHaveAttribute("href", "/test/tiny");
+    const browse = screen.getByRole("link", { name: "Browse Tiny sets" });
+    expect(browse).toHaveAttribute("href", "/test/tiny");
+    // Reads "Browse" on screen; the aria-label names the subject.
+    expect(browse).toHaveTextContent(/^Browse$/);
   });
 });
 

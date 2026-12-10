@@ -420,12 +420,12 @@ describe("Students list", () => {
     await heading("Users");
     const maya = await student("Maya Chen");
     const link = within(rowFor("Maya Chen")).getByRole("link", {
-      name: "View Profile of Maya Chen",
+      name: "View profile of Maya Chen",
     });
     expect(link).toHaveAttribute("href", `/admin/users/${maya.id}`);
-    expect(link).toHaveTextContent("View Profile");
+    expect(link).toHaveTextContent("View profile");
     expect(
-      within(table()).getAllByRole("link", { name: /^View Profile of / }),
+      within(table()).getAllByRole("link", { name: /^View profile of / }),
     ).toHaveLength(10);
   });
 
@@ -434,7 +434,7 @@ describe("Students list", () => {
     await heading("Users");
     const jordan = await student("Jordan Patel");
     await user.click(
-      screen.getByRole("link", { name: "View Profile of Jordan Patel" }),
+      screen.getByRole("link", { name: "View profile of Jordan Patel" }),
     );
     expect(await heading("Jordan Patel")).toBeInTheDocument();
     expect(url()).toBe(`URL /admin/users/${jordan.id}`);
@@ -611,10 +611,10 @@ describe("Admins list", () => {
       within(row).getByRole("link", { name: "Nina Ortiz" }),
     ).toHaveAttribute("href", `/admin/users/${nina.id}`);
     const view = within(row).getByRole("link", {
-      name: "View Profile of Nina Ortiz",
+      name: "View profile of Nina Ortiz",
     });
     expect(view).toHaveAttribute("href", `/admin/users/${nina.id}`);
-    expect(view).toHaveTextContent("View Profile");
+    expect(view).toHaveTextContent("View profile");
   });
 
   it("opens an admin's profile from View Profile", async () => {
@@ -622,7 +622,7 @@ describe("Admins list", () => {
     await heading("Users");
     const kofi = await admin("Kofi Asante");
     await user.click(
-      screen.getByRole("link", { name: "View Profile of Kofi Asante" }),
+      screen.getByRole("link", { name: "View profile of Kofi Asante" }),
     );
     expect(await heading("Kofi Asante")).toBeInTheDocument();
     expect(url()).toBe(`URL /admin/users/${kofi.id}`);
@@ -1182,7 +1182,7 @@ describe("Back from a profile", () => {
     await heading("Users");
     const kofi = await admin("Kofi Asante");
     await user.click(
-      screen.getByRole("link", { name: "View Profile of Kofi Asante" }),
+      screen.getByRole("link", { name: "View profile of Kofi Asante" }),
     );
     expect(await heading("Kofi Asante")).toBeInTheDocument();
     expect(url()).toBe(`URL /admin/users/${kofi.id}`);

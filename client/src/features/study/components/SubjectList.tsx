@@ -1,5 +1,7 @@
-import { useId } from "react";
+import { useListQuery } from "../../../hooks/useListQuery";
+import { SUBJECT_LIST_SORTS, searchSubjects } from "../listQuery";
 import type { Subject } from "../types";
+import ListSection from "./ListSection";
 import SubjectCard from "./SubjectCard";
 
 interface SubjectListProps {
@@ -8,30 +10,29 @@ interface SubjectListProps {
   subjects: Subject[];
 }
 
-// Every subject, under the intro on /study and /test.
+// Every subject, under the intro on /study and /test. The toolbar searches
+// them by name and sorts them (A–Z to start); both are kept in the URL, so
+// Back from a subject returns to the same list.
 function SubjectList({ basePath, subjects }: SubjectListProps) {
-  const headingId = useId();
+  const [list, update] = useListQuery(SUBJECT_LIST_SORTS);
+  const shown = searchSubjects(subjects, list);
 
   return (
-    <section aria-labelledby={headingId} className="mt-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2
-          id={headingId}
-          className="font-display text-3xl font-semibold text-light-0"
-        >
-          Subjects
-        </h2>
-        <p className="font-mono text-[13px] text-muted-200">
-          {subjects.length} {subjects.length === 1 ? "subject" : "subjects"}
-        </p>
-      </div>
-
+    <ListSection
+      title="Subjects"
+      noun="subject"
+      searchLabel="Search subjects"
+      sortOptions={SUBJECT_LIST_SORTS}
+      list={list}
+      onChange={update}
+      count={shown.length}
+    >
       <ul className="mt-6 flex flex-col gap-4">
-        {subjects.map((subject) => (
+        {shown.map((subject) => (
           <SubjectCard key={subject.id} basePath={basePath} subject={subject} />
         ))}
       </ul>
-    </section>
+    </ListSection>
   );
 }
 

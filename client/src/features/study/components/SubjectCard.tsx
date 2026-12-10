@@ -10,7 +10,7 @@ interface SubjectCardProps {
 }
 
 // One subject on the /study and /test index pages, styled like SetCard. The
-// name and View Sets both open the subject's page in that section.
+// name and Browse both open the subject's page in that section.
 function SubjectCard({ basePath, subject }: SubjectCardProps) {
   const to = `${basePath}/${subject.id}`;
   const sets = subject.sets.length;
@@ -36,7 +36,7 @@ function SubjectCard({ basePath, subject }: SubjectCardProps) {
 
       <ButtonLink
         to={to}
-        aria-label={`View ${subject.name} sets`}
+        aria-label={`Browse ${subject.name} sets`}
         className="flex-none"
       >
         Browse

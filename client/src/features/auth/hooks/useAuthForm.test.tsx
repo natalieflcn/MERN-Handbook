@@ -57,6 +57,34 @@ describe("useAuthForm reset", () => {
     expect(result.current.values.password).toBe("");
   });
 
+  it("goes back to the starting values, not to empty ones", () => {
+    const { result } = renderHook(() =>
+      useAuthForm({
+        initial: { name: "Sam Okafor", email: "sam@example.com" },
+        validate: () => ({}),
+        onSubmit: async () => {},
+      }),
+    );
+    act(() => result.current.field("name").onChange("Sa"));
+    act(() => result.current.field("email").onChange(""));
+
+    act(() => result.current.reset());
+    expect(result.current.values).toEqual({
+      name: "Sam Okafor",
+      email: "sam@example.com",
+    });
+  });
+
+  it("checks the fields again on the next submit after a reset", async () => {
+    const { result } = setup();
+    await act(async () => result.current.handleSubmit(submitEvent()));
+    act(() => result.current.reset());
+    expect(result.current.field("password").error).toBeUndefined();
+
+    await act(async () => result.current.handleSubmit(submitEvent()));
+    expect(result.current.field("password").error).toBe("Enter your password.");
+  });
+
   it("clears the succeeded flag", async () => {
     const { result } = setup();
     act(() => result.current.field("password").onChange("abc"));

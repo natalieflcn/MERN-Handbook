@@ -247,7 +247,10 @@ function sortRows<T>(
 ): T[] {
   const sign = direction === "asc" ? 1 : -1;
   const byName = (a: T, b: T) =>
-    name(a).localeCompare(name(b), undefined, { sensitivity: "base" });
+    name(a).localeCompare(name(b), undefined, {
+      sensitivity: "base",
+      numeric: true,
+    });
   return [...rows].sort((a, b) =>
     count ? sign * (count(a) - count(b)) || byName(a, b) : sign * byName(a, b),
   );

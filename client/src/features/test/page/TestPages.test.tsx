@@ -45,7 +45,7 @@ async function render(route: string) {
 const sidebar = () => screen.getByRole("navigation", { name: "Subjects" });
 const gradeButton = (n: number) =>
   screen.getByRole("button", { name: new RegExp(`^Grade ${n}:`) });
-const reveal = () => screen.getByRole("button", { name: "Reveal Answer" });
+const reveal = () => screen.getByRole("button", { name: "Reveal answer" });
 
 async function revealAndGrade(
   user: ReturnType<typeof userEvent.setup>,
@@ -88,7 +88,7 @@ describe("test home (every subject)", () => {
       const name = within(list).getByRole("link", { name: s.name });
       expect(name).toHaveAttribute("href", page);
       expect(
-        within(list).getByRole("link", { name: `View ${s.name} sets` }),
+        within(list).getByRole("link", { name: `Browse ${s.name} sets` }),
       ).toHaveAttribute("href", page);
       const sets = s.sets.length;
       const questions = s.sets.reduce((n, x) => n + x.cards.length, 0);
@@ -133,10 +133,10 @@ describe("test home (every subject)", () => {
     expect(sidebarHome()).toHaveAttribute("href", "/test");
   });
 
-  it("opens a subject from View Sets, and marks it current in the sidebar", async () => {
+  it("opens a subject from Browse, and marks it current in the sidebar", async () => {
     const user = await render("/test");
     await user.click(
-      screen.getByRole("link", { name: `View ${subject.name} sets` }),
+      screen.getByRole("link", { name: `Browse ${subject.name} sets` }),
     );
     expect(
       await screen.findByRole("heading", { level: 1, name: subject.name }),
@@ -223,7 +223,7 @@ describe("test picker and setup", () => {
     expect(screen.getByRole("radio", { name: "30s" })).toBeChecked();
 
     await user.click(screen.getByRole("radio", { name: "60s" }));
-    await user.click(screen.getByRole("button", { name: "Begin Test" }));
+    await user.click(screen.getByRole("button", { name: "Begin" }));
 
     expect(
       await screen.findByText(`Question 1 of ${set.cards.length}`),
@@ -240,7 +240,7 @@ describe("test picker and setup", () => {
     await user.type(custom, "5");
     // Typing chooses the custom time: no preset stays checked.
     expect(screen.getByRole("radio", { name: "30s" })).not.toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Begin Test" }));
+    await user.click(screen.getByRole("button", { name: "Begin" }));
     expect(
       screen.getByText(/whole number of seconds from 10 to 300/),
     ).toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("test picker and setup", () => {
 
     await user.clear(custom);
     await user.type(custom, "45");
-    await user.click(screen.getByRole("button", { name: "Begin Test" }));
+    await user.click(screen.getByRole("button", { name: "Begin" }));
     expect(await screen.findByText("0:45")).toBeInTheDocument();
   });
 
@@ -344,6 +344,17 @@ describe("test picker and setup", () => {
     );
   });
 
+  it("names each Results button after its attempt's date and time, with a space", async () => {
+    await render(setup);
+    const buttons = screen.getAllByRole("button", { name: /^Results/ });
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      expect(button).toHaveAccessibleName(
+        /^Results from [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M$/,
+      );
+    }
+  });
+
   it("opens an attempt's questions grouped worst first, without answers", async () => {
     // The newest attempt at the set, with its questions.
     const latest = getTestHistory().find((t) => t.setId === set.id)!;
@@ -354,9 +365,7 @@ describe("test picker and setup", () => {
       screen.queryByText(latest.responses[0].question),
     ).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getAllByRole("button", { name: /^View Results/ })[0],
-    );
+    await user.click(screen.getAllByRole("button", { name: /^Results/ })[0]);
     const dialog = screen.getByRole("dialog", { name: /^Results from/ });
     // The full date, e.g. "Results from December 5th, 2026 at 11:14 AM".
     expect(within(dialog).getByRole("heading", { level: 2 })).toHaveTextContent(
@@ -394,9 +403,7 @@ describe("test picker and setup", () => {
     ).not.toBeInTheDocument();
 
     // Reopening shows the questions straight away, without fetching again.
-    await user.click(
-      screen.getAllByRole("button", { name: /^View Results/ })[0],
-    );
+    await user.click(screen.getAllByRole("button", { name: /^Results/ })[0]);
     expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
     expect(
       within(dialog).getAllByText(latest.responses[0].question).length,
@@ -539,7 +546,7 @@ describe("taking a test", () => {
     const user = await render(session());
     for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 3);
 
-    await user.click(screen.getByRole("button", { name: "Retake Test" }));
+    await user.click(screen.getByRole("button", { name: "Retake test" }));
     expect(
       screen.getByText(`Question 1 of ${set.cards.length}`),
     ).toBeInTheDocument();
@@ -549,7 +556,7 @@ describe("taking a test", () => {
   it("compares a retake with the attempt just finished", async () => {
     const user = await render(session());
     for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 3);
-    await user.click(screen.getByRole("button", { name: "Retake Test" }));
+    await user.click(screen.getByRole("button", { name: "Retake test" }));
     for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 3);
 
     // Same grades both times, so the same score.
@@ -558,6 +565,46 @@ describe("taking a test", () => {
     expect(strengths).toHaveTextContent(
       `${set.cards.length} questions (graded 3 or 4)`,
     );
+  });
+
+  it("leaves out Needs Review when every question is graded 3 or 4", async () => {
+    const user = await render(session());
+    for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 4);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Test Complete" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Needs Review" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Needs Review" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Strengths" })).toHaveTextContent(
+      `${set.cards.length} questions (graded 3 or 4)`,
+    );
+  });
+
+  it("leaves out Strengths when every question is graded 1 or 2 or expires", async () => {
+    const user = await render(session());
+    // Question 1 expires; the rest are graded 1 or 2.
+    act(() => vi.advanceTimersByTime(30_000));
+    for (let i = 1; i < set.cards.length; i++) {
+      await revealAndGrade(user, i % 2 === 0 ? 1 : 2);
+    }
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Test Complete" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Strengths" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Strengths" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Needs Review" }),
+    ).toHaveTextContent(`${set.cards.length} questions (graded 1 or 2)`);
   });
 
   it("says it's the first attempt on a set with no history", async () => {
@@ -601,7 +648,7 @@ describe("taking a test", () => {
       screen.getByRole("link", { name: `Back to ${set.title}` }),
     );
     expect(
-      await screen.findByRole("button", { name: "Begin Test" }),
+      await screen.findByRole("button", { name: "Begin" }),
     ).toBeInTheDocument();
   });
 

@@ -1,12 +1,16 @@
 import type { LoaderFunctionArgs } from "react-router";
+import { parseListQuery } from "../../../hooks/useListQuery";
 import { notFound } from "../../../router/notFound";
 import * as contentApi from "../../content/contentApi";
 import type {
   Flashcard,
   Page,
+  SetListOptions,
   SetSummary,
+  SubjectListOptions,
   SubjectSummary,
 } from "../../content/types";
+import { SET_SORTS, SUBJECT_SORTS } from "./sortOptions";
 
 // Loaders for the admin content pages under /admin/content. They read
 // slugs from the URL (the content's `slug`, which follows renames), look
@@ -14,17 +18,22 @@ import type {
 // ever see valid data. Past the URL, everything works with ids.
 //
 // Lists come with page 1 only. The page number never goes in the URL: the
-// lists fetch other pages themselves (usePagedList).
+// lists fetch other pages themselves (usePagedList). The Subjects and Sets
+// lists' search and sort do go in the URL (?q=&sort=&dir=, see
+// useListQuery): React Router runs the loader again whenever they change,
+// and the loader returns the options it read.
 
 export const CONTENT_PATH = "/admin/content";
 
 export interface SubjectsData {
   subjects: Page<SubjectSummary>;
+  options: SubjectListOptions;
 }
 
 export interface SubjectData {
   subject: SubjectSummary;
   sets: Page<SetSummary>;
+  options: SetListOptions;
 }
 
 export interface SetData {
@@ -39,9 +48,15 @@ export interface CardData {
   card: Flashcard;
 }
 
-// /admin/content
-export async function subjectsLoader(): Promise<SubjectsData> {
-  return { subjects: await contentApi.listSubjects(1) };
+// /admin/content?q=&sort=&dir=
+export async function subjectsLoader({
+  request,
+}: LoaderFunctionArgs): Promise<SubjectsData> {
+  const options = parseListQuery(
+    new URL(request.url).searchParams,
+    SUBJECT_SORTS,
+  );
+  return { subjects: await contentApi.listSubjects(1, options), options };
 }
 
 async function loadSubject(subjectSlug: string): Promise<SubjectSummary> {
@@ -73,12 +88,19 @@ async function loadSet(
   return { subject, set };
 }
 
-// /admin/content/:subjectSlug, its edit page, and its New Set page.
+// /admin/content/:subjectSlug?q=&sort=&dir=, its edit page, and its New
+// Set page (which have no search, so they get the first page A–Z).
 export async function subjectLoader({
   params,
+  request,
 }: LoaderFunctionArgs): Promise<SubjectData> {
   const subject = await loadSubject(params.subjectSlug ?? "");
-  return { subject, sets: await contentApi.listSets(subject.id, 1) };
+  const options = parseListQuery(new URL(request.url).searchParams, SET_SORTS);
+  return {
+    subject,
+    sets: await contentApi.listSets(subject.id, 1, options),
+    options,
+  };
 }
 
 // /admin/content/:subjectSlug/:setSlug, its edit page, and its New Card

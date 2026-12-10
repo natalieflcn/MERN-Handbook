@@ -43,11 +43,16 @@ function NewCardPage() {
             {full ? (
               `Set Full (${set.cardCount}/${MAX_CARDS_PER_SET})`
             ) : (
+              // Seen as "Card 4/30", read as "Card 4 of 30". The whole
+              // spoken text is in one span, because spaces at the edge of
+              // a hidden span get dropped ("Card 4of 30").
               <>
-                Card {set.cardCount + 1}
-                <span aria-hidden="true">/</span>
-                <span className="sr-only"> of </span>
-                {MAX_CARDS_PER_SET}
+                <span aria-hidden="true">
+                  Card {set.cardCount + 1}/{MAX_CARDS_PER_SET}
+                </span>
+                <span className="sr-only">
+                  Card {set.cardCount + 1} of {MAX_CARDS_PER_SET}
+                </span>
               </>
             )}
           </p>

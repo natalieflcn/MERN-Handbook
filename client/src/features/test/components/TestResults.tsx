@@ -128,15 +128,13 @@ function TestResults({
         className="lg:col-start-2 lg:row-start-2"
       />
 
-      {
-        <ReviewGroup
-          title="Needs Review"
-          grades="1 or 2"
-          responses={results.needsWork}
-          cardsById={cardsById}
-          name={reviewName}
-        />
-      }
+      <ReviewGroup
+        title="Needs Review"
+        grades="1 or 2"
+        responses={results.needsWork}
+        cardsById={cardsById}
+        name={reviewName}
+      />
       <ReviewGroup
         title="Strengths"
         grades="3 or 4"

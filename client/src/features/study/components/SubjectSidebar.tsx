@@ -124,8 +124,8 @@ function SubjectSidebar({
                     >
                       <span className="min-w-0 truncate">{set.title}</span>
                       <span className="flex-none font-mono text-[12px] text-muted-200">
-                        {set.cards.length}
-                        <span className="sr-only"> questions</span>
+                        {set.cards.length}{" "}
+                        <span className="sr-only">questions</span>
                       </span>
                     </Link>
                   </li>

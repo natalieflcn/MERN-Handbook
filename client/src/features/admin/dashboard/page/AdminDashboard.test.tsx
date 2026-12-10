@@ -302,11 +302,11 @@ describe("admin dashboard page", () => {
       within(newest).getByRole("link", { name: "Maya Chen" }),
     ).toHaveAttribute("href", `/admin/users/${real.id}`);
     expect(
-      within(newest).getByRole("link", { name: "View Profile of Maya Chen" }),
+      within(newest).getByRole("link", { name: "View profile of Maya Chen" }),
     ).toHaveAttribute("href", `/admin/users/${real.id}`);
     expect(
       within(section("Most Active Students")).getAllByRole("link", {
-        name: /^View Profile of /,
+        name: /^View profile of /,
       }),
     ).toHaveLength(10);
   });
@@ -314,7 +314,7 @@ describe("admin dashboard page", () => {
   it("opens a student's profile from View Profile", async () => {
     await render();
     within(section("Newest Students"))
-      .getByRole("link", { name: "View Profile of Maya Chen" })
+      .getByRole("link", { name: "View profile of Maya Chen" })
       .click();
     // The profile's loader runs first; this file's big tables make it slow.
     expect(
@@ -332,7 +332,7 @@ describe("admin dashboard page", () => {
       within(admins).getByRole("link", { name: "Nina Ortiz" }),
     ).toHaveAttribute("href", `/admin/users/${nina.id}`);
     expect(
-      within(admins).queryByRole("link", { name: /View Profile/ }),
+      within(admins).queryByRole("link", { name: /View profile/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -354,7 +354,7 @@ describe("admin dashboard page", () => {
   it("links to the admin's Account Settings", async () => {
     await render();
     expect(
-      screen.getByRole("link", { name: "Account Settings" }),
+      screen.getByRole("link", { name: "Account settings" }),
     ).toHaveAttribute("href", "/admin/account");
   });
 

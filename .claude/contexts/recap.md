@@ -1,151 +1,120 @@
 # Session Recap
 
-_Last updated: 2026-12-09 (evening)_
+_Last updated: 2026-12-10_
 
-Stable facts and domain rules are in [project-overview.md](project-overview.md); it covers Admin Users, profiles, Mock APIs and the two-step testing. Older recaps are in [history.md](history.md). Test items: [test-todos.md](test-todos.md). **The status block at the top of [current-feature.md](current-feature.md) says exactly where the profile work stopped.**
+Stable facts and domain rules are in [project-overview.md](project-overview.md), including list search and sort, Admin Users, profiles, mock APIs and the test policy. Older recaps are in [history.md](history.md). Test items are in [test-todos.md](test-todos.md). [current-feature.md](current-feature.md) describes the profile feature, which is committed; treat it as history.
 
 ## Where things stand
 
-Phase 4 (admin). Committed: content management, the admin Dashboard and the Users list (`ad436cb`). **A lot is uncommitted.** This session's work is:
+The frontend is almost done, with only Phase 4 cleanup left before the backend. HEAD is `c8b4155`. **Uncommitted:**
+- student and admin list search and sort in the URL (this session);
+- natural name sorting (a parallel session);
+- a11y space fixes;
+- updated tests (about 1,690 pass).
 
-- **Admin user profile pages** (`/admin/users/:userId`): all slices are built, with the user's revisions.
-- **The Study/Test subject list pages.**
+The user has the commit message (below) and is about to commit. Wiring Study, Test and the Dashboard to `contentApi` is **deferred to the backend** (user).
 
-Parallel sessions also changed things today (uncommitted):
-
-- admin content search and sort (`ListToolbar`, sorting in `contentApi`);
-- "Name" wording on the content forms;
-- the test-writer/test-runner split;
-- other edits in Test files.
-
-The session ended on the user's **usage limit**. The test-writer run for the last 3 fixes was cut off partway through.
-
-**Next:**
-1. Run the **test-writer** again for the last two code fixes (brief below), then the **test-runner** with its report (CLAUDE.md).
-2. Check the `TestResults.tsx` build error (Verification).
-3. The user commits.
-4. Later in Phase 4: switch Study, Test and the student Dashboard to `contentApi`.
-
-**Brief for the re-run:**
-- `validation.ts` has `Whose = "own" | "other"`:
-  - `validateName(name, "other")` → "Enter a name.".
-  - `validateConfirmPassword(p, c, "other")` → "Confirm the password.".
-  - The student Profile and Password forms pass "other". Everything else keeps "your".
-  - Update 2 UsersPages tests: "student profile › Profile › checks the fields on submit…" and "› Password › shows the Account Settings messages…".
-- `useAuthForm` returns `reset()`. `DeleteStudentSection` and `DeleteAccountSection` call it on the `<dialog>`'s `onClose` (Cancel, Esc, backdrop), so reopening shows an empty password and no error.
-- The grid in `StudentProfile.tsx` is now `lg:grid-cols-[3fr_2fr]` (layout only).
-- Check that Study/Test tests still match the user's edit: `SubjectCard`'s button now reads **"Browse"**, not "View Sets" (its aria-label is still "View {name} sets").
-- The runner should tick these test-todos items: "your" wording, Delete dialog keeps its password, panels on phones.
+**To-do before the backend** (user's list, in this order; start here):
+1. **Search/sort follow-ups from the test-runner** (test-todos.md, section 2026-12-10). Each needs the user's OK before fixing:
+   - **SearchBox loses a search that's cleared while the previous one is still loading** (`components/ui/SearchBox.tsx:49`). In a data router, the URL keeps the old `?q=` until the loader finishes. The cleared box then equals the old `query`, so nothing is sent, and the box follows the URL back to "sql". This is the **1 failing test** (ContentPages › "searches what the box holds last, even when it's cleared…"). Runner's fix: skip only when the text equals both `query` and the last search sent, and set `sent.current = query` when the box follows `query`.
+   - **Page buttons still work while a new search or sort loads.** Page 2 is fetched with the old sort, then replaced by the new page 1. Suggested fix: disable `Pagination` while `searching`, in `SubjectsTable` / `SetsList`.
+   - **Sidebar set links read "Closures4 questions"** (`study/components/SubjectSidebar.tsx:126-129`). The title and count spans run together. Add a space or an sr-only separator.
+   - *(Done in this refresh: project-overview.md now describes the URL search and the student lists. Tick that test-todos item next time test-todos is updated.)*
+2. **Placeholders:**
+   - Both catch-all 404 routes (`router/PublicRoutes.tsx` and `router/AdminRoutes.tsx`, `path: "*"`) render `<div>404: page not found</div>`. Point them at the `RouteError` / `notFound` design.
+   - **/unauthorized** (`PublicRoutes.tsx`) renders `<div>unauthorized</div>`. Admins land there from student-only pages, so build a real page.
+3. **Rename the set `title` field to `name`** (user decided). Do it before the backend, because the schema will copy the types.
+   - `FlashcardSet` / `SetSummary` / `SetInput` `.title`;
+   - admin `SetSort` key `"title"` → `"name"` (the student `SET_LIST_SORTS` already uses `name`);
+   - `setTitle` → `setName` in the admin dashboard, `mockAdminData`, authApi's `StudentTest` and `StudentTestHistory`;
+   - `searchSets` in `study/listQuery.ts` reads `s.title`.
+   - About 35 source and 17 test files. Plan it in slices.
+4. **Browser pass:** nothing from 12-09 or 12-10 has been opened in a browser: Users, profiles, the admin dashboard, the Study/Test lists, TestSetup, and the new toolbars beside the headings on narrow screens.
+5. **`UsersToolbar` should reuse `ListToolbar`** (it duplicates the search box and sort select). The Students | Admins toggle and `listParams.ts` stay. Propose it first.
+6. **The user decides:**
+   - account status controls (suspend), which the roadmap lists but nobody asked for;
+   - Resources search, a roadmap item that would be quick now that `ListToolbar` is shared.
+- **Left for the backend:** the `contentApi` wiring; the global loading spinner; "Couldn't load" states; one copy of the activity data (`STUDENT_ACTIVITY` vs `mockStudentActivity`).
+- `docs/devnotes/roadmap.md` has no boxes ticked, even for built work, so don't use it as a status list.
 
 ## Code architecture (as built this session)
 
-- **Study/Test subject lists** (`features/study/`, `features/test/`):
-  - Routes: an index route (`subjectsLoader` in `study/page/loaders.ts` → `{ subjects }`) renders `StudyHome` / `TestHome`. `:subjectId` (no longer optional; `subjectLoader` has no first-subject fallback) renders `Study` / `TestPicker`.
-  - `StudyHome` has the Study intro (guest/student wording). `TestHome` has the Test intro plus the **3 test rules** (moved off `TestSetup`).
-  - Both render `components/SubjectList` → `SubjectCard`: name link, description, "N sets · M questions", and a button.
-  - Subject pages start with `components/SubjectHeader`: an "All Subjects" back link (user's capitalization), the subject name as the h1, the description and counts. There's no Study/Test intro there.
-  - `SubjectLayout` selects nothing when there's no `:subjectId`.
-  - `SubjectSidebar`'s "SUBJECTS · N" header is a link to `/study` or `/test` and never has `aria-current`. A subject the user expanded stays expanded when they go back to the list (the layout stays mounted).
-- **TestSetup** (`test/page/TestSetup.tsx`): from `xl`, the left column is `flex-col justify-between gap-6`. The timer form keeps its natural height and sits at the bottom, level with the Track Record; the extra space goes under the description. The user has edited this file since.
-- **Profiles** (`features/admin/users/`):
-  - `loaders.ts`: `UserData` = `{ user: AdminSummary } | { user: StudentSummary; stats; tests }`. Students also get `getStudentStatsFor` and `listStudentTests(id, 1)`.
-  - `pages/UserProfilePage.tsx`: the `AdminPageHeader` shows only the title and the back link. It branches on `"stats" in data`. `StudentProfile` is keyed by id.
-  - `components/ProfileStats.tsx`: a `<dl>` with `variant` `"tiles"` (admin) or `"flat"` (student: `lg:divide-x`, 2 columns without lines below lg).
-  - `components/AdminProfile.tsx`: tiles, then a full-width Profile panel with the Name, Email and Joined `<dl>` (from the user's mockup `docs/mockups/revisions/admin/admin-admin-profile.png`). The user widened the gap (`gap-x-48`).
-  - `components/StudentProfile.tsx`:
-    - Order: flat stats → `StudentTestHistory` → grid(`StudentProfileSection`, `StudentPasswordSection`) → `DeleteStudentSection`.
-    - `StudentTestHistory`: ListPanel + ContentTable with `actions={false}` (a new ContentTable prop) + usePagedList.
-    - `StudentProfileSection`: `useAuthForm` → `updateStudent`, then `useRevalidator().revalidate()`, then "Saved.". Join date at the bottom. `autoComplete="off"`.
-    - `StudentPasswordSection`: new + confirm → `setStudentPassword`, then "Password changed.".
-    - `DeleteStudentSection`: dialog with "Your password" → `deleteStudent(admin.id, …)`, then `useNavigateWithNotice(usersPaths.users, "Deleted {name}.")`.
-  - `lastActive.ts`: `formatLastActive(at, now?)` → Never / Today / Yesterday / N days ago (<30) / "Oct 30, 2026". Counts calendar days.
-  - `UsersPage` now passes `useNotice()` to its header.
-- **authApi**:
-  - `StudentTest` has `subjectName` and `setTitle` (looked up from `SUBJECTS`; fallbacks "Unknown subject" / "Unknown set").
-  - New `setStudentPassword(id, pw)`.
-  - `sendStudentPasswordReset` is kept but **unused**.
-- **Forms:** `useAuthForm` has `reset()`. `validation.ts` has `Whose`.
+- **Shared toolbar** (moved from `features/admin/content/components/`):
+  - `components/ui/SearchBox.tsx`:
+    - `SEARCH_DELAY_MS` = 300; `useEffectEvent` calls the latest `onSearch`.
+    - Optional `query` prop: the box starts with it and follows outside changes (the render-time `seenQuery` pattern, like `UsersToolbar`). Without `query`, it keeps its own text and skips repeats via the `sent` ref.
+  - `components/ui/ListToolbar.tsx`: SearchBox plus a "Sort by" select. Props: `searchLabel`, `query?`, `onSearch`, `sortOptions`, `sort`, `direction`, `onSort`.
+  - `components/ui/sortOptions.ts`: `SortOption<Sort>`, `sortValue(sort, dir)` → "sets:desc". `admin/content/sortOptions.ts` keeps only `SUBJECT_SORTS` / `SET_SORTS`.
+- **`hooks/useListQuery.ts`**:
+  - `parseListQuery(params, options)` → `ListOptions` (from `content/types.ts`). `q` is trimmed. A missing sort means options[0]'s field. A missing or invalid `dir` means that sort's first direction in the menu. An unknown sort means options[0].
+  - `toListSearchParams` leaves out defaults: Name A–Z → "", Z–A → `dir=desc`, Fewest sets → `sort=sets&dir=asc`.
+  - `useListQuery(options)` → `[list, update]`. `update(partial)` merges and calls `setSearchParams(…, { replace: true })`.
+- **Student lists**:
+  - `features/study/listQuery.ts`:
+    - `SUBJECT_LIST_SORTS` (name/sets) and `SET_LIST_SORTS` (name/questions).
+    - `searchSubjects` / `searchSets` use a private `searchAndSort`: contains-match, case-insensitive; then `localeCompare` with base sensitivity and `numeric`, count ties A–Z. It duplicates contentApi's private `sortRows` (about 10 lines).
+  - `study/components/ListSection.tsx`:
+    - A section labelled by an h2, with the count `<p aria-live="polite">` under it (`showCount=false` makes it sr-only), and the toolbar on the right (`items-end`).
+    - Shows the children, or "No {noun}s match “q”." / "There are no {noun}s yet.".
+  - Used by `SubjectList` ("Subjects", count visible), `Study.tsx` and `TestPicker.tsx` ("Sets", `showCount={false}`).
+- **Admin lists**:
+  - `admin/content/loaders.ts`: `subjectsLoader` and `subjectLoader` parse the URL and return `options`. Admin sets still use `sort=title`.
+  - `usePagedList(initial, fetchPage(page))`: `update`, `options` and `shownOptions` were removed (back to its pre-search form).
+  - `SubjectsPage`: the toolbar, plus a new `SubjectsTable` keyed by `location.search`. `SubjectPage`: the toolbar at page level, and `SetsList` keyed by `${subject.id}${location.search}`.
+  - `searching` (navigation loading on the same pathname) dims the table, like `UsersPage`.
+- **A11y fixes**:
+  - `TestHistory` reads "Results from {date}".
+  - `SubjectSidebar` reads "{n} questions".
+  - `NewCardPage` has an aria-hidden "Card 4/30" plus an sr-only "Card 4 of 30".
+  - `SubjectCard` is named "Browse {name} sets".
+  - `TestResults`' `ReviewGroup` lost its `empty` prop; empty groups aren't rendered (user's edit).
 
 ## Decisions and their reasons
 
-- **/study and /test open on a list of subjects**, not the first subject, with nothing active in the sidebar (user).
-  - The cards look like SetCard, chosen over a 2-column grid of tiles.
-  - The subject page has a back link and no intro (rejected: keeping the intro on every subject page).
-  - The sidebar header link: Claude's reading of "subjects in the sidebar should be hyperlinked"; the user didn't object.
-- **The test rules show only on /test**, not on each set's test setup page. The user's reason: once you've read them, you know them. Rejected: a "How tests work" link on the setup page.
-- **Timer panel at its own height**, bottom-aligned with the Track Record. The user disliked it stretching. Claude used `justify-between` instead of the max-height the user mentioned, because a max height wouldn't keep the bottoms aligned.
-- **Profile layout** follows the user's mockup and later requests:
-  - no line under the title for either role;
-  - an admin's email and join date in the Profile panel; a student's join date at the bottom of their Profile form;
-  - student stats flat with dividers, admin stats as tiles.
-- **The admin sets a student's password directly** (user). This reverses the earlier "send reset link, admin never sets it" decision. Replacing was chosen over keeping both.
-- **Test History set/subject names are plain text**, not links: admin content URLs use slugs, which change on rename.
-- **Neutral wording on admin-about-student forms** ("Enter a name.", "Confirm the password."). Delete dialogs **clear on close**, Delete Account's included. **Profile/Password stack below lg** (user approved all three).
-- Earlier decisions still stand (details in history.md):
-  - Users URL state replaces history entries.
-  - Sort is one 6-option menu; search is names only, live at 300 ms.
-  - Separate student and admin lists.
-  - Seed accounts live in `authApi` (`first.last@example.com` / `password123`, accents stripped).
-  - Mock reads don't delay; the global spinner is deferred to the backend.
-  - The full-set New Card form is disabled.
-  - No Account link in the navbars.
+- **Students get the same search and Sort menu as admin, on all four lists, starting Name A–Z** (user picked these defaults). Set sizes say "questions", as the student pages do.
+- **Search and sort live in the URL with replace**, for student and admin lists alike (user, reversing the 12-09 "page state" choice for admin). The reason: Back from an item should return to the same list.
+- **Set lists show a "Sets" heading but no "N sets" count** (user: the subject header already shows it). The user tried removing the heading too, then restored it. The count stays sr-only, so search results are still announced.
+- **Admin uses Users' pattern (loader + keyed table)** rather than having usePagedList resync. This keeps the pages consistent; tests must look the panel up again after a search.
+- **The student sets' URL key is `name`**, which matches the label and the planned rename.
+- **All the sentence-case label changes in `c8b4155` were intentional** (user): "View profile", "Start studying", "Link Invalid", "Edit subject", "Reveal answer", "Begin", "Results", "Retake test"…
+- **Tests only on request** (user, 2026-12-10). This is now in CLAUDE.md, project-overview and memory.
 
 ## Open items
 
-1. **Test re-run + test-runner** for the last fixes (brief above). Then the user commits.
-2. **Build broken by someone else's edit:** `test/components/TestResults.tsx:261`, unused `empty` prop in `ReviewGroup`. It's not from this session (likely the user or a parallel session mid-edit). Ask before touching it.
-3. **Known failing tests:**
-   - the 2 UsersPages "your"-wording tests;
-   - possibly half-edited tests from the cut-off writer run;
-   - test-todos.md mentions unused `statLabels`, `asAdmin` and `gate` in UsersPages.test.tsx (~line 1290).
-4. **Tests that fail only in full runs** (timing): ContentPages "admin nav › opens the Subjects page", AdminDashboard "opens from /admin", TestPages "compares a retake…" / "accepts a custom duration…" / "opens an attempt's questions…", StudySessionPage "every card retired…". Each passes alone. Ask before sending them to be fixed.
-5. **Admin dashboard data:** its `STUDENT_ACTIVITY` could come from `mockStudentActivity` (one copy). Propose this; don't just do it.
-6. **test-todos.md open items:**
-   - "Cards by Admin" renamed;
-   - old dashboard failures (ask before ticking);
-   - invalid `?dir=` (suggest ticking);
-   - "Extra 10" sorts before "Extra 2" (no `numeric: true`);
-   - a later title → name field rename;
-   - the Unknown subject/set fallback (leave).
-7. **Nothing from today has been checked in a browser**: the Users page, profiles, the Study/Test lists, the TestSetup layout, the admin dashboard.
-8. **Carried over:**
+1. **Untested since the last test run:** nothing yet. Add here whatever gets built without tests.
+2. **Tests that fail only in full runs** (timing): ContentPages "admin nav › opens the Subjects page", AdminDashboard "opens from /admin", some TestPages and StudySessionPage tests. Each passes alone. Ask before fixing.
+3. **test-todos.md still open:**
+   - invalid `?dir=` (it now means "missing", consistent with useListQuery; suggest ticking);
+   - old dashboard failures (ask);
+   - two "Pending" content-search items (done; tick);
+   - natural-sort edge cases (user: keep as is; tick);
+   - "Unknown subject/set" fallback (leave);
+   - the 2026-12-10 items in To-do 1.
+4. **Carried over:**
+   - `searchAndSort` duplicates `contentApi`'s `sortRows` (sharing it would mean exporting a helper from contentApi);
    - the 3 s timer is duplicated in `useNotice` / `FadingStatus`;
-   - a notice in `location.state` shows again on Back (now also "Deleted {name}." on Users);
-   - no "Couldn't load" states;
-   - 404 unification deferred;
+   - a `location.state` notice shows again on Back;
    - the calendar's lightest green;
-   - `SubjectTile` extras undecided;
-   - `ProfileSection` keeps its own `joinedFormat`;
-   - the Delete Account dialog mentions test history for admins too (flagged; no answer);
+   - `SubjectTile` extras;
+   - `ProfileSection`'s own `joinedFormat`;
+   - Delete Account mentions test history for admins;
+   - the admin button labels "Add card" / "Edit subject" (user: leave for later);
    - don't arm artifact watches without saying so.
-9. **From the admin content search/sort session** (parallel, 2026-12-09):
-   - **Student-side search** for subjects and sets: to build (user asked for admins first). Reuse `SearchBox` / `ListToolbar` from `features/admin/content/components/`, or move them to `components/ui/` if students need them.
-   - **Users toolbar should reuse `ListToolbar`** (`UsersToolbar` duplicates the search box, the 300 ms wait and the sort select). Do it after the profile work is committed; the Students | Admins toggle and the URL state stay in `UsersToolbar`.
-   - **Set `title` → `name` field rename** (user decided, waiting for the profile work to be committed): `FlashcardSet` / `SetSummary` / `SetInput` `.title`, the `SetSort` key `"title"`, and `setTitle` → `setName` (admin dashboard, test history, authApi). About 35 source and 17 test files; plan it in slices. The visible wording already says "Name".
-   - Content search and sort haven't been checked in a browser (including how the toolbar wraps on narrow screens).
 
 ## Working with this user
 
-- Claude writes the code; the user approves decisions (memory: review piece by piece). For a feature:
-  - Ask with defaults (AskUserQuestion), then build **in slices**, pausing after each with a reading order.
-  - "Continue" / "proceed" means build the next slice.
-  - Small clear requests can be built directly, flagging every choice Claude made.
-  - When a request reverses an earlier decision, say so in one line and ask only what's actually unclear (as with the password: replace or keep both).
-- They edit files mid-session (today: "All Subjects", "Browse", `gap-x-48`, the side-by-side grid, TestSetup). Re-read before editing and keep their changes. Point out problems in their edits (e.g. a missing breakpoint) instead of silently fixing them.
-- **Parallel sessions happen**: say so when unrelated files change or break, and don't touch them.
-- They send mockup screenshots (`docs/mockups/revisions/...`) and screenshots of the running app. Follow them closely, and note anything they leave open (e.g. the student header).
-- Terse or ambiguous messages: when it's guessable, state which reading you chose; otherwise ask.
-- **Testing:**
-  - After building, run the `test-writer`, then the `test-runner` with its report.
-  - `SendMessage` the one that's running about mid-run changes.
-  - Show their findings and fix them only with approval; never edit their tests.
-  - Background agents can die on the user's usage limit; record what was left.
-- **Verify** with `npx tsc -p .`, `npm run lint`, `npm run build` and `npm test` from `client/`. No `.at()`. Check color contrast (scoreTone's red-100 needs 19px bold).
-- They commit themselves: one past-tense paragraph, no subject line. `/refresh` runs only when they type it.
-- Explain causes plainly, and give a recommendation rather than a survey.
+- Claude writes the code; the user approves decisions (memory: review piece by piece).
+  - **For a feature:** ask with defaults (AskUserQuestion), propose numbered slices, build one per "continue", and give a reading order after each.
+  - Small clear requests can be built directly, flagging each choice Claude made.
+  - When they reverse something, say so in one line and just do it.
+- **Tests only when they ask** (memory: tests only on request). Otherwise run `npx tsc -p .`, `npm run lint` and the most affected existing tests, and add untested work to Open item 1. When they do ask: the test-writer, then the test-runner with the writer's report. `SendMessage` the running agent about code changes. Fix code issues only with approval, and never edit their tests. The agents can't delete or move files, so Claude does `git rm` / `git mv` for them.
+- They edit files mid-session and run **parallel sessions**. Re-read before editing, keep their changes, point out problems in their edits (e.g. leftover `{ }` around JSX), and don't touch another session's files.
+- They answer terse questions quickly. Give a recommendation rather than a survey, and explain causes plainly.
+- They commit themselves: one past-tense paragraph, no subject line, covering the whole working tree. Claude writes it when asked. `/refresh` runs only when they ask.
+- No `.at()`. Check color contrast. They hit usage limits; record what was left when agents die.
 
 ## Verification status
 
-At the time of writing (2026-12-09 evening, HEAD `ad436cb` plus a lot of uncommitted work):
-- `npx tsc -p .`, `npm run lint` and `npm run build` all **fail on one error**: `src/features/test/components/TestResults.tsx(261,3)`, `'empty' is declared but its value is never read`. This isn't from this session (Open item 2). Before it appeared, all three passed for every file touched this session.
-- `npm test`: not run in full at the end. The last full run (the first profile test-writer run) passed 1528/1528. Since then, the 2 "your"-wording UsersPages tests fail by design until the re-run updates them.
+At the time of writing (2026-12-10, HEAD `c8b4155` plus uncommitted work):
+- `npx tsc -p .`, `npm run lint` and `npm run build`: **all pass**.
+- `npm test` (test-runner's full run): **1692 passed, 1 failed**. The failure is the SearchBox clear-while-loading bug (To-do 1). The admin-nav timing flake shows up sometimes.

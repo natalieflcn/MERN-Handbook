@@ -88,7 +88,7 @@ async function revealAndGrade(
   user: ReturnType<typeof userEvent.setup>,
   grade: number,
 ) {
-  await user.click(screen.getByRole("button", { name: "Reveal Answer" }));
+  await user.click(screen.getByRole("button", { name: "Reveal answer" }));
   await user.click(gradeButton(grade));
 }
 
@@ -133,9 +133,9 @@ describe("study session: one card at a time", () => {
   it("reveals the answer and unlocks grading; hiding it keeps grading unlocked", async () => {
     const user = await renderSession();
 
-    await user.click(screen.getByRole("button", { name: "Reveal Answer" }));
+    await user.click(screen.getByRole("button", { name: "Reveal answer" }));
     expect(screen.getByText("Answer 1.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Hide Answer" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Hide answer" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -144,7 +144,7 @@ describe("study session: one card at a time", () => {
     ).toBeInTheDocument();
     for (const button of gradeButtons()) expect(button).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "Hide Answer" }));
+    await user.click(screen.getByRole("button", { name: "Hide answer" }));
     expect(screen.queryByText("Answer 1.")).not.toBeInTheDocument();
     for (const button of gradeButtons()) expect(button).toBeEnabled();
   });
@@ -161,7 +161,7 @@ describe("study session: one card at a time", () => {
     expect(screen.getByText("1 answer given")).toBeInTheDocument();
     for (const button of gradeButtons()) expect(button).toBeDisabled();
     // Focus lands on the new card's Reveal button, ready for the keyboard.
-    expect(screen.getByRole("button", { name: "Reveal Answer" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Reveal answer" })).toHaveFocus();
   });
 
   it("shows the grades a card was given on earlier tries this session", async () => {
@@ -182,7 +182,7 @@ describe("study session: one card at a time", () => {
     await user.keyboard("4");
     expect(screen.getByText("Question 1?")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Reveal Answer" }));
+    await user.click(screen.getByRole("button", { name: "Reveal answer" }));
     await user.keyboard("4");
     expect(screen.getByText("Question 2?")).toBeInTheDocument();
     expect(screen.getByText("1 card mastered")).toBeInTheDocument();
@@ -223,7 +223,7 @@ describe("study session: one card at a time", () => {
     // The session page has the same h1, so wait for something only the
     // overview has.
     expect(
-      await screen.findByRole("link", { name: "Start Studying" }),
+      await screen.findByRole("link", { name: "Start studying" }),
     ).toBeInTheDocument();
     const sidebar = screen.getByRole("navigation", { name: "Subjects" });
     expect(
@@ -330,20 +330,20 @@ describe("session summary", () => {
     const user = await renderSession();
     for (let i = 0; i < 4; i++) await revealAndGrade(user, 4);
     await user.click(
-      screen.getByRole("button", { name: "Study This Set Again" }),
+      screen.getByRole("button", { name: "Study this set again" }),
     );
 
     expect(screen.getByText("4 of 4 cards remaining")).toBeInTheDocument();
     expect(screen.getByText("0 answers given")).toBeInTheDocument();
     for (const button of gradeButtons()) expect(button).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Reveal Answer" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Reveal answer" })).toHaveFocus();
   });
 
   it("restart of a one-card set doesn't carry over the reveal (turn numbers repeat)", async () => {
     const user = await renderSession("solo");
     await revealAndGrade(user, 4); // finishes at turn 1; the reveal was at turn 0
     await user.click(
-      screen.getByRole("button", { name: "Study This Set Again" }),
+      screen.getByRole("button", { name: "Study this set again" }),
     );
 
     expect(screen.queryByText("Answer 5.")).not.toBeInTheDocument();
@@ -365,7 +365,7 @@ describe("session summary", () => {
       screen.queryByRole("link", { name: "Create an account" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Study This Set Again" }),
+      screen.getByRole("button", { name: "Study this set again" }),
     ).toBeInTheDocument();
   });
 
@@ -406,7 +406,7 @@ describe("recording study activity", () => {
     const user = await renderSession("solo");
     await revealAndGrade(user, 4);
     expect(
-      screen.getByRole("button", { name: "Study This Set Again" }),
+      screen.getByRole("button", { name: "Study this set again" }),
     ).toBeInTheDocument();
     expect(saveStudySession).not.toHaveBeenCalled();
   });

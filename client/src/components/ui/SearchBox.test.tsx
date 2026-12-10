@@ -136,3 +136,97 @@ describe("SearchBox", () => {
     expect(calls).toEqual(["1:go"]);
   });
 });
+
+describe("SearchBox with a query kept outside it", () => {
+  function renderWithQuery(query: string) {
+    const onSearch = vi.fn();
+    const view = render(
+      <SearchBox label="Search subjects" onSearch={onSearch} query={query} />,
+    );
+    const setQuery = (next: string) =>
+      view.rerender(
+        <SearchBox label="Search subjects" onSearch={onSearch} query={next} />,
+      );
+    return { onSearch, setQuery };
+  }
+
+  it("starts with the query in the box and searches nothing", () => {
+    const { onSearch } = renderWithQuery("react");
+    expect(box()).toHaveValue("react");
+    advance(SEARCH_DELAY_MS * 3);
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("shows the new text when the query changes from outside", () => {
+    const { onSearch, setQuery } = renderWithQuery("react");
+    setQuery("sql");
+    expect(box()).toHaveValue("sql");
+    advance(SEARCH_DELAY_MS * 3);
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("empties the box when the query is cleared from outside", () => {
+    const { onSearch, setQuery } = renderWithQuery("react");
+    setQuery("");
+    expect(box()).toHaveValue("");
+    advance(SEARCH_DELAY_MS * 3);
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("searches 300 ms after typing text different from the query", () => {
+    const { onSearch } = renderWithQuery("react");
+    typeText("reacts");
+    advance(SEARCH_DELAY_MS - 1);
+    expect(onSearch).not.toHaveBeenCalled();
+    advance(1);
+    expect(onSearch).toHaveBeenCalledWith("reacts");
+  });
+
+  it("doesn't search for text equal to the query, ignoring spaces around it", () => {
+    const { onSearch } = renderWithQuery("react");
+    typeText("react ");
+    advance(SEARCH_DELAY_MS * 2);
+    typeText(" react");
+    advance(SEARCH_DELAY_MS * 2);
+    expect(onSearch).not.toHaveBeenCalled();
+    expect(box()).toHaveValue(" react");
+  });
+
+  it("doesn't search when the text goes back to the query before the wait ends", () => {
+    const { onSearch } = renderWithQuery("react");
+    typeText("reac");
+    advance(100);
+    typeText("react");
+    advance(SEARCH_DELAY_MS * 2);
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("sends an empty search when the box is cleared and the query isn't empty", () => {
+    const { onSearch } = renderWithQuery("react");
+    typeText("");
+    advance(SEARCH_DELAY_MS);
+    expect(onSearch).toHaveBeenCalledWith("");
+  });
+
+  it("sends nothing for text equal to the query, even after sending other text the query hasn't caught up with", () => {
+    // The list shows "react" (query). The user types "sql", which is sent;
+    // the URL doesn't follow (query stays "react"), then they type "react"
+    // back: that equals the query, so nothing is sent.
+    const { onSearch } = renderWithQuery("react");
+    typeText("sql");
+    advance(SEARCH_DELAY_MS);
+    expect(onSearch).toHaveBeenCalledWith("sql");
+    typeText("react");
+    advance(SEARCH_DELAY_MS * 2);
+    expect(onSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps what is being typed when the query catches up with the search it sent", () => {
+    const { onSearch, setQuery } = renderWithQuery("");
+    typeText("sql ");
+    advance(SEARCH_DELAY_MS);
+    expect(onSearch).toHaveBeenCalledWith("sql");
+    setQuery("sql");
+    expect(box()).toHaveValue("sql ");
+  });
+});

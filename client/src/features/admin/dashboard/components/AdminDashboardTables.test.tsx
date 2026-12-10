@@ -133,7 +133,7 @@ describe("NewestStudents", () => {
     expect(cells(dataRows()[0])).toEqual([
       "maya.chen@example.com",
       "December 9, 2026",
-      "View Profile of Maya Chen",
+      "View profile of Maya Chen",
     ]);
   });
 
@@ -159,13 +159,13 @@ describe("NewestStudents", () => {
       />,
     );
     const maya = screen.getByRole("link", {
-      name: "View Profile of Maya Chen",
+      name: "View profile of Maya Chen",
     });
     expect(href(maya)).toBe("/admin/users/user-1");
     expect(
-      href(screen.getByRole("link", { name: "View Profile of Jordan Patel" })),
+      href(screen.getByRole("link", { name: "View profile of Jordan Patel" })),
     ).toBe("/admin/users/user-2");
-    // The last cell, right-aligned, showing only "View Profile".
+    // The last cell, right-aligned, showing only "View profile".
     const lastCell = within(dataRows()[0]).getAllByRole("cell").pop()!;
     expect(lastCell).toContainElement(maya);
     expect(lastCell).toHaveClass("text-right");
@@ -218,7 +218,7 @@ describe("MostActiveStudents", () => {
       ),
     ).toBe("/admin/users/user-1");
     expect(
-      href(screen.getByRole("link", { name: "View Profile of Maya Chen" })),
+      href(screen.getByRole("link", { name: "View profile of Maya Chen" })),
     ).toBe("/admin/users/user-1");
   });
 
@@ -337,7 +337,7 @@ describe("PopularSets", () => {
   it("has no View Profile link", async () => {
     await setup(<PopularSets sets={[set()]} />);
     expect(
-      screen.queryByRole("link", { name: /View Profile/ }),
+      screen.queryByRole("link", { name: /View profile/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -495,7 +495,7 @@ describe("CardsByAdmin", () => {
       "/admin/users/user-26",
     );
     expect(
-      screen.queryByRole("link", { name: /View Profile/ }),
+      screen.queryByRole("link", { name: /View profile/i }),
     ).not.toBeInTheDocument();
   });
 

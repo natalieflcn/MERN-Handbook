@@ -236,6 +236,26 @@ describe("Account Settings", () => {
     );
   });
 
+  it("says Confirm your password. when the confirmation is left empty", async () => {
+    const { user } = renderAuthApp("/account", student);
+    const password = section("Password");
+    await user.type(
+      within(password).getByLabelText("Current password"),
+      "pass1234",
+    );
+    await user.type(
+      within(password).getByLabelText("New password"),
+      "newpass12",
+    );
+    await user.click(
+      within(password).getByRole("button", { name: "Change password" }),
+    );
+
+    expect(
+      within(password).getByLabelText("Confirm new password"),
+    ).toHaveAccessibleDescription("Confirm your password.");
+  });
+
   it("only offers Create Admin Account to admins", async () => {
     renderAuthApp("/account", student);
     expect(
@@ -371,9 +391,9 @@ describe("Account Settings", () => {
       await user.click(
         within(dialog).getByRole("button", { name: "Delete account" }),
       );
-      expect(within(dialog).getByLabelText("Password")).toHaveAccessibleDescription(
-        "Enter your password.",
-      );
+      expect(
+        within(dialog).getByLabelText("Password"),
+      ).toHaveAccessibleDescription("Enter your password.");
       // jsdom doesn't fire Esc's events, so do it by hand.
       act(() => dialog.close());
       await openIt(user);

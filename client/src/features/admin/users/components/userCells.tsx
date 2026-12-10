@@ -35,7 +35,7 @@ export function JoinedCell({ user }: { user: UserSummary }) {
   );
 }
 
-// "View Profile", read as "View Profile of Maya Chen".
+// "View profile", read as "View profile of Maya Chen".
 export function ViewProfileCell({ user }: { user: UserSummary }) {
   return (
     <td className={`${cell} text-right`}>

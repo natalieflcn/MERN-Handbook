@@ -1,14 +1,17 @@
 import { useId } from "react";
 import { FiChevronDown } from "react-icons/fi";
-import { input } from "../../../auth/components/authStyles";
-import type { SortDirection } from "../../../content/types";
-import { sortValue, type SortOption } from "../sortOptions";
+import { input } from "../../features/auth/components/authStyles";
+import type { SortDirection } from "../../features/content/types";
 import SearchBox from "./SearchBox";
+import { sortValue, type SortOption } from "./sortOptions";
 
 interface ListToolbarProps<Sort extends string> {
   // "Search subjects": the search box's placeholder and hidden label.
   searchLabel: string;
   onSearch: (query: string) => void;
+  // The search the list shows now, when it's kept in the URL (see
+  // SearchBox). Leave it out for a search that lives only on the page.
+  query?: string;
   sortOptions: SortOption<Sort>[];
   // The sort picked last (the menu shows it at once, while it loads).
   sort: Sort;
@@ -17,11 +20,12 @@ interface ListToolbarProps<Sort extends string> {
 }
 
 // Above a Subjects or Sets list, on the right like the Users toolbar: a
-// search box, then the Sort menu. Both are page state, so they reset when
-// the page is left.
+// search box, then the Sort menu. The page decides where the choices are
+// kept (page state or the URL).
 function ListToolbar<Sort extends string>({
   searchLabel,
   onSearch,
+  query,
   sortOptions,
   sort,
   direction,
@@ -38,7 +42,7 @@ function ListToolbar<Sort extends string>({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-3">
-      <SearchBox label={searchLabel} onSearch={onSearch} />
+      <SearchBox label={searchLabel} onSearch={onSearch} query={query} />
 
       <div className="relative">
         <label htmlFor={sortId} className="sr-only">

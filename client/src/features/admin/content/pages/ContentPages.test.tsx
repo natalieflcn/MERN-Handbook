@@ -5,6 +5,7 @@ import {
   Link,
   Outlet,
   useLocation,
+  useNavigate,
   type InitialEntry,
   type RouteObject,
 } from "react-router";
@@ -36,9 +37,14 @@ const ADMIN: User = {
 
 function UrlProbe() {
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   return (
     <>
       <pre>{`URL ${pathname}${search}`}</pre>
+      {/* The browser's Back button. */}
+      <button type="button" onClick={() => void navigate(-1)}>
+        Browser back
+      </button>
       <Outlet />
     </>
   );
@@ -414,10 +420,10 @@ describe("pagination", () => {
     expect(
       await screen.findByText(`Showing 11 – ${total}`),
     ).toBeInTheDocument();
-    // Title A–Z: Closures, Extra 1, Extra 10, Extra 2 … Extra 9, then the
-    // other two seeded sets.
+    // Title A–Z, numbers by value: Closures, Extra 1 … Extra 9, then
+    // Extra 10 and the other two seeded sets.
     expect(rowNames("Sets")).toEqual([
-      "Extra 9",
+      "Extra 10",
       "Promises & Async",
       "Variables & Scope",
     ]);
@@ -470,7 +476,7 @@ describe("Subject page", () => {
       "href",
       "/admin/content/javascript/new",
     );
-    expect(screen.getByRole("link", { name: "Edit Subject" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Edit subject" })).toHaveAttribute(
       "href",
       "/admin/content/javascript/edit",
     );
@@ -544,7 +550,7 @@ describe("Subject page", () => {
     await user.click(
       screen.getByRole("link", { name: `Back to ${javascript.name}` }),
     );
-    await user.click(await screen.findByRole("link", { name: "Edit Subject" }));
+    await user.click(await screen.findByRole("link", { name: "Edit subject" }));
     expect(await heading(`Edit ${javascript.name}`)).toBeInTheDocument();
   });
 });
@@ -555,11 +561,11 @@ describe("Set page", () => {
     expect(await heading(scope.title)).toBeInTheDocument();
     expect(within(pageHeader()).getByText("Published")).toBeInTheDocument();
     expect(pageHeader()).toHaveTextContent(scope.description);
-    expect(screen.getByRole("link", { name: "Add Card" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Add card" })).toHaveAttribute(
       "href",
       `/admin/content/javascript/${scope.id}/cards/new`,
     );
-    expect(screen.getByRole("link", { name: "Edit Set" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Edit set" })).toHaveAttribute(
       "href",
       `/admin/content/javascript/${scope.id}/edit`,
     );
@@ -617,9 +623,9 @@ describe("Set page", () => {
 
     expect(screen.getByText("30 of 30")).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /Add Card/ }),
+      screen.queryByRole("link", { name: /Add card/i }),
     ).not.toBeInTheDocument();
-    const add = screen.getByRole("button", { name: /^Add Card/ });
+    const add = screen.getByRole("button", { name: /^Add card/ });
     expect(add).toHaveAttribute("aria-disabled", "true");
     expect(add).toHaveAccessibleName(/this set is full/i);
     expect(add).toHaveAccessibleName(/30 cards/);
@@ -630,9 +636,9 @@ describe("Set page", () => {
     await render(`/admin/content/javascript/${scope.id}`);
     await heading(scope.title);
     expect(
-      screen.getByRole("button", { name: /^Add Card/ }),
+      screen.getByRole("button", { name: /^Add card/ }),
     ).toHaveAccessibleName(
-      "Add Card (this set is full: a set holds at most 30 cards)",
+      "Add card (this set is full: a set holds at most 30 cards)",
     );
   });
 
@@ -640,9 +646,9 @@ describe("Set page", () => {
     await fillSet("javascript", scope.id, 29);
     await render(`/admin/content/javascript/${scope.id}`);
     await heading(scope.title);
-    expect(screen.getByRole("link", { name: "Add Card" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add card" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^Add Card/ }),
+      screen.queryByRole("button", { name: /^Add card/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -944,7 +950,7 @@ describe("deleting from a row", () => {
     const user = await render(`/admin/content/javascript/${scope.id}`);
     await heading(scope.title);
     expect(
-      screen.getByRole("button", { name: /^Add Card/ }),
+      screen.getByRole("button", { name: /^Add card/ }),
     ).toBeInTheDocument();
 
     await user.click(deleteIn(cardRow(1)));
@@ -952,7 +958,7 @@ describe("deleting from a row", () => {
       within(dialog()).getByRole("button", { name: "Delete card" }),
     );
     expect(
-      await screen.findByRole("link", { name: "Add Card" }),
+      await screen.findByRole("link", { name: "Add card" }),
     ).toHaveAttribute(
       "href",
       `/admin/content/javascript/${scope.id}/cards/new`,
@@ -1687,7 +1693,7 @@ describe("New Card form", () => {
 
   it("opens from Add Card on the set page", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await user.click(await screen.findByRole("link", { name: "Add Card" }));
+    await user.click(await screen.findByRole("link", { name: "Add card" }));
     expect(await heading("New Card")).toBeInTheDocument();
   });
 
@@ -2021,7 +2027,7 @@ describe("Edit Subject form", () => {
     expect(within(pageHeader()).getByText("Draft")).toBeInTheDocument();
     expect(pageHeader()).toHaveTextContent("The language itself.");
     // The page's links use the new slug; the sets keep their slugs.
-    expect(screen.getByRole("link", { name: "Edit Subject" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Edit subject" })).toHaveAttribute(
       "href",
       "/admin/content/modern-js/edit",
     );
@@ -2158,7 +2164,7 @@ describe("Edit Set form", () => {
 
   it("opens from Edit Set and from the set's row, prefilled", async () => {
     const user = await render(setPath);
-    await user.click(await screen.findByRole("link", { name: "Edit Set" }));
+    await user.click(await screen.findByRole("link", { name: "Edit set" }));
     expect(await heading(`Edit ${scope.title}`)).toBeInTheDocument();
     expect(titleField()).toHaveValue(scope.title);
     expect(descriptionField()).toHaveValue(scope.description);
@@ -2187,7 +2193,7 @@ describe("Edit Set form", () => {
     expect(notice()).toHaveTextContent("Changes saved.");
     expect(within(pageHeader()).getByText("Draft")).toBeInTheDocument();
     expect(pageHeader()).toHaveTextContent("Where names live.");
-    expect(screen.getByRole("link", { name: "Edit Set" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Edit set" })).toHaveAttribute(
       "href",
       `${newPath}/edit`,
     );
@@ -2429,7 +2435,7 @@ describe("URLs from slugs", () => {
       "href",
       "/admin/content/go/new",
     );
-    expect(screen.getByRole("link", { name: "Edit Subject" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Edit subject" })).toHaveAttribute(
       "href",
       "/admin/content/go/edit",
     );
@@ -2458,11 +2464,11 @@ describe("URLs from slugs", () => {
       "href",
       "/admin/content/go",
     );
-    expect(screen.getByRole("link", { name: "Add Card" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Add card" })).toHaveAttribute(
       "href",
       "/admin/content/go/basics/cards/new",
     );
-    expect(screen.getByRole("link", { name: "Edit Set" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Edit set" })).toHaveAttribute(
       "href",
       "/admin/content/go/basics/edit",
     );
@@ -2549,7 +2555,7 @@ describe("URLs from slugs", () => {
     expect(await heading("New")).toBeInTheDocument();
     expect(url()).toBe("URL /admin/content/javascript/new-2");
 
-    await user.click(screen.getByRole("link", { name: "Edit Set" }));
+    await user.click(screen.getByRole("link", { name: "Edit set" }));
     expect(await heading("Edit New")).toBeInTheDocument();
     expect(url()).toBe("URL /admin/content/javascript/new-2/edit");
     expect(screen.getByLabelText("Name")).toHaveValue("New");
@@ -3131,9 +3137,11 @@ const selected = () =>
 describe("searching and sorting subjects", () => {
   const searchBox = () =>
     screen.getByRole("searchbox", { name: "Search subjects" });
-  // The count in the panel's header ("4 subjects").
+  // The count in the panel's header ("4 subjects"). A new search or sort
+  // replaces the whole panel, so the region is found again on each try
+  // instead of held from before.
   const count = (text: string) =>
-    within(region("All Subjects")).findByText(text);
+    waitFor(() => within(region("All Subjects")).getByText(text));
 
   async function searchFor(user: Typist, text: string) {
     await user.clear(searchBox());
@@ -3240,7 +3248,7 @@ describe("searching and sorting subjects", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps page 2 of a search within the search, with nothing in the URL", async () => {
+  it("keeps page 2 of a search within the search, with the search but not the page in the URL", async () => {
     await growSubjectsTo(SUBJECTS.length + 12);
     const user = await open();
     await searchFor(user, "extra");
@@ -3259,7 +3267,7 @@ describe("searching and sorting subjects", () => {
     expect(new Set([...firstPage, ...secondPage]).size).toBe(12);
     expect(screen.getByText("12 subjects")).toBeInTheDocument();
     expect(searchBox()).toHaveValue("extra");
-    expect(url()).toBe("URL /admin/content");
+    expect(url()).toBe("URL /admin/content?q=extra");
   });
 
   it("hides the page buttons when the matches fit on one page", async () => {
@@ -3355,10 +3363,10 @@ describe("searching and sorting subjects", () => {
       ]),
     );
     expect(selected()).toBe("Sort: Fewest sets");
-    expect(url()).toBe("URL /admin/content");
+    expect(url()).toBe("URL /admin/content?sort=sets&dir=asc");
   });
 
-  it("shows the picked sort at once, before its page arrives", async () => {
+  it("dims the list with a busy state while a new sort loads, then shows it", async () => {
     const wait = gate();
     let holding = false;
     const real = contentApi.listSubjects;
@@ -3369,14 +3377,24 @@ describe("searching and sorting subjects", () => {
       },
     );
     const user = await open();
+    const busy = () =>
+      region("All Subjects")
+        .querySelector("[aria-busy]")
+        ?.getAttribute("aria-busy");
+    expect(busy()).toBe("false");
     holding = true;
 
-    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
-    expect(selected()).toBe("Sort: Name Z–A");
+    await user.selectOptions(sortMenu(), "Sort: Most sets");
+    // The old rows stay until the new page arrives, and the URL (which the
+    // menu shows) hasn't changed yet.
+    await waitFor(() => expect(busy()).toBe("true"));
     expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
+    expect(url()).toBe("URL /admin/content");
 
     await act(async () => wait.release());
-    await waitFor(() => expect(rowNames("All Subjects")[0]).toBe("SQL"));
+    await waitFor(() => expect(rowNames("All Subjects")[0]).toBe("JavaScript"));
+    expect(busy()).toBe("false");
+    expect(selected()).toBe("Sort: Most sets");
   });
 
   it("keeps the search when the sort changes, and the sort when the search changes", async () => {
@@ -3426,14 +3444,17 @@ describe("searching and sorting subjects", () => {
     );
     expect(await screen.findByText("Showing 11 – 12")).toBeInTheDocument();
     expect(rowNames("All Subjects")).toEqual(["Extra 2", "Extra 1"]);
-    expect(url()).toBe("URL /admin/content");
+    expect(url()).toBe("URL /admin/content?dir=desc");
   });
 
   it("reloads in the same order after deleting a row", async () => {
     await growSubjectsTo(12);
     const user = await open();
     await user.selectOptions(sortMenu(), "Sort: Name Z–A");
-    await screen.findByText("Showing 1 – 10");
+    // "Showing 1 – 10" is already there before the sort loads, so wait for
+    // the new order itself before paging.
+    await waitFor(() => expect(rowNames("All Subjects")[0]).toBe("SQL"));
+    expect(screen.getByText("Showing 1 – 10")).toBeInTheDocument();
     await user.click(
       within(pages("All Subjects pages")).getByRole("button", {
         name: "Page 2",
@@ -3452,12 +3473,122 @@ describe("searching and sorting subjects", () => {
     expect(selected()).toBe("Sort: Name Z–A");
   });
 
-  it("forgets the search and sort after leaving the page and coming back", async () => {
+  it("keeps the search and sort in the URL, leaving out the defaults", async () => {
+    const user = await open();
+    await searchFor(user, "js");
+    await count("2 subjects");
+    expect(url()).toBe("URL /admin/content?q=js");
+
+    await user.selectOptions(sortMenu(), "Sort: Most sets");
+    await waitFor(() =>
+      expect(url()).toBe("URL /admin/content?q=js&sort=sets"),
+    );
+    await user.selectOptions(sortMenu(), "Sort: Fewest sets");
+    await waitFor(() =>
+      expect(url()).toBe("URL /admin/content?q=js&sort=sets&dir=asc"),
+    );
+    await user.selectOptions(sortMenu(), "Sort: Name A–Z");
+    await waitFor(() => expect(url()).toBe("URL /admin/content?q=js"));
+
+    await user.clear(searchBox());
+    await waitFor(() => expect(url()).toBe("URL /admin/content"));
+  });
+
+  it("loads the search and sort straight from the URL", async () => {
+    await render("/admin/content?q=js&sort=sets&dir=desc");
+    await heading("Subjects");
+    expect(searchBox()).toHaveValue("js");
+    expect(selected()).toBe("Sort: Most sets");
+    expect(rowNames("All Subjects")).toEqual(["React.js", "Node.js"]);
+    expect(screen.getByText("2 subjects")).toBeInTheDocument();
+  });
+
+  it("reads ?sort=sets without a direction as Most sets", async () => {
+    await render("/admin/content?sort=sets");
+    await heading("Subjects");
+    expect(selected()).toBe("Sort: Most sets");
+    expect(rowNames("All Subjects")[0]).toBe("JavaScript");
+  });
+
+  it("shows the default sort for a sort it doesn't know", async () => {
+    await render("/admin/content?sort=bogus&dir=desc");
+    await heading("Subjects");
+    expect(selected()).toBe("Sort: Name A–Z");
+    expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
+  });
+
+  it("asks the loader for the URL's search and sort", async () => {
+    const spy = vi.spyOn(contentApi, "listSubjects");
+    await render("/admin/content?q=%20re%20&sort=sets&dir=asc");
+    await heading("Subjects");
+    expect(spy).toHaveBeenCalledWith(1, {
+      query: "re",
+      sort: "sets",
+      direction: "asc",
+    });
+  });
+
+  it("replaces the history entry, so Back leaves the page instead of undoing a search", async () => {
+    const user = await render("/admin/dashboard");
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Main" })).getByRole(
+        "link",
+        { name: "Subjects" },
+      ),
+    );
+    await heading("Subjects");
+    await searchFor(user, "sql");
+    await count("1 subject");
+    await user.selectOptions(sortMenu(), "Sort: Most sets");
+    await waitFor(() =>
+      expect(url()).toBe("URL /admin/content?q=sql&sort=sets"),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    await waitFor(() => expect(url()).toBe("URL /admin/dashboard"));
+  });
+
+  it("keeps the search and sort after opening a subject and going Back", async () => {
+    const user = await open();
+    await user.selectOptions(sortMenu(), "Sort: Most sets");
+    await searchFor(user, "js");
+    await waitFor(() =>
+      expect(url()).toBe("URL /admin/content?q=js&sort=sets"),
+    );
+    await count("2 subjects");
+
+    await user.click(
+      within(tableIn("All Subjects")).getByRole("link", { name: "React.js" }),
+    );
+    await heading("React.js");
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    await heading("Subjects");
+    expect(url()).toBe("URL /admin/content?q=js&sort=sets");
+    expect(searchBox()).toHaveValue("js");
+    expect(selected()).toBe("Sort: Most sets");
+    expect(rowNames("All Subjects")).toEqual(["React.js", "Node.js"]);
+  });
+
+  it("steps back past a search made after returning, because searches replace their entry", async () => {
+    const user = await open();
+    await user.click(
+      within(tableIn("All Subjects")).getByRole("link", { name: "SQL" }),
+    );
+    await heading("SQL");
+    await user.click(screen.getByRole("link", { name: "Back to Subjects" }));
+    await heading("Subjects");
+    await searchFor(user, "sql");
+    await count("1 subject");
+
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    await heading("SQL");
+  });
+
+  it("starts fresh from the Back to Subjects link", async () => {
     const user = await open();
     await user.selectOptions(sortMenu(), "Sort: Most sets");
     await searchFor(user, "sql");
     await count("1 subject");
-    expect(url()).toBe("URL /admin/content");
 
     await user.click(
       within(tableIn("All Subjects")).getByRole("link", { name: "SQL" }),
@@ -3465,6 +3596,7 @@ describe("searching and sorting subjects", () => {
     await heading("SQL");
     await user.click(screen.getByRole("link", { name: "Back to Subjects" }));
     await heading("Subjects");
+    expect(url()).toBe("URL /admin/content");
     expect(searchBox()).toHaveValue("");
     expect(selected()).toBe("Sort: Name A–Z");
     expect(screen.getByText(`${SUBJECTS.length} subjects`)).toBeInTheDocument();
@@ -3475,7 +3607,9 @@ describe("searching and sorting subjects", () => {
 describe("searching and sorting a subject's sets", () => {
   const searchBox = () =>
     screen.getByRole("searchbox", { name: "Search sets" });
-  const count = (text: string) => within(region("Sets")).findByText(text);
+  // Found again on each try: a new search or sort replaces the panel.
+  const count = (text: string) =>
+    waitFor(() => within(region("Sets")).getByText(text));
 
   async function open() {
     const user = await render("/admin/content/javascript");
@@ -3585,7 +3719,7 @@ describe("searching and sorting a subject's sets", () => {
         "Variables & Scope",
       ]),
     );
-    expect(url()).toBe("URL /admin/content/javascript");
+    expect(url()).toBe("URL /admin/content/javascript?sort=cards&dir=asc");
   });
 
   it("keeps the search when the sort changes", async () => {
@@ -3626,7 +3760,7 @@ describe("searching and sorting a subject's sets", () => {
     );
     expect(await screen.findByText("Showing 11 – 11")).toBeInTheDocument();
     expect(rowNames("Sets")).toEqual(["Extra Time"]);
-    expect(url()).toBe("URL /admin/content/javascript");
+    expect(url()).toBe("URL /admin/content/javascript?q=extra");
   });
 
   it("reloads within the search after deleting a set", async () => {
@@ -3677,12 +3811,64 @@ describe("searching and sorting a subject's sets", () => {
     expect(rowNames("Sets")).toEqual(["Hooks", "Rendering"]);
   });
 
-  it("forgets the search and sort after opening a set and coming back", async () => {
+  it("keeps the search and sort in the URL, with the admin sort key title", async () => {
+    const user = await open();
+    await user.type(searchBox(), "&");
+    await count("2 sets");
+    expect(url()).toBe("URL /admin/content/javascript?q=%26");
+    await user.selectOptions(sortMenu(), "Sort: Name Z–A");
+    await waitFor(() =>
+      expect(url()).toBe("URL /admin/content/javascript?q=%26&dir=desc"),
+    );
+    await user.selectOptions(sortMenu(), "Sort: Most cards");
+    await waitFor(() =>
+      expect(url()).toBe("URL /admin/content/javascript?q=%26&sort=cards"),
+    );
+  });
+
+  it("loads the search and sort straight from the URL", async () => {
+    await render("/admin/content/javascript?q=%26&sort=title&dir=desc");
+    await heading(javascript.name);
+    expect(searchBox()).toHaveValue("&");
+    expect(selected()).toBe("Sort: Name Z–A");
+    expect(rowNames("Sets")).toEqual(["Variables & Scope", "Promises & Async"]);
+  });
+
+  it("reads ?sort=cards without a direction as Most cards", async () => {
+    await render("/admin/content/javascript?sort=cards");
+    await heading(javascript.name);
+    expect(selected()).toBe("Sort: Most cards");
+    expect(rowNames("Sets")).toEqual([
+      "Promises & Async",
+      "Variables & Scope",
+      "Closures",
+    ]);
+  });
+
+  it("keeps the search and sort after opening a set and going Back", async () => {
     const user = await open();
     await user.selectOptions(sortMenu(), "Sort: Most cards");
     await user.type(searchBox(), "clos");
+    await waitFor(() =>
+      expect(url()).toBe("URL /admin/content/javascript?q=clos&sort=cards"),
+    );
     await count("1 set");
 
+    await user.click(
+      within(tableIn("Sets")).getByRole("link", { name: closures.title }),
+    );
+    await heading(closures.title);
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    await heading(javascript.name);
+    expect(searchBox()).toHaveValue("clos");
+    expect(selected()).toBe("Sort: Most cards");
+    expect(rowNames("Sets")).toEqual([closures.title]);
+  });
+
+  it("starts fresh from the Back to subject link on a set", async () => {
+    const user = await open();
+    await user.type(searchBox(), "clos");
+    await count("1 set");
     await user.click(
       within(tableIn("Sets")).getByRole("link", { name: closures.title }),
     );
@@ -3691,8 +3877,106 @@ describe("searching and sorting a subject's sets", () => {
       screen.getByRole("link", { name: `Back to ${javascript.name}` }),
     );
     await heading(javascript.name);
+    expect(url()).toBe("URL /admin/content/javascript");
     expect(searchBox()).toHaveValue("");
     expect(selected()).toBe("Sort: Name A–Z");
     expect(rowNames("Sets")).toEqual(setTitlesAZ(javascript));
+  });
+
+  it("dims the sets with a busy state while a new search loads, then shows it", async () => {
+    const wait = gate();
+    let holding = false;
+    const real = contentApi.listSets;
+    vi.spyOn(contentApi, "listSets").mockImplementation(
+      async (subjectId, page, options) => {
+        if (holding) await wait.promise;
+        return real(subjectId, page, options);
+      },
+    );
+    const user = await open();
+    const busy = () =>
+      region("Sets").querySelector("[aria-busy]")?.getAttribute("aria-busy");
+    expect(busy()).toBe("false");
+    holding = true;
+
+    await user.type(searchBox(), "clos");
+    await waitFor(() => expect(busy()).toBe("true"));
+    expect(rowNames("Sets")).toEqual(setTitlesAZ(javascript));
+
+    await act(async () => wait.release());
+    await waitFor(() => expect(rowNames("Sets")).toEqual([closures.title]));
+    expect(busy()).toBe("false");
+    expect(url()).toBe("URL /admin/content/javascript?q=clos");
+  });
+});
+
+// The search box follows the URL, and the last thing typed is what the list
+// ends up searching.
+describe("admin list search kept in the URL", () => {
+  const searchBox = () =>
+    screen.getByRole("searchbox", { name: "Search subjects" });
+
+  it("clears the box and the list when the nav link opens the plain page while it's open", async () => {
+    const user = await render("/admin/content?q=js&sort=sets");
+    await heading("Subjects");
+    expect(searchBox()).toHaveValue("js");
+
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Main" })).getByRole(
+        "link",
+        { name: "Subjects" },
+      ),
+    );
+    await waitFor(() => expect(url()).toBe("URL /admin/content"));
+    await waitFor(() =>
+      expect(rowNames("All Subjects")).toEqual(subjectNamesAZ),
+    );
+    expect(searchBox()).toHaveValue("");
+    expect(selected()).toBe("Sort: Name A–Z");
+  });
+
+  it("searches what the box holds last, even when it's cleared while the previous search is still loading", async () => {
+    const wait = gate();
+    let holding = false;
+    const real = contentApi.listSubjects;
+    const spy = vi
+      .spyOn(contentApi, "listSubjects")
+      .mockImplementation(async (page, options) => {
+        if (holding) await wait.promise;
+        return real(page, options);
+      });
+    const user = await render("/admin/content");
+    await heading("Subjects");
+    holding = true;
+
+    await user.type(searchBox(), "sql");
+    // The search for "sql" has gone out and is waiting on the API.
+    await waitFor(() =>
+      expect(spy).toHaveBeenLastCalledWith(1, {
+        query: "sql",
+        sort: "name",
+        direction: "asc",
+      }),
+    );
+    // The user changes their mind and empties the box, then waits past the
+    // search delay.
+    await user.clear(searchBox());
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+
+    holding = false;
+    await act(async () => wait.release());
+    // Let every load finish before judging the result.
+    await waitFor(() =>
+      expect(
+        region("All Subjects")
+          .querySelector("[aria-busy]")
+          ?.getAttribute("aria-busy"),
+      ).toBe("false"),
+    );
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    // The box is empty, so the list should end up unsearched.
+    expect(url()).toBe("URL /admin/content");
+    expect(searchBox()).toHaveValue("");
+    expect(rowNames("All Subjects")).toEqual(subjectNamesAZ);
   });
 });

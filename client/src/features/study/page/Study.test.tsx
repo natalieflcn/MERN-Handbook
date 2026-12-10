@@ -60,7 +60,7 @@ describe("Study home (every subject)", () => {
       expect(name).toHaveAttribute("href", page);
       expect(name.closest("h3")).not.toBeNull();
       expect(
-        within(list).getByRole("link", { name: `View ${subject.name} sets` }),
+        within(list).getByRole("link", { name: `Browse ${subject.name} sets` }),
       ).toHaveAttribute("href", page);
       const card = name.closest("li")!;
       expect(within(card).getByText(subject.description)).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe("Study home (every subject)", () => {
 
   it.each([
     ["its name", (name: string) => name],
-    ["View Sets", (name: string) => `View ${name} sets`],
+    ["Browse", (name: string) => `Browse ${name} sets`],
   ])(
     "opens a subject's page from %s, and marks it current in the sidebar",
     async (_, label) => {
@@ -366,7 +366,7 @@ describe("set overview", () => {
       within(main()).getByText(`${big.set.cards.length} questions`),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Start Studying" }),
+      screen.getByRole("link", { name: "Start studying" }),
     ).toHaveAttribute("href", `${overviewUrl}/session`);
   });
 
@@ -402,7 +402,7 @@ describe("set overview", () => {
     await renderRoutes(routes, { route: overviewUrl });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("link", { name: "Start Studying" }));
+    await user.click(screen.getByRole("link", { name: "Start studying" }));
     const n = big.set.cards.length;
     expect(
       await screen.findByText(`${n} of ${n} cards remaining`),

@@ -39,10 +39,14 @@ const closures = javascript.sets[1];
 const cardTotal = (subject: (typeof SUBJECTS)[number]) =>
   subject.sets.reduce((sum, set) => sum + set.cards.length, 0);
 
-// Lists come back by name (title for sets) A–Z, ignoring case, by default.
+// Lists come back by name (title for sets) A–Z, ignoring case, numbers by
+// value, by default.
 function alphabetical<T>(rows: readonly T[], name: (row: T) => string): T[] {
   return [...rows].sort((a, b) =>
-    name(a).localeCompare(name(b), undefined, { sensitivity: "base" }),
+    name(a).localeCompare(name(b), undefined, {
+      sensitivity: "base",
+      numeric: true,
+    }),
   );
 }
 const seededSubjects = alphabetical(SUBJECTS, (s) => s.name);
@@ -1628,6 +1632,230 @@ describe("sorting sets", () => {
     expect(await sorted("title", "desc", "&")).toEqual([
       "Variables & Scope",
       "Promises & Async",
+    ]);
+  });
+});
+
+describe("natural name order", () => {
+  const subjectNames = async (
+    sort: SubjectListOptions["sort"],
+    direction: SubjectListOptions["direction"],
+    query = "",
+  ) =>
+    (await api.listSubjects(1, { query, sort, direction })).items.map(
+      (s) => s.name,
+    );
+  const setTitles = async (
+    sort: SetListOptions["sort"],
+    direction: SetListOptions["direction"],
+    query = "",
+  ) =>
+    (await api.listSets("javascript", 1, { query, sort, direction })).items.map(
+      (s) => s.title,
+    );
+
+  it("sorts subjects with letters first, ignoring case, and digit runs by value", async () => {
+    for (const name of ["Extra 10", "Extra 2", "arrays", "Basics"]) {
+      await api.createSubject(subjectInput(name));
+    }
+    expect(await subjectNames("name", "asc")).toEqual([
+      "arrays",
+      "Basics",
+      "Extra 2",
+      "Extra 10",
+      "JavaScript",
+      "Node.js",
+      "React.js",
+      "SQL",
+    ]);
+  });
+
+  it("sorts subjects Z–A as the exact reverse of A–Z", async () => {
+    for (const name of ["Extra 10", "Extra 2", "arrays", "Basics"]) {
+      await api.createSubject(subjectInput(name));
+    }
+    const asc = await subjectNames("name", "asc");
+    expect(await subjectNames("name", "desc")).toEqual([...asc].reverse());
+    expect((await subjectNames("name", "desc")).slice(-3)).toEqual([
+      "Extra 2",
+      "Basics",
+      "arrays",
+    ]);
+  });
+
+  it("orders Week 1, Week 2, Week 10 for subjects", async () => {
+    for (const name of ["Week 10", "Week 2", "Week 1"]) {
+      await api.createSubject(subjectInput(name));
+    }
+    expect(await subjectNames("name", "asc", "week")).toEqual([
+      "Week 1",
+      "Week 2",
+      "Week 10",
+    ]);
+    expect(await subjectNames("name", "desc", "week")).toEqual([
+      "Week 10",
+      "Week 2",
+      "Week 1",
+    ]);
+  });
+
+  it("breaks subject ties on the number of sets by natural name A–Z in both directions", async () => {
+    for (const name of ["Week 10", "Week 2", "Week 1"]) {
+      await api.createSubject(subjectInput(name));
+    }
+    expect(await subjectNames("sets", "asc", "week")).toEqual([
+      "Week 1",
+      "Week 2",
+      "Week 10",
+    ]);
+    expect(await subjectNames("sets", "desc", "week")).toEqual([
+      "Week 1",
+      "Week 2",
+      "Week 10",
+    ]);
+  });
+
+  it("still puts the count first when sorting subjects by sets", async () => {
+    for (const name of ["Week 10", "Week 2", "Week 1"]) {
+      await api.createSubject(subjectInput(name));
+    }
+    const week2 = await api.findSubjectBySlug("week-2");
+    await api.createSet(week2!.id, setInput("Basics"));
+    expect(await subjectNames("sets", "desc", "week")).toEqual([
+      "Week 2",
+      "Week 1",
+      "Week 10",
+    ]);
+    expect(await subjectNames("sets", "asc", "week")).toEqual([
+      "Week 1",
+      "Week 10",
+      "Week 2",
+    ]);
+  });
+
+  it("sorts sets with letters first, ignoring case, and digit runs by value", async () => {
+    for (const title of ["Extra 10", "Extra 2", "arrays", "Basics"]) {
+      await api.createSet("javascript", setInput(title));
+    }
+    expect(await setTitles("title", "asc")).toEqual([
+      "arrays",
+      "Basics",
+      "Closures",
+      "Extra 2",
+      "Extra 10",
+      "Promises & Async",
+      "Variables & Scope",
+    ]);
+    expect(await setTitles("title", "desc")).toEqual([
+      "Variables & Scope",
+      "Promises & Async",
+      "Extra 10",
+      "Extra 2",
+      "Closures",
+      "Basics",
+      "arrays",
+    ]);
+  });
+
+  it("orders Week 1, Week 2, Week 10 for sets, and Z–A is the exact reverse", async () => {
+    for (const title of ["Week 10", "Week 2", "Week 1"]) {
+      await api.createSet("javascript", setInput(title));
+    }
+    expect(await setTitles("title", "asc", "week")).toEqual([
+      "Week 1",
+      "Week 2",
+      "Week 10",
+    ]);
+    expect(await setTitles("title", "desc", "week")).toEqual([
+      "Week 10",
+      "Week 2",
+      "Week 1",
+    ]);
+  });
+
+  it("breaks set ties on the number of cards by natural title A–Z in both directions", async () => {
+    for (const title of ["Extra 10", "Extra 2", "arrays", "Basics"]) {
+      await api.createSet("javascript", setInput(title));
+    }
+    // The four new sets have no cards; Closures has 4, the others 5.
+    expect(await setTitles("cards", "asc")).toEqual([
+      "arrays",
+      "Basics",
+      "Extra 2",
+      "Extra 10",
+      "Closures",
+      "Promises & Async",
+      "Variables & Scope",
+    ]);
+    expect(await setTitles("cards", "desc")).toEqual([
+      "Promises & Async",
+      "Variables & Scope",
+      "Closures",
+      "arrays",
+      "Basics",
+      "Extra 2",
+      "Extra 10",
+    ]);
+  });
+
+  it("keeps searching, totals and paging at ten per page with natural order", async () => {
+    for (let n = 12; n >= 1; n--) {
+      await api.createSet("javascript", setInput(`Week ${n}`));
+    }
+    const first = await api.listSets("javascript", 1, setSearch("week"));
+    const second = await api.listSets("javascript", 2, setSearch("week"));
+    expect(first).toMatchObject({ total: 12, page: 1, pageCount: 2 });
+    expect(first.items.map((s) => s.title)).toEqual(
+      Array.from({ length: 10 }, (_, i) => `Week ${i + 1}`),
+    );
+    expect(second.items.map((s) => s.title)).toEqual(["Week 11", "Week 12"]);
+  });
+
+  it("pages subjects Z–A in natural order, so page 2 holds the lowest numbers", async () => {
+    await growSubjectsTo(SUBJECTS.length + 12);
+    const options: SubjectListOptions = {
+      query: "",
+      sort: "name",
+      direction: "desc",
+    };
+    const first = await api.listSubjects(1, options);
+    const second = await api.listSubjects(2, options);
+    expect(first).toMatchObject({ total: 16, page: 1, pageCount: 2 });
+    expect(first.items.map((s) => s.name)).toEqual([
+      "SQL",
+      "React.js",
+      "Node.js",
+      "JavaScript",
+      "Extra 12",
+      "Extra 11",
+      "Extra 10",
+      "Extra 9",
+      "Extra 8",
+      "Extra 7",
+    ]);
+    expect(second.items.map((s) => s.name)).toEqual([
+      "Extra 6",
+      "Extra 5",
+      "Extra 4",
+      "Extra 3",
+      "Extra 2",
+      "Extra 1",
+    ]);
+  });
+
+  it("compares each digit run by value when a name has several", async () => {
+    for (const title of ["Part 10 Week 1", "Part 2 Week 10", "Part 2 Week 9"]) {
+      await api.createSet("javascript", setInput(title));
+    }
+    expect(await setTitles("title", "asc", "part")).toEqual([
+      "Part 2 Week 9",
+      "Part 2 Week 10",
+      "Part 10 Week 1",
+    ]);
+    expect(await setTitles("title", "desc", "part")).toEqual([
+      "Part 10 Week 1",
+      "Part 2 Week 10",
+      "Part 2 Week 9",
     ]);
   });
 });

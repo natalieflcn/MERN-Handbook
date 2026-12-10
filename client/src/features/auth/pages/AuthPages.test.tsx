@@ -179,6 +179,18 @@ describe("Login", () => {
 });
 
 describe("Signup", () => {
+  it("says your name and your password when they're left empty", async () => {
+    const { user } = renderAuthApp("/signup");
+    await user.type(field("Password"), "pass1234");
+    await user.click(submit("Create account"));
+
+    expect(field("Name")).toHaveAccessibleDescription("Enter your name.");
+    expect(field("Confirm password")).toHaveAccessibleDescription(
+      "Confirm your password.",
+    );
+    expect(field("Name")).toHaveFocus();
+  });
+
   it("checks the password length and that the confirmation matches", async () => {
     const { user } = renderAuthApp("/signup");
     await user.type(field("Name"), "Ada");
@@ -256,7 +268,7 @@ describe("Reset password", () => {
   it("has no form without a token", () => {
     renderAuthApp("/reset-password");
     expect(
-      screen.getByRole("heading", { name: "Link invalid" }),
+      screen.getByRole("heading", { name: "Link Invalid" }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("New password")).not.toBeInTheDocument();
     expect(

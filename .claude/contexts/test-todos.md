@@ -85,7 +85,8 @@
 
 - [ ] **Pending, page-level: 6 existing ContentPages tests still expect creation order** (the intended change to name/title A–Z by default). ContentPages.test.tsx › pagination › shows ten subjects a page… / goes to another page without putting the page in the URL / pages a subject's sets; › deleting from a row › stays on the same page after deleting a row there / shows the page before after deleting the only row on the last page; › Browse links › opens the subject's page with its sets from Browse. Update them to alphabetical order in the page-level run. (The contentApi.test.ts equivalents are already updated.)
 
-- [ ] **Open question: "Extra 10" sorts before "Extra 2".** Name and title sorting uses `localeCompare(…, { sensitivity: "base" })` without `numeric: true` (client/src/features/content/contentApi.ts, `sortRows`), so A–Z gives Extra 1, Extra 10, Extra 11, Extra 2, … The coordinator's brief describes exactly this, so it isn't recorded as a bug, but names like "Week 2" / "Week 10" or "Part 1…12" would read oddly. No test depends on this order either way. If natural order is wanted, add `numeric: true` (Postgres needs an ICU collation with `kn-true` or a different ORDER BY for the same result).
+- [x] **Open question: "Extra 10" sorts before "Extra 2".** Name and title sorting uses `localeCompare(…, { sensitivity: "base" })` without `numeric: true` (client/src/features/content/contentApi.ts, `sortRows`), so A–Z gives Extra 1, Extra 10, Extra 11, Extra 2, … The coordinator's brief describes exactly this, so it isn't recorded as a bug, but names like "Week 2" / "Week 10" or "Part 1…12" would read oddly. No test depends on this order either way. If natural order is wanted, add `numeric: true` (Postgres needs an ICU collation with `kn-true` or a different ORDER BY for the same result).
+  Resolved (2026-12-09): the user chose natural order. `sortRows` now passes `numeric: true`, so "Extra 2" comes before "Extra 10". Covered by contentApi.test.ts › natural name order. ContentPages.test.tsx › pagination › pages a subject's sets now expects Extra 10, Promises & Async, Variables & Scope on page 2.
 
 - [ ] **Not from this feature: failures in the full run.** ContentPages.test.tsx › New Set form › reads Creating… while saving and ignores a second submit (createSet now gets a third `createdByUser` argument); authApi.test.ts (5) and UsersPages.test.tsx › Students list (2), all from the other session's uncommitted authApi work. Earlier in this run, Study.test.tsx (7), StudySessionPage.test.tsx (1) and TestPages.test.tsx (1) also failed. They couldn't find subject headings while the Study and Test pages were being reworked elsewhere (new StudyHome/TestHome, SubjectLayout and loaders changes), and by the final full run they passed. Left alone.
 
@@ -95,16 +96,58 @@
 
 No code issues found; the full suite passes (1528 tests). Open questions:
 
-- [ ] **Open question: the student forms say "your" about the student.** (client/src/features/admin/users/components/StudentProfileSection.tsx, StudentPasswordSection.tsx, which reuse `validateName` / `validateConfirmPassword` from features/auth/validation.ts)
+- [x] **Open question: the student forms say "your" about the student.** (client/src/features/admin/users/components/StudentProfileSection.tsx, StudentPasswordSection.tsx, which reuse `validateName` / `validateConfirmPassword` from features/auth/validation.ts)
   Tests: UsersPages.test.tsx › student profile › Profile › checks the fields on submit like Account Settings; › Password › shows the Account Settings messages on submit and changes nothing
   An admin editing Sam Okafor sees "Enter your name." and "Confirm your password.". The brief said to validate as Account Settings does, so the tests pin these messages. If the admin's forms should read "Enter a name." / "Confirm the password.", give the validators an optional wording and update those two tests. (The Delete dialog's "Enter your password." is right: it is the admin's own password.)
 
-- [ ] **Open question: the Delete Student dialog keeps the typed password and its error after Cancel.** (client/src/features/admin/users/components/DeleteStudentSection.tsx: the useAuthForm state isn't reset when the dialog opens)
+- [x] **Open question: the Delete Student dialog keeps the typed password and its error after Cancel.** (client/src/features/admin/users/components/DeleteStudentSection.tsx: the useAuthForm state isn't reset when the dialog opens)
   Tests: none (read from the code, not checked). Delete Account behaves the same way. Decide whether reopening should start empty.
 
-- [ ] **Open question: Profile and Password sit side by side at every width.** (client/src/features/admin/users/components/StudentProfile.tsx: `grid grid-cols-[3fr_2fr]` has no breakpoint prefix)
+- [x] **Open question: Profile and Password sit side by side at every width.** (client/src/features/admin/users/components/StudentProfile.tsx: `grid grid-cols-[3fr_2fr]` has no breakpoint prefix)
   Tests: none (layout only). On a phone the two panels would share a narrow row. If they should stack on small screens, use something like `lg:grid-cols-[3fr_2fr]`.
 
 - [ ] **Not covered: the "Unknown subject" / "Unknown set" fallbacks in `listStudentTests`.** No seeded test can reach them without mocking `findSubject`. authApi.test.ts › listStudentTests › names every test from the study content, never the fallbacks checks that the seeded history never shows them.
 
 - [ ] **Follow-up: "name" wording (2026-12-09).** The admin content tests now use "Name" wording on both forms and both Sort menus, with messages "Enter a name." / "Keep the name to 60 characters or fewer." / "A subject with this name already exists." / "<Subject> already has a set with this name." The data fields are unchanged (sets still `title`, sort key "title"), so a later title → name field rename still needs a test pass (`s.title`, `sort: "title"`, `setTitlesAZ` in contentApi.test.ts and ContentPages.test.tsx). ContentPages.test.tsx › New Set form › reads Creating… while saving and ignores a second submit now passes, so that part of the "Not from this feature" item above is resolved. `tsc` now reports unused `statLabels`, `asAdmin` and `gate` in UsersPages.test.tsx (around line 1290), which is Users work in progress elsewhere. Left alone.
+
+## 2026-12-09: Admin student profile fixes ("other" wording, dialog reset, Browse, empty review groups)
+
+The three open questions above ("your" wording, Delete dialog keeps the password, panels on phones) are resolved and ticked: covered by validation.test.ts, UsersPages.test.tsx › Delete Student › reopening after closing without deleting, AccountSettings.test.tsx › Delete Account dialog reopened after closing, and useAuthForm.test.tsx (the layout fix uses `lg:` and can't be tested in jsdom).
+
+- [ ] **The Results button's screen-reader name loses its space** (client/src/features/test/components/TestHistory.tsx:301-302)
+  Test: TestPages.test.tsx › test picker and setup › names each Results button after its attempt's date and time, with a space
+  Expected "Results from Dec 6, 2026, 11:47 PM", got "Resultsfrom Dec 6, 2026, 11:47 PM". Rule: the space goes outside the sr-only span, as in RowActions.tsx and userCells.tsx (the 2026-12-08 "Row Edit/Delete names lose their space" fix). The bug was already there as "View Results<span> from …"; the old test only matched /^View Results/.
+  Suggested fix: `Results <span className="sr-only">from {label}</span>`. SubjectSidebar.tsx:128 (`<span className="sr-only"> questions</span>`) and NewCardPage.tsx:49 (`<span className="sr-only"> of </span>`) use the same pattern; check those too.
+
+- [ ] **Open question: SubjectCard's "Browse" isn't part of its accessible name** (client/src/features/study/components/SubjectCard.tsx:37-42)
+  Tests: SubjectList.test.tsx › links a card's name and its Browse button to the subject in the given section (pins the visible "Browse" and the aria-label "View {name} sets")
+  The brief keeps the aria-label "View {name} sets", so this is intended. But voice-control users who say "click Browse" won't reach it (WCAG 2.5.3, Label in Name). SetCard uses `Browse {title}`. Consider `aria-label={\`Browse ${subject.name} sets\`}`.
+
+- [ ] **Note: a stale source comment.** client/src/features/admin/users/components/userCells.tsx:38 still said "View Profile" at the start of the run; the working tree now shows it updated to "View profile" (uncommitted).
+
+- [ ] **Not from this feature:** src/features/admin/content/components/SearchBox.test.tsx doesn't compile or run (it imports `./SearchBox`, which moved to src/components/ui/ in the in-progress ListToolbar/SearchBox move). It will be moved in that feature's test run.
+
+## 2026-12-09: Natural name sorting (contentApi `sortRows`, `numeric: true`)
+
+No code issues found. The "Extra 10" open question under the 2026-12-09 content search and sort heading is ticked, with a resolution note.
+
+- [ ] **Open question: names that start with a digit come before letters.** (client/src/features/content/contentApi.ts, `sortRows`)
+  Tests: none (behavior read from `localeCompare`, not pinned)
+  With `localeCompare`, "3D Graphics" sorts before "arrays" in A–Z (digits come before letters). The user's rule, "alphabetized by letter first; when numbers come into the picture, naturally sorted by number", most likely means letters compare alphabetically and digit runs by value, which is what the code does. It could also mean names that start with letters come before names that start with digits. Decide which one you mean, then pin it with a test.
+- [ ] **Open question: leading zeros compare as equal.** With `numeric: true`, "Week 01" and "Week 1" compare as equal, so their order follows the rows' original order (creation order). Unlikely to matter. The Postgres ICU `kn-true` collation would need the same tiebreak if the order should be stable.
+
+## 2026-12-10: Student list search and sort, and admin Subjects/Sets search and sort in the URL
+
+Earlier items this work resolved (left as they are above; now passing): the Results button space (2026-12-09, TestHistory.tsx), SubjectCard's "Browse {name} sets" label, and the stale admin SearchBox.test.tsx (removed).
+
+- [ ] **Clearing or retyping the search while the previous search is still loading gets lost** (client/src/components/ui/SearchBox.tsx:35 and :49, with useListQuery)
+  Test: ContentPages.test.tsx › admin list search kept in the URL › searches what the box holds last, even when it's cleared while the previous search is still loading
+  Expected URL "/admin/content" with an empty box and every subject after the user types "sql" and then clears the box while the "sql" load is pending. Got "/admin/content?q=sql", and the box refilled with "sql". Rule: the brief says the box sends `onSearch(trimmed)` 300 ms after typing pauses, so the last text typed should be what the list searches. In a data router, `useSearchParams` keeps the old `?q=` until the loader finishes, so the box compares "" with the old query "", sends nothing, and then follows the URL to "sql" when the load lands. Not reachable today (mock reads never delay), but it will be once there's a backend. Unsure because "doesn't send a search equal to `query`" is in the brief as written.
+  Suggested fix: skip only when the text equals both `query` and the last search sent (`next === query && next === sent.current`), and set `sent.current = query` whenever the box follows `query` from outside, so Back doesn't trigger a repeat search. Or have the page pass the pending navigation's `q` as `query`.
+- [ ] **Open question: a page click during a pending sort or search is thrown away.** (SubjectsPage.tsx / SubjectPage.tsx, the table keyed by `location.search`)
+  Test: none fails. ContentPages.test.tsx › searching and sorting subjects › reloads in the same order after deleting a row raced on this; it now waits for the new order first.
+  While a new sort loads, the old table stays on screen, dimmed, with live page buttons. Page 2 is fetched with the old sort, then the new sort's page 1 replaces the table. With a slow backend, the click seems to do nothing. Consider disabling the page buttons while `searching` is true.
+- [ ] **Open question: the sidebar set links' accessible name runs together.** (client/src/features/study/components/SubjectSidebar.tsx:126-129)
+  Test: StudyListSearch.test.tsx › the sidebar's set counts (matches only `/^Closures.*4 questions$/`)
+  In jsdom the name is "Closures4 questions", because the title span and the count span sit side by side with no text between them. Browsers that treat flex items as blocks probably add a space, but that isn't guaranteed. A space or an sr-only separator between the two spans would remove the doubt; then pin "Closures 4 questions" exactly.
+- [ ] **Note: project-overview.md is stale on admin search and sort.** Its "Admin content search and sort" rule still says search and sort are "page state, not in the URL… reset when the page is left". This work puts them in the URL with replace (Back restores them; the Back links start fresh). Update the rule, and add the student lists' search and sort (/study, /test, a subject's sets; sidebar not filtered).

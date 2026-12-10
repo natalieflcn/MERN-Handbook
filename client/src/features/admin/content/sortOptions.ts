@@ -1,10 +1,5 @@
-import type { SetSort, SortDirection, SubjectSort } from "../../content/types";
-
-export interface SortOption<Sort extends string> {
-  sort: Sort;
-  direction: SortDirection;
-  label: string;
-}
+import type { SortOption } from "../../../components/ui/sortOptions";
+import type { SetSort, SubjectSort } from "../../content/types";
 
 // The Sort menus over the Subjects and Sets lists, in menu order. Each is
 // a field and a direction together; the first is the default (it matches
@@ -22,8 +17,3 @@ export const SET_SORTS: SortOption<SetSort>[] = [
   { sort: "cards", direction: "desc", label: "Most cards" },
   { sort: "cards", direction: "asc", label: "Fewest cards" },
 ];
-
-// The menu value for an option: "sets:desc".
-export function sortValue(sort: string, direction: SortDirection) {
-  return `${sort}:${direction}`;
-}
