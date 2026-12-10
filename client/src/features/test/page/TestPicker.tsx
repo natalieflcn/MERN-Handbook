@@ -44,7 +44,7 @@ function TestPicker() {
                       to={setup}
                       className="rounded hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors"
                     >
-                      {set.title}
+                      {set.name}
                     </Link>
                   </h3>
                   <p className="mt-1 text-[15px] text-muted-100">
@@ -56,7 +56,7 @@ function TestPicker() {
                 </div>
                 <ButtonLink
                   to={setup}
-                  aria-label={`Test ${set.title}`}
+                  aria-label={`Test ${set.name}`}
                   className="flex-none"
                 >
                   Test

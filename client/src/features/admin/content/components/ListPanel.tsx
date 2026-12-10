@@ -18,6 +18,10 @@ interface ListPanelProps {
     loading: boolean;
     onPage: (e: MouseEvent<HTMLButtonElement>) => void;
   };
+  // True while a new search or sort loads: dims the rows as paging does,
+  // and turns the page buttons off, since they'd fetch a page of the list
+  // that's about to be replaced.
+  searching?: boolean;
   // Replaces the count on the right when given (the cards' "5 of 30").
   count?: string;
   // For a list with a search box (ListToolbar): the count is read out when
@@ -37,6 +41,7 @@ function ListPanel({
   title,
   noun,
   list,
+  searching = false,
   count,
   announceCount = false,
   empty,
@@ -44,6 +49,7 @@ function ListPanel({
   children,
 }: ListPanelProps) {
   const headingId = useId();
+  const loading = list.loading || searching;
   const first = (list.page - 1) * list.pageSize + 1;
   const last = first + list.itemCount - 1;
 
@@ -73,8 +79,8 @@ function ListPanel({
 
       <div className="relative">
         <div
-          aria-busy={list.loading}
-          className={`overflow-x-auto rounded-[20px] border border-line-200 bg-surface-100 scrollbar-subtle motion-safe:transition-opacity ${list.loading ? "opacity-60" : ""}`}
+          aria-busy={loading}
+          className={`overflow-x-auto rounded-[20px] border border-line-200 bg-surface-100 scrollbar-subtle motion-safe:transition-opacity ${loading ? "opacity-60" : ""}`}
         >
           {list.total === 0 ? (
             <p className="px-6 py-12 text-center text-[15px] text-muted-100">
@@ -89,7 +95,7 @@ function ListPanel({
         {/* Over the dimmed rows while another page (or search) loads.
             Spinner waits 400 ms before showing, so quick loads don't
             flash it. */}
-        {list.loading && (
+        {loading && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <Spinner className="py-0" />
           </div>
@@ -102,6 +108,7 @@ function ListPanel({
           pageCount={list.pageCount}
           onPage={list.onPage}
           label={`${title} pages`}
+          disabled={searching}
         />
       )}
     </section>

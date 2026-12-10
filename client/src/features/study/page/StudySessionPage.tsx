@@ -37,7 +37,7 @@ function StudySessionPage() {
         className="self-start inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
       >
         <FiArrowLeft aria-hidden="true" />
-        Back to {set.title}
+        Back to {set.name}
       </Link>
 
       {/* A new key means a fresh session: when the set changes (going
@@ -124,7 +124,7 @@ function StudySession({
         {subject.name} · Study Session
       </p>
       <h1 className="mt-1 font-display text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.1] font-semibold tracking-[-0.02em] text-light-0">
-        {set.title}
+        {set.name}
       </h1>
     </header>
   );

@@ -122,7 +122,7 @@ function SubjectSidebar({
                       }
                       className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-[14px] text-muted-100 hover:bg-surface-200 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-green-0 aria-[current]:bg-surface-200 aria-[current]:text-green-0"
                     >
-                      <span className="min-w-0 truncate">{set.title}</span>
+                      <span className="min-w-0 truncate">{set.name}</span>{" "}
                       <span className="flex-none font-mono text-[12px] text-muted-200">
                         {set.cards.length}{" "}
                         <span className="sr-only">questions</span>

@@ -9,9 +9,9 @@ import {
 
 const card = (n: number) => ({ id: `c${n}`, question: "Q?", answer: "A." });
 const cards = (n: number) => Array.from({ length: n }, (_, i) => card(i));
-const set = (title: string, questions: number): FlashcardSet => ({
-  id: title,
-  title,
+const set = (name: string, questions: number): FlashcardSet => ({
+  id: name,
+  name,
   description: "A hidden description",
   cards: cards(questions),
 });
@@ -24,7 +24,7 @@ const subject = (name: string, sets: FlashcardSet[]): Subject => ({
 
 const none = { query: "" } as const;
 const names = (rows: { name: string }[]) => rows.map((r) => r.name);
-const titles = (rows: { title: string }[]) => rows.map((r) => r.title);
+const titles = (rows: { name: string }[]) => rows.map((r) => r.name);
 
 describe("menus", () => {
   it("lists the subject sorts with name and sets keys", () => {
@@ -153,7 +153,7 @@ describe("searchSets", () => {
     set("Week 2", 1),
   ];
 
-  it("sorts by name, which is the set's title", () => {
+  it("sorts by name", () => {
     expect(
       titles(searchSets(sets, { ...none, sort: "name", direction: "asc" })),
     ).toEqual(["Closures", "Variables", "Week 2", "Week 10"]);

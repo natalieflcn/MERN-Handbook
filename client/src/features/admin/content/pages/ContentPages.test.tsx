@@ -95,7 +95,7 @@ function alphabetical<T>(rows: readonly T[], name: (row: T) => string): T[] {
 }
 const subjectNamesAZ = alphabetical(SUBJECTS, (s) => s.name).map((s) => s.name);
 const setTitlesAZ = (subject: (typeof SUBJECTS)[number]) =>
-  alphabetical(subject.sets, (s) => s.title).map((s) => s.title);
+  alphabetical(subject.sets, (s) => s.name).map((s) => s.name);
 
 // Adds subjects "Extra 1", "Extra 2", … until there are `total`.
 async function growSubjectsTo(total: number) {
@@ -404,7 +404,7 @@ describe("pagination", () => {
   it("pages a subject's sets", async () => {
     for (let n = 1; n <= 10; n++) {
       await contentApi.createSet("javascript", {
-        title: `Extra ${n}`,
+        name: `Extra ${n}`,
         description: "More.",
       });
     }
@@ -433,7 +433,7 @@ describe("pagination", () => {
   it("numbers a set's cards across pages, so page 2 starts at 11", async () => {
     await fillSet("javascript", scope.id, 25);
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     expect(screen.getByText("25 of 30")).toBeInTheDocument();
     expect(screen.getByText("Showing 1 – 10")).toBeInTheDocument();
     expect(cardItems()).toHaveLength(10);
@@ -491,10 +491,11 @@ describe("Subject page", () => {
     ).toEqual(["SET", "STATUS", "CARDS", "Actions"]);
 
     for (const set of javascript.sets) {
-      const row = rowFor("Sets", set.title);
-      expect(
-        within(row).getByRole("link", { name: set.title }),
-      ).toHaveAttribute("href", `/admin/content/javascript/${set.id}`);
+      const row = rowFor("Sets", set.name);
+      expect(within(row).getByRole("link", { name: set.name })).toHaveAttribute(
+        "href",
+        `/admin/content/javascript/${set.id}`,
+      );
       expect(row).toHaveTextContent(set.description);
       const cells = within(row).getAllByRole("cell");
       expect(cells[0]).toHaveTextContent("Published");
@@ -522,9 +523,9 @@ describe("Subject page", () => {
     await render("/admin/content/javascript");
     await heading(javascript.name);
     for (const set of javascript.sets) {
-      const row = rowFor("Sets", set.title);
-      expect(editIn(row)).toHaveAccessibleName(`Edit ${set.title}`);
-      expect(deleteIn(row)).toHaveAccessibleName(`Delete ${set.title}`);
+      const row = rowFor("Sets", set.name);
+      expect(editIn(row)).toHaveAccessibleName(`Edit ${set.name}`);
+      expect(deleteIn(row)).toHaveAccessibleName(`Delete ${set.name}`);
     }
   });
 
@@ -535,8 +536,8 @@ describe("Subject page", () => {
     );
     expect(await heading(javascript.name)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("link", { name: scope.title }));
-    expect(await heading(scope.title)).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: scope.name }));
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: `Back to ${javascript.name}` }),
     ).toHaveAttribute("href", "/admin/content/javascript");
@@ -558,7 +559,7 @@ describe("Subject page", () => {
 describe("Set page", () => {
   it("shows the set's header, its cards in order with answers, and the count out of 30", async () => {
     await render(`/admin/content/javascript/${scope.id}`);
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(within(pageHeader()).getByText("Published")).toBeInTheDocument();
     expect(pageHeader()).toHaveTextContent(scope.description);
     expect(screen.getByRole("link", { name: "Add card" })).toHaveAttribute(
@@ -602,7 +603,7 @@ describe("Set page", () => {
   it("names each card's Edit and Delete by its number, counting across pages", async () => {
     await fillSet("javascript", scope.id, 15);
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     cardItems().forEach((item, i) => {
       expect(editIn(item)).toHaveAccessibleName(`Edit card ${i + 1}`);
       expect(deleteIn(item)).toHaveAccessibleName(`Delete card ${i + 1}`);
@@ -619,7 +620,7 @@ describe("Set page", () => {
   it("turns Add Card into a disabled button that says the set is full at 30 cards", async () => {
     await fillSet("javascript", scope.id, 30);
     await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
 
     expect(screen.getByText("30 of 30")).toBeInTheDocument();
     expect(
@@ -634,7 +635,7 @@ describe("Set page", () => {
   it("keeps a space between Add Card and why the set is full in its name", async () => {
     await fillSet("javascript", scope.id, 30);
     await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     expect(
       screen.getByRole("button", { name: /^Add card/ }),
     ).toHaveAccessibleName(
@@ -645,7 +646,7 @@ describe("Set page", () => {
   it("keeps Add Card a link at 29 cards", async () => {
     await fillSet("javascript", scope.id, 29);
     await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     expect(screen.getByRole("link", { name: "Add card" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Add card/ }),
@@ -654,7 +655,7 @@ describe("Set page", () => {
 
   it("says so when the set has no cards", async () => {
     const set = await contentApi.createSet("javascript", {
-      title: "Generators",
+      name: "Generators",
       description: "Yield.",
     });
     await render(`/admin/content/javascript/${set.slug}`);
@@ -741,16 +742,16 @@ describe("not found", () => {
     );
     expect(await heading("Not Found")).toBeInTheDocument();
     expect(
-      screen.getByText(`This card doesn't exist in ${scope.title}.`),
+      screen.getByText(`This card doesn't exist in ${scope.name}.`),
     ).toBeInTheDocument();
 
-    const back = screen.getByRole("link", { name: `Back to ${scope.title}` });
+    const back = screen.getByRole("link", { name: `Back to ${scope.name}` });
     expect(back).toHaveAttribute(
       "href",
       `/admin/content/javascript/${scope.id}`,
     );
     await user.click(back);
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
   });
 
   it("shows Not Found for a card from another set", async () => {
@@ -759,7 +760,7 @@ describe("not found", () => {
     );
     expect(await heading("Not Found")).toBeInTheDocument();
     expect(
-      screen.getByText(`This card doesn't exist in ${scope.title}.`),
+      screen.getByText(`This card doesn't exist in ${scope.name}.`),
     ).toBeInTheDocument();
   });
 });
@@ -802,7 +803,7 @@ describe("deleting from a row", () => {
       description: "Small.",
     });
     const set = await contentApi.createSet(subject.id, {
-      title: "Basics",
+      name: "Basics",
       description: "Start.",
     });
     await contentApi.createCard(subject.id, set.id, {
@@ -890,20 +891,20 @@ describe("deleting from a row", () => {
   it("deletes a set from the subject page and updates the Delete Subject counts", async () => {
     const user = await render("/admin/content/javascript");
     await heading(javascript.name);
-    await user.click(deleteIn(rowFor("Sets", closures.title)));
+    await user.click(deleteIn(rowFor("Sets", closures.name)));
     const box = dialog();
     expect(box).toHaveAccessibleName(
-      `Are you sure you want to delete ${closures.title}?`,
+      `Are you sure you want to delete ${closures.name}?`,
     );
     expect(box).toHaveTextContent(
-      `${closures.title} and its ${plural(closures.cards.length, "card")} will be deleted.`,
+      `${closures.name} and its ${plural(closures.cards.length, "card")} will be deleted.`,
     );
     await user.click(within(box).getByRole("button", { name: "Delete set" }));
 
     await waitFor(() =>
-      expect(notice()).toHaveTextContent(`Deleted ${closures.title}.`),
+      expect(notice()).toHaveTextContent(`Deleted ${closures.name}.`),
     );
-    expect(rowNames("Sets")).not.toContain(closures.title);
+    expect(rowNames("Sets")).not.toContain(closures.name);
     expect(
       screen.getByText(plural(javascript.sets.length - 1, "set")),
     ).toBeInTheDocument();
@@ -923,7 +924,7 @@ describe("deleting from a row", () => {
 
   it("deletes a card, renumbers the rest and says which card number went", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     await user.click(deleteIn(cardRow(2)));
     const box = dialog();
     expect(box).toHaveAccessibleName("Are you sure you want to delete card 2?");
@@ -948,7 +949,7 @@ describe("deleting from a row", () => {
   it("lets a full set take cards again after one is deleted", async () => {
     await fillSet("javascript", scope.id, 30);
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     expect(
       screen.getByRole("button", { name: /^Add card/ }),
     ).toBeInTheDocument();
@@ -969,7 +970,7 @@ describe("deleting from a row", () => {
   it("shows the page before after deleting the only card on the last page", async () => {
     await fillSet("javascript", scope.id, 21);
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     await user.click(
       within(pages("Cards pages")).getByRole("button", { name: "Page 3" }),
     );
@@ -1100,26 +1101,26 @@ describe("deleting from the bottom of a page", () => {
 
   it("deletes the set and goes to its subject with a notice", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     await user.click(screen.getByRole("button", { name: "Delete this set" }));
     const box = dialog();
     expect(box).toHaveAccessibleName(
-      `Are you sure you want to delete ${scope.title}?`,
+      `Are you sure you want to delete ${scope.name}?`,
     );
     expect(box).toHaveTextContent(
-      `${scope.title} and its ${plural(scope.cards.length, "card")} will be deleted.`,
+      `${scope.name} and its ${plural(scope.cards.length, "card")} will be deleted.`,
     );
     await user.click(within(box).getByRole("button", { name: "Delete set" }));
 
     expect(await heading(javascript.name)).toBeInTheDocument();
     expect(url()).toBe("URL /admin/content/javascript");
-    expect(notice()).toHaveTextContent(`Deleted ${scope.title}.`);
-    expect(rowNames("Sets")).not.toContain(scope.title);
+    expect(notice()).toHaveTextContent(`Deleted ${scope.name}.`);
+    expect(rowNames("Sets")).not.toContain(scope.name);
   });
 
   it("stays on the set page with an alert when the set is already gone", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     await contentApi.deleteSet("javascript", scope.id);
 
     await user.click(screen.getByRole("button", { name: "Delete this set" }));
@@ -1513,7 +1514,7 @@ describe("New Set form", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       "javascript",
-      expect.objectContaining({ title: "Generators", description: "Yield." }),
+      expect.objectContaining({ name: "Generators", description: "Yield." }),
       // The logged-in admin, so it counts toward their Sets Created.
       ADMIN.id,
     );
@@ -1543,15 +1544,15 @@ describe("New Card form", () => {
 
   it("names the set, links back to it, and has Cancel going there too", async () => {
     const user = await open();
-    expect(screen.getByText(scope.title)).toBeInTheDocument();
+    expect(screen.getByText(scope.name)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: `Back to ${scope.title}` }),
+      screen.getByRole("link", { name: `Back to ${scope.name}` }),
     ).toHaveAttribute("href", `/admin/content/javascript/${scope.id}`);
     expect(formStatus()).toBeEmptyDOMElement();
 
     await user.type(questionField(), "Unsaved?");
     await user.click(screen.getByRole("link", { name: "Cancel" }));
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(await cardCount()).toBe(scope.cards.length);
   });
 
@@ -1659,7 +1660,7 @@ describe("New Card form", () => {
 
   it("says Card 1/30 for an empty set", async () => {
     const set = await contentApi.createSet("javascript", {
-      title: "Generators",
+      name: "Generators",
       description: "Yield.",
     });
     await render(`/admin/content/javascript/${set.slug}/cards/new`);
@@ -1771,9 +1772,9 @@ describe("New Card form", () => {
     expect(formStatus()).toHaveTextContent("Card added.");
 
     await user.click(
-      screen.getByRole("link", { name: `Back to ${scope.title}` }),
+      screen.getByRole("link", { name: `Back to ${scope.name}` }),
     );
-    await heading(scope.title);
+    await heading(scope.name);
     const items = cardItems();
     expect(items).toHaveLength(scope.cards.length + 2);
     expect(items[items.length - 2]).toHaveTextContent("What is hoisting?");
@@ -1926,7 +1927,7 @@ describe("New Card form", () => {
         `/admin/content/javascript/${scope.id}`,
       );
       await user.click(cancel);
-      expect(await heading(scope.title)).toBeInTheDocument();
+      expect(await heading(scope.name)).toBeInTheDocument();
     });
   });
 });
@@ -2032,8 +2033,8 @@ describe("Edit Subject form", () => {
       "/admin/content/modern-js/edit",
     );
     expect(
-      within(rowFor("Sets", scope.title)).getByRole("link", {
-        name: scope.title,
+      within(rowFor("Sets", scope.name)).getByRole("link", {
+        name: scope.name,
       }),
     ).toHaveAttribute("href", `/admin/content/modern-js/${scope.id}`);
 
@@ -2158,15 +2159,15 @@ describe("Edit Set form", () => {
   // The h1 names the set: "Edit Variables & Scope".
   async function open() {
     const user = await render(`${setPath}/edit`);
-    await heading(`Edit ${scope.title}`);
+    await heading(`Edit ${scope.name}`);
     return user;
   }
 
   it("opens from Edit Set and from the set's row, prefilled", async () => {
     const user = await render(setPath);
     await user.click(await screen.findByRole("link", { name: "Edit set" }));
-    expect(await heading(`Edit ${scope.title}`)).toBeInTheDocument();
-    expect(titleField()).toHaveValue(scope.title);
+    expect(await heading(`Edit ${scope.name}`)).toBeInTheDocument();
+    expect(titleField()).toHaveValue(scope.name);
     expect(descriptionField()).toHaveValue(scope.description);
     expect(radio("Published")).toBeChecked();
     expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
@@ -2174,7 +2175,7 @@ describe("Edit Set form", () => {
       setPath,
     );
     expect(
-      screen.getByRole("link", { name: `Back to ${scope.title}` }),
+      screen.getByRole("link", { name: `Back to ${scope.name}` }),
     ).toHaveAttribute("href", setPath);
   });
 
@@ -2229,7 +2230,7 @@ describe("Edit Set form", () => {
   it("shows a name another set in the subject has under Name", async () => {
     const user = await open();
     await user.clear(titleField());
-    await user.type(titleField(), closures.title.toLowerCase());
+    await user.type(titleField(), closures.name.toLowerCase());
     await user.click(saveButton());
 
     const message = `${javascript.name} already has a set with this name.`;
@@ -2244,7 +2245,7 @@ describe("Edit Set form", () => {
   it("saves without changes, keeping its own title and URL", async () => {
     const user = await open();
     await user.click(saveButton());
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(url()).toBe(`URL ${setPath}`);
     expect(notice()).toHaveTextContent("Changes saved.");
   });
@@ -2264,7 +2265,7 @@ describe("Edit Set form", () => {
       await screen.findByRole("button", { name: "Saving…" }),
     ).toHaveAttribute("aria-disabled", "true");
     await act(async () => wait.release());
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
   });
 });
 
@@ -2277,7 +2278,7 @@ describe("Edit Card form", () => {
 
   it("opens from a card's Edit, prefilled, with links back to the set", async () => {
     const user = await render(setPath);
-    await heading(scope.title);
+    await heading(scope.name);
     await user.click(editIn(cardRow(2)));
 
     expect(await heading("Edit Card")).toBeInTheDocument();
@@ -2285,7 +2286,7 @@ describe("Edit Card form", () => {
     expect(questionField()).toHaveValue(card.question);
     expect(answerField()).toHaveValue(card.answer);
     expect(
-      screen.getByRole("link", { name: `Back to ${scope.title}` }),
+      screen.getByRole("link", { name: `Back to ${scope.name}` }),
     ).toHaveAttribute("href", setPath);
     expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
       "href",
@@ -2302,7 +2303,7 @@ describe("Edit Card form", () => {
     await user.type(answerField(), "A clearer answer.");
     await user.click(saveButton());
 
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(url()).toBe(`URL ${setPath}`);
     expect(notice()).toHaveTextContent("Card saved.");
     const items = cardItems();
@@ -2314,7 +2315,7 @@ describe("Edit Card form", () => {
   it("returns to page 2 after saving a card opened from page 2", async () => {
     await fillSet("javascript", scope.id, 15);
     const user = await render(setPath);
-    await heading(scope.title);
+    await heading(scope.name);
     await user.click(
       within(pages("Cards pages")).getByRole("button", { name: "Page 2" }),
     );
@@ -2327,7 +2328,7 @@ describe("Edit Card form", () => {
     await user.type(questionField(), "Question twelve?");
     await user.click(saveButton());
 
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(notice()).toHaveTextContent("Card saved.");
     expect(await screen.findByText("Showing 11 – 15")).toBeInTheDocument();
     expect(
@@ -2340,12 +2341,12 @@ describe("Edit Card form", () => {
   it("returns to page 1 after saving a card opened from page 1", async () => {
     await fillSet("javascript", scope.id, 15);
     const user = await render(setPath);
-    await heading(scope.title);
+    await heading(scope.name);
     await user.click(editIn(cardRow(1)));
     await heading("Edit Card");
     await user.click(saveButton());
 
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(screen.getByText("Showing 1 – 10")).toBeInTheDocument();
   });
 
@@ -2390,7 +2391,7 @@ describe("Edit Card form", () => {
     expect(spy).toHaveBeenCalledTimes(1);
 
     await act(async () => wait.release());
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
   });
 });
 
@@ -2403,7 +2404,7 @@ describe("URLs from slugs", () => {
       description: "A small language.",
     });
     const set = await contentApi.createSet(subject.id, {
-      title: "Basics",
+      name: "Basics",
       description: "Start here.",
     });
     const card = await contentApi.createCard(subject.id, set.id, {
@@ -2518,11 +2519,11 @@ describe("URLs from slugs", () => {
 
   it("opens the right set when two subjects each have a set with the slug basics", async () => {
     await contentApi.createSet("javascript", {
-      title: "Basics",
+      name: "Basics",
       description: "JavaScript basics.",
     });
     await contentApi.createSet("sql", {
-      title: "Basics",
+      name: "Basics",
       description: "SQL basics.",
     });
 
@@ -2575,7 +2576,7 @@ describe("URLs from slugs", () => {
 
   it("keeps a seeded set's URL after a case-only rename", async () => {
     const user = await render(`/admin/content/javascript/${scope.id}/edit`);
-    await heading(`Edit ${scope.title}`);
+    await heading(`Edit ${scope.name}`);
     await user.clear(screen.getByLabelText("Name"));
     await user.type(screen.getByLabelText("Name"), "VARIABLES & SCOPE");
     await user.click(saveButton());
@@ -2627,7 +2628,7 @@ describe("URLs from slugs", () => {
     expect(spy).toHaveBeenCalledWith(
       "subject-1",
       "set-2",
-      expect.objectContaining({ title: "Fundamentals" }),
+      expect.objectContaining({ name: "Fundamentals" }),
     );
     expect(cardItems()).toHaveLength(1);
   });
@@ -2639,7 +2640,7 @@ describe("URLs from slugs", () => {
       status: "published",
     });
     await contentApi.updateSet("javascript", scope.id, {
-      title: "Scope",
+      name: "Scope",
       description: scope.description,
       status: "published",
     });
@@ -2848,7 +2849,7 @@ describe("header notices fading out", () => {
     await click(user, screen.getByRole("button", { name: "Save changes" }));
     await until(() =>
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-        scope.title,
+        scope.name,
       ),
     );
     expect(notice()).toHaveTextContent("Card saved.");
@@ -2990,7 +2991,7 @@ describe("content table names", () => {
 
   it("leaves the cards list as it was, with no table and no name", async () => {
     await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     const list = within(region("Cards")).getAllByRole("list")[0];
     expect(list.tagName).toBe("OL");
@@ -3062,9 +3063,9 @@ describe("Browse links", () => {
     await render("/admin/content/javascript");
     await heading(javascript.name);
     for (const set of javascript.sets) {
-      const row = rowFor("Sets", set.title);
+      const row = rowFor("Sets", set.name);
       const browse = within(row).getByRole("link", {
-        name: `Browse ${set.title}`,
+        name: `Browse ${set.name}`,
       });
       expect(browse).toHaveAttribute(
         "href",
@@ -3078,9 +3079,9 @@ describe("Browse links", () => {
     const user = await render("/admin/content/javascript");
     await heading(javascript.name);
     await user.click(
-      screen.getByRole("link", { name: `Browse ${scope.title}` }),
+      screen.getByRole("link", { name: `Browse ${scope.name}` }),
     );
-    expect(await heading(scope.title)).toBeInTheDocument();
+    expect(await heading(scope.name)).toBeInTheDocument();
     expect(url()).toBe(`URL /admin/content/javascript/${scope.id}`);
     expect(cardItems()).toHaveLength(scope.cards.length);
     expect(cardItems()[0]).toHaveTextContent(scope.cards[0].question);
@@ -3092,7 +3093,7 @@ describe("Browse links", () => {
       description: "Small.",
     });
     await contentApi.createSet(subject.id, {
-      title: "Basics",
+      name: "Basics",
       description: "Start.",
     });
     const user = await render("/admin/content/go");
@@ -3110,7 +3111,7 @@ describe("Browse links", () => {
 
   it("gives card rows no Browse link", async () => {
     await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     for (const item of cardItems()) {
       expect(
         within(item).queryByRole("link", { name: /^Browse/ }),
@@ -3649,7 +3650,7 @@ describe("searching and sorting a subject's sets", () => {
 
   it("gives a set's cards no search, no Sort menu and no announced count", async () => {
     await render(`/admin/content/javascript/${scope.id}`);
-    await heading(scope.title);
+    await heading(scope.name);
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("combobox", { name: "Sort by" }),
@@ -3687,7 +3688,7 @@ describe("searching and sorting a subject's sets", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith("javascript", 1, {
       query: "clos",
-      sort: "title",
+      sort: "name",
       direction: "asc",
     });
   });
@@ -3739,14 +3740,14 @@ describe("searching and sorting a subject's sets", () => {
   it("pages the matching sets and keeps page 2 within the search", async () => {
     for (let n = 1; n <= 9; n++) {
       await contentApi.createSet("javascript", {
-        title: `Extra ${n}`,
+        name: `Extra ${n}`,
         description: "More.",
       });
     }
     // Plus "Extra Credit" and "Extra Time": 11 matches.
     for (const title of ["Extra Credit", "Extra Time"]) {
       await contentApi.createSet("javascript", {
-        title,
+        name: title,
         description: "More.",
       });
     }
@@ -3811,7 +3812,7 @@ describe("searching and sorting a subject's sets", () => {
     expect(rowNames("Sets")).toEqual(["Hooks", "Rendering"]);
   });
 
-  it("keeps the search and sort in the URL, with the admin sort key title", async () => {
+  it("keeps the search and sort in the URL, leaving out the default sort by name", async () => {
     const user = await open();
     await user.type(searchBox(), "&");
     await count("2 sets");
@@ -3827,7 +3828,7 @@ describe("searching and sorting a subject's sets", () => {
   });
 
   it("loads the search and sort straight from the URL", async () => {
-    await render("/admin/content/javascript?q=%26&sort=title&dir=desc");
+    await render("/admin/content/javascript?q=%26&sort=name&dir=desc");
     await heading(javascript.name);
     expect(searchBox()).toHaveValue("&");
     expect(selected()).toBe("Sort: Name Z–A");
@@ -3855,14 +3856,14 @@ describe("searching and sorting a subject's sets", () => {
     await count("1 set");
 
     await user.click(
-      within(tableIn("Sets")).getByRole("link", { name: closures.title }),
+      within(tableIn("Sets")).getByRole("link", { name: closures.name }),
     );
-    await heading(closures.title);
+    await heading(closures.name);
     await user.click(screen.getByRole("button", { name: "Browser back" }));
     await heading(javascript.name);
     expect(searchBox()).toHaveValue("clos");
     expect(selected()).toBe("Sort: Most cards");
-    expect(rowNames("Sets")).toEqual([closures.title]);
+    expect(rowNames("Sets")).toEqual([closures.name]);
   });
 
   it("starts fresh from the Back to subject link on a set", async () => {
@@ -3870,9 +3871,9 @@ describe("searching and sorting a subject's sets", () => {
     await user.type(searchBox(), "clos");
     await count("1 set");
     await user.click(
-      within(tableIn("Sets")).getByRole("link", { name: closures.title }),
+      within(tableIn("Sets")).getByRole("link", { name: closures.name }),
     );
-    await heading(closures.title);
+    await heading(closures.name);
     await user.click(
       screen.getByRole("link", { name: `Back to ${javascript.name}` }),
     );
@@ -3904,7 +3905,7 @@ describe("searching and sorting a subject's sets", () => {
     expect(rowNames("Sets")).toEqual(setTitlesAZ(javascript));
 
     await act(async () => wait.release());
-    await waitFor(() => expect(rowNames("Sets")).toEqual([closures.title]));
+    await waitFor(() => expect(rowNames("Sets")).toEqual([closures.name]));
     expect(busy()).toBe("false");
     expect(url()).toBe("URL /admin/content/javascript?q=clos");
   });

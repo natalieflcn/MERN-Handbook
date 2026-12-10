@@ -24,11 +24,11 @@ function SubjectLink({ id, name }: { id: string; name: string }) {
   );
 }
 
-// A set's title, linking to its overview page in Study.
+// A set's name, linking to its overview page in Study.
 function SetLink({ set }: { set: SetScore }) {
   return (
     <Link to={`/study/${set.subjectId}/${set.setId}`} className={textLink}>
-      {set.title}
+      {set.name}
     </Link>
   );
 }
@@ -138,14 +138,14 @@ function SetsWithActions({
                     it from the row. */}
                 <Link
                   to={`/study/${path}`}
-                  aria-label={`Study ${s.title}`}
+                  aria-label={`Study ${s.name}`}
                   className={rowButtonSecondary}
                 >
                   Study
                 </Link>
                 <Link
                   to={`/test/${path}`}
-                  aria-label={`Test ${s.title}`}
+                  aria-label={`Test ${s.name}`}
                   className={rowButtonPrimary}
                 >
                   Test

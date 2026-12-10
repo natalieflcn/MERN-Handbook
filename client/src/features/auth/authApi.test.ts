@@ -852,7 +852,7 @@ describe("listAdmins", () => {
     );
     await contentApi.createSet(
       subject.id,
-      { title: "Channels", description: "Send and receive." },
+      { name: "Channels", description: "Send and receive." },
       kofi.id,
     );
     expect(await api.getUser(kofi.id)).toMatchObject({
@@ -1080,7 +1080,7 @@ describe("student profile calls", () => {
       expect(
         page.items
           .slice(0, 3)
-          .map((t) => [t.subjectName, t.setTitle, t.score, t.questionCount]),
+          .map((t) => [t.subjectName, t.setName, t.score, t.questionCount]),
       ).toEqual([
         ["JavaScript", "Closures", 70, 4],
         ["React.js", "Hooks", 70, 6],
@@ -1103,7 +1103,7 @@ describe("student profile calls", () => {
       }
       expect(all).toHaveLength(27);
       expect(all.some((t) => t.subjectName === "Unknown subject")).toBe(false);
-      expect(all.some((t) => t.setTitle === "Unknown set")).toBe(false);
+      expect(all.some((t) => t.setName === "Unknown set")).toBe(false);
       expect(new Set(all.map((t) => t.id)).size).toBe(27);
     });
 

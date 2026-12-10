@@ -242,10 +242,10 @@ describe("admin dashboard page", () => {
       data.mostActive.map((s) => s.name),
     );
     expect(rowNames("Popular Sets")).toEqual(
-      data.popularSets.map((s) => s.title),
+      data.popularSets.map((s) => s.name),
     );
     expect(rowNames("Struggling Sets")).toEqual(
-      data.strugglingSets.map((s) => s.title),
+      data.strugglingSets.map((s) => s.name),
     );
     expect(rowNames("Most Missed Questions")).toEqual(
       data.mostMissed.map((c) => c.question),

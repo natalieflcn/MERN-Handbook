@@ -19,9 +19,9 @@ interface ListToolbarProps<Sort extends string> {
   onSort: (option: SortOption<Sort>) => void;
 }
 
-// Above a Subjects or Sets list, on the right like the Users toolbar: a
-// search box, then the Sort menu. The page decides where the choices are
-// kept (page state or the URL).
+// Above a list of subjects, sets or users, on the right: a search box,
+// then the Sort menu. The page decides where the choices are kept (page
+// state or the URL).
 function ListToolbar<Sort extends string>({
   searchLabel,
   onSearch,

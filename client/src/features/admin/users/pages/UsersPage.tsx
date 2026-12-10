@@ -1,11 +1,11 @@
-import { useCallback } from "react";
 import { useLoaderData, useNavigation, useSearchParams } from "react-router";
+import { useUrlOptions } from "../../../../hooks/useUrlOptions";
 import AdminPageHeader from "../../content/components/AdminPageHeader";
 import { useNotice } from "../../content/useNotice";
 import AdminsTable from "../components/AdminsTable";
 import StudentsTable from "../components/StudentsTable";
 import UsersToolbar from "../components/UsersToolbar";
-import { toSearchParams, type UsersQuery } from "../listParams";
+import { parseUsersQuery, toSearchParams } from "../listParams";
 import type { UsersData } from "../loaders";
 import { usersPaths } from "../paths";
 
@@ -15,19 +15,11 @@ import { usersPaths } from "../paths";
 // table starts over from it.
 function UsersPage() {
   const data = useLoaderData<UsersData>();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const [options, change] = useUrlOptions(parseUsersQuery, toSearchParams);
   const navigation = useNavigation();
   // "Deleted Maya Chen.", sent by a student's profile after deleting them.
   const [notice] = useNotice();
-
-  // Each change replaces the history entry instead of adding one, so Back
-  // leaves the Users page rather than stepping through old searches and
-  // sorts. Back from a profile still returns to the same list.
-  const change = useCallback(
-    (next: UsersQuery) =>
-      setSearchParams(toSearchParams(next), { replace: true }),
-    [setSearchParams],
-  );
 
   // True while the loader fetches a new search, sort or list (the URL
   // changes but the page stays /admin/users).
@@ -44,7 +36,7 @@ function UsersPage() {
       </AdminPageHeader>
 
       <div className="flex flex-col gap-6">
-        <UsersToolbar options={data.options} onChange={change} />
+        <UsersToolbar options={options} onChange={change} />
         {/* A new key for each search, sort or list, so the table drops
             the page it was on and starts from the loader's page 1. */}
         {"admins" in data ? (

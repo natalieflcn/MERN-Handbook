@@ -16,15 +16,15 @@ const tiny: Subject = {
   id: "tiny",
   name: "Tiny",
   description: "One set, one question.",
-  sets: [{ id: "only", title: "Only", description: "", cards: [card(1)] }],
+  sets: [{ id: "only", name: "Only", description: "", cards: [card(1)] }],
 };
 const big: Subject = {
   id: "big",
   name: "Big",
   description: "Two sets.",
   sets: [
-    { id: "a", title: "A", description: "", cards: [card(1), card(2)] },
-    { id: "b", title: "B", description: "", cards: [card(3)] },
+    { id: "a", name: "A", description: "", cards: [card(1), card(2)] },
+    { id: "b", name: "B", description: "", cards: [card(3)] },
   ],
 };
 

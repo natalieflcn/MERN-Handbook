@@ -17,7 +17,7 @@ export interface StudentActivity {
 
 export interface SetActivity {
   setId: string;
-  title: string;
+  name: string;
   // For the links to the set's and subject's admin pages.
   setSlug: string;
   subjectName: string;
@@ -33,7 +33,7 @@ export interface SetActivity {
 export interface CardMisses {
   cardId: string;
   question: string;
-  setTitle: string;
+  setName: string;
   setSlug: string;
   subjectName: string;
   subjectSlug: string;

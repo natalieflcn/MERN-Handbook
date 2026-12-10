@@ -40,7 +40,7 @@ function SetPage() {
   return (
     <div className="page-container flex flex-col gap-8 py-10">
       <AdminPageHeader
-        title={set.title}
+        title={set.name}
         back={{
           to: paths.subject(subject.slug),
           label: `Back to ${subject.name}`,
@@ -110,13 +110,13 @@ function SetPage() {
       <div className="flex justify-end">
         <DeleteAction
           kind="set"
-          name={set.title}
+          name={set.name}
           details={setDeleteDetails(set)}
           trigger="page"
           onDelete={() => contentApi.deleteSet(subject.id, set.id)}
           onDeleted={() =>
             navigate(paths.subject(subject.slug), {
-              state: { notice: `Deleted ${set.title}.` },
+              state: { notice: `Deleted ${set.name}.` },
             })
           }
         />

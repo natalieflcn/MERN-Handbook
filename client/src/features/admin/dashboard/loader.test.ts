@@ -44,9 +44,9 @@ const SEED_SETS: PlatformRecords["sets"] = [
   ["react-rendering", "Rendering", "React.js", "react"],
   ["node-event-loop", "Event Loop", "Node.js", "nodejs"],
   ["sql-joins", "Joins", "SQL", "sql"],
-].map(([setId, title, subjectName, subjectSlug]) => ({
+].map(([setId, name, subjectName, subjectSlug]) => ({
   setId,
-  title,
+  name,
   setSlug: setId,
   subjectName,
   subjectSlug,
@@ -220,7 +220,7 @@ describe("adminDashboardLoader", () => {
   it("links the seeded sets by their slugs and subjects", async () => {
     const { popularSets, mostMissed } = await adminDashboardLoader();
     expect(popularSets).toHaveLength(7);
-    expect(popularSets.find((s) => s.title === "Hooks")).toMatchObject({
+    expect(popularSets.find((s) => s.name === "Hooks")).toMatchObject({
       setId: "react-hooks",
       setSlug: "react-hooks",
       subjectName: "React.js",
@@ -228,7 +228,7 @@ describe("adminDashboardLoader", () => {
     });
     expect(mostMissed).toHaveLength(10);
     expect(mostMissed[0]).toMatchObject({
-      setTitle: "Event Loop",
+      setName: "Event Loop",
       setSlug: "node-event-loop",
       subjectName: "Node.js",
       subjectSlug: "nodejs",
@@ -242,7 +242,7 @@ describe("adminDashboardLoader", () => {
       status: "published",
     });
     const { popularSets, mostMissed } = await adminDashboardLoader();
-    expect(popularSets.find((s) => s.title === "Event Loop")).toMatchObject({
+    expect(popularSets.find((s) => s.name === "Event Loop")).toMatchObject({
       subjectName: "Node & Express",
       subjectSlug: "node-express",
     });
@@ -254,16 +254,16 @@ describe("adminDashboardLoader", () => {
 
   it("drops a renamed set's activity and missed cards", async () => {
     await contentApi.updateSet("javascript", "js-closures", {
-      title: "Closures & Scope Chains",
+      name: "Closures & Scope Chains",
       description: "",
       status: "published",
     });
     const { popularSets, mostMissed } = await adminDashboardLoader();
-    expect(popularSets.map((s) => s.title)).not.toContain(
+    expect(popularSets.map((s) => s.name)).not.toContain(
       "Closures & Scope Chains",
     );
     expect(popularSets).toHaveLength(6);
-    expect(mostMissed.map((c) => c.setTitle)).not.toContain("Closures");
+    expect(mostMissed.map((c) => c.setName)).not.toContain("Closures");
   });
 
   it("reads every page of sets", async () => {
@@ -271,13 +271,13 @@ describe("adminDashboardLoader", () => {
     await contentApi.deleteSet("sql", "sql-joins");
     for (let i = 1; i <= 10; i++) {
       await contentApi.createSet("sql", {
-        title: `Filler ${i}`,
+        name: `Filler ${i}`,
         description: "",
       });
     }
-    await contentApi.createSet("sql", { title: "Joins", description: "" });
+    await contentApi.createSet("sql", { name: "Joins", description: "" });
     const { popularSets } = await adminDashboardLoader();
-    expect(popularSets.find((s) => s.title === "Joins")).toMatchObject({
+    expect(popularSets.find((s) => s.name === "Joins")).toMatchObject({
       setSlug: "joins",
       subjectSlug: "sql",
       testsTaken: 55,
@@ -295,12 +295,12 @@ describe("adminDashboardLoader", () => {
       description: "",
     });
     await contentApi.createSet(extra.id, {
-      title: "Rendering",
+      name: "Rendering",
       description: "",
     });
     expect((await contentApi.listSubjects(1)).pageCount).toBe(2);
     const { popularSets } = await adminDashboardLoader();
-    expect(popularSets.find((s) => s.title === "Rendering")).toMatchObject({
+    expect(popularSets.find((s) => s.name === "Rendering")).toMatchObject({
       subjectName: "Extra",
       subjectSlug: "extra",
       testsTaken: 40,

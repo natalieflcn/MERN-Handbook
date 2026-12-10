@@ -12,7 +12,7 @@ export const SUBJECTS: Subject[] = [
     sets: [
       {
         id: "js-scope",
-        title: "Variables & Scope",
+        name: "Variables & Scope",
         description: "var, let and const, hoisting, and how scope is resolved.",
         cards: [
           {
@@ -49,7 +49,7 @@ export const SUBJECTS: Subject[] = [
       },
       {
         id: "js-closures",
-        title: "Closures",
+        name: "Closures",
         description: "Functions that remember where they were created.",
         cards: [
           {
@@ -81,7 +81,7 @@ export const SUBJECTS: Subject[] = [
       },
       {
         id: "js-async",
-        title: "Promises & Async",
+        name: "Promises & Async",
         description: "Promises, async/await, and error handling.",
         cards: [
           {
@@ -125,7 +125,7 @@ export const SUBJECTS: Subject[] = [
     sets: [
       {
         id: "react-hooks",
-        title: "Hooks",
+        name: "Hooks",
         description: "useState, useEffect, and the rules every hook follows.",
         cards: [
           {
@@ -168,7 +168,7 @@ export const SUBJECTS: Subject[] = [
       },
       {
         id: "react-rendering",
-        title: "Rendering",
+        name: "Rendering",
         description: "What triggers a render and how React updates the page.",
         cards: [
           {
@@ -206,7 +206,7 @@ export const SUBJECTS: Subject[] = [
     sets: [
       {
         id: "node-event-loop",
-        title: "Event Loop",
+        name: "Event Loop",
         description: "How Node.js runs asynchronous work on one thread.",
         cards: [
           {
@@ -244,7 +244,7 @@ export const SUBJECTS: Subject[] = [
     sets: [
       {
         id: "sql-joins",
-        title: "Joins",
+        name: "Joins",
         description: "Combining rows from more than one table.",
         cards: [
           {

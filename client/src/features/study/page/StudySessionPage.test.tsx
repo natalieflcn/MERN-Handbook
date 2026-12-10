@@ -23,7 +23,7 @@ vi.mock("../data/mockStudyData", () => {
       sets: [
         {
           id: "alpha-set",
-          title: "Alpha Set",
+          name: "Alpha Set",
           description: "",
           cards: [card(9)],
         },
@@ -36,11 +36,11 @@ vi.mock("../data/mockStudyData", () => {
       sets: [
         {
           id: "four",
-          title: "Four Cards",
+          name: "Four Cards",
           description: "",
           cards: [card(1), card(2), card(3), card(4)],
         },
-        { id: "solo", title: "Solo Card", description: "", cards: [card(5)] },
+        { id: "solo", name: "Solo Card", description: "", cards: [card(5)] },
       ],
     },
   ];

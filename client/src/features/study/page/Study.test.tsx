@@ -87,7 +87,7 @@ describe("Study home (every subject)", () => {
     // A closed subject's set links are hidden from everyone.
     expect(
       within(sidebar()).queryByRole("link", {
-        name: new RegExp(first.sets[0].title),
+        name: new RegExp(first.sets[0].name),
       }),
     ).toBeNull();
   });
@@ -106,7 +106,7 @@ describe("Study home (every subject)", () => {
     expect(caret(second.name, "Hide")).toHaveAttribute("aria-expanded", "true");
     expect(
       within(sidebar()).getByRole("link", {
-        name: new RegExp(second.sets[0].title),
+        name: new RegExp(second.sets[0].name),
       }),
     ).toHaveAttribute("href", `/study/${second.id}/${second.sets[0].id}`);
     // Still on the list, with nothing selected.
@@ -248,15 +248,15 @@ describe("Study subject page (set picker)", () => {
     await renderRoutes(routes, { route: `/study/${first.id}` });
     for (const set of first.sets) {
       const overview = `/study/${first.id}/${set.id}`;
-      expect(screen.getByRole("link", { name: set.title })).toHaveAttribute(
+      expect(screen.getByRole("link", { name: set.name })).toHaveAttribute(
         "href",
         overview,
       );
       expect(
-        screen.getByRole("link", { name: `Browse ${set.title}` }),
+        screen.getByRole("link", { name: `Browse ${set.name}` }),
       ).toHaveAttribute("href", overview);
       expect(
-        screen.getByRole("link", { name: `Study ${set.title}` }),
+        screen.getByRole("link", { name: `Study ${set.name}` }),
       ).toHaveAttribute("href", `${overview}/session`);
     }
   });
@@ -315,9 +315,9 @@ describe("Study subject page (set picker)", () => {
     const user = userEvent.setup();
     const set = first.sets[0];
 
-    await user.click(screen.getByRole("link", { name: `Study ${set.title}` }));
+    await user.click(screen.getByRole("link", { name: `Study ${set.name}` }));
     expect(
-      await screen.findByRole("heading", { level: 1, name: set.title }),
+      await screen.findByRole("heading", { level: 1, name: set.name }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -339,13 +339,13 @@ describe("set overview", () => {
     const user = userEvent.setup();
 
     await user.click(
-      within(sidebar()).getByRole("link", { name: new RegExp(big.set.title) }),
+      within(sidebar()).getByRole("link", { name: new RegExp(big.set.name) }),
     );
     expect(
-      await screen.findByRole("heading", { level: 1, name: big.set.title }),
+      await screen.findByRole("heading", { level: 1, name: big.set.name }),
     ).toBeInTheDocument();
     expect(
-      within(sidebar()).getByRole("link", { name: new RegExp(big.set.title) }),
+      within(sidebar()).getByRole("link", { name: new RegExp(big.set.name) }),
     ).toHaveAttribute("aria-current", "page");
     // Its subject is still marked, as part of where you are.
     expect(
@@ -423,7 +423,7 @@ describe("set overview", () => {
     ).toHaveAttribute("aria-current");
     for (const set of big.subject.sets) {
       expect(
-        within(sidebar()).getByRole("link", { name: new RegExp(set.title) }),
+        within(sidebar()).getByRole("link", { name: new RegExp(set.name) }),
       ).not.toHaveAttribute("aria-current");
     }
   });

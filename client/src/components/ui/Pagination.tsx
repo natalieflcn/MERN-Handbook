@@ -5,11 +5,15 @@ interface PaginationProps {
   page: number;
   pageCount: number;
   // Called by every button. The page it asks for is in
-  // e.currentTarget.dataset.page; Previous on page 1 and Next on the last
-  // page are aria-disabled, so check that first.
+  // e.currentTarget.dataset.page; Previous on page 1, Next on the last
+  // page, and every button while `disabled` are aria-disabled, so check
+  // that first.
   onPage: (e: MouseEvent<HTMLButtonElement>) => void;
   // Names the nav for screen readers: "Test history pages".
   label: string;
+  // Turns every button off, while the list they page through is being
+  // replaced by a new search or sort.
+  disabled?: boolean;
   className?: string;
 }
 
@@ -21,6 +25,7 @@ function Pagination({
   pageCount,
   onPage,
   label,
+  disabled = false,
   className = "mt-4",
 }: PaginationProps) {
   const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
@@ -32,7 +37,7 @@ function Pagination({
           <button
             type="button"
             data-page={page - 1}
-            aria-disabled={page === 1}
+            aria-disabled={disabled || page === 1}
             onClick={onPage}
             className={smallButton}
           >
@@ -45,6 +50,7 @@ function Pagination({
               type="button"
               data-page={n}
               aria-current={n === page ? "page" : undefined}
+              aria-disabled={disabled || undefined}
               aria-label={`Page ${n}`}
               onClick={onPage}
               className={smallButton}
@@ -57,7 +63,7 @@ function Pagination({
           <button
             type="button"
             data-page={page + 1}
-            aria-disabled={page === pageCount}
+            aria-disabled={disabled || page === pageCount}
             onClick={onPage}
             className={smallButton}
           >

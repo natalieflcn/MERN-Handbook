@@ -37,7 +37,7 @@ describe("dashboard page", () => {
     await render();
     const table = section("Test History");
     expect(within(table).getAllByRole("link", { name: set.subjectName })[0]).toHaveAttribute("href", `/study/${set.subjectId}`);
-    expect(within(table).getByRole("link", { name: set.title })).toHaveAttribute("href", `/study/${set.subjectId}/${set.setId}`);
+    expect(within(table).getByRole("link", { name: set.name })).toHaveAttribute("href", `/study/${set.subjectId}/${set.setId}`);
   });
 
   it("draws both calendars with their streaks", async () => {
@@ -65,8 +65,8 @@ describe("dashboard page", () => {
     await render();
     const table = section("Needs Review");
     const path = `${first.subjectId}/${first.setId}`;
-    expect(within(table).getAllByRole("link", { name: `Study ${first.title}` })[0]).toHaveAttribute("href", `/study/${path}`);
-    expect(within(table).getAllByRole("link", { name: `Test ${first.title}` })[0]).toHaveAttribute("href", `/test/${path}`);
+    expect(within(table).getAllByRole("link", { name: `Study ${first.name}` })[0]).toHaveAttribute("href", `/study/${path}`);
+    expect(within(table).getAllByRole("link", { name: `Test ${first.name}` })[0]).toHaveAttribute("href", `/test/${path}`);
   });
 
   it("shows a table's explanation on focus and hides it on Esc", async () => {

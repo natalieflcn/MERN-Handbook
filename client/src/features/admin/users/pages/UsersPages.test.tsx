@@ -22,7 +22,7 @@ import AdminRoutes from "../../../../router/AdminRoutes";
 import * as authApi from "../../../auth/authApi";
 import * as contentApi from "../../../content/contentApi";
 import { scoreTone } from "../../../../components/ui/scoreTone";
-import { SEARCH_DELAY_MS } from "../components/UsersToolbar";
+import { SEARCH_DELAY_MS } from "../../../../components/ui/SearchBox";
 
 // The admin group as AppRouter builds it (guard, AdminLayout, a pathless
 // RouteError boundary) with the real AdminRoutes and loaders, like
@@ -1417,7 +1417,7 @@ describe("admin profile", () => {
     );
     await contentApi.createSet(
       subject.id,
-      { title: "Channels", description: "Send and receive." },
+      { name: "Channels", description: "Send and receive." },
       kofi.id,
     );
     await contentApi.createCard(
@@ -1689,7 +1689,7 @@ describe("student profile", () => {
       expect(await screen.findByText("Showing 11 – 20")).toBeInTheDocument();
       await waitFor(() =>
         expect(rows().map((r) => r[1])).toEqual(
-          page2.items.map((t) => t.setTitle),
+          page2.items.map((t) => t.setName),
         ),
       );
       expect(url()).toBe(`URL /admin/users/${zara.id}`);

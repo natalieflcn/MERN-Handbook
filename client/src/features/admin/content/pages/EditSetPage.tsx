@@ -6,8 +6,8 @@ import { useNavigateWithNotice } from "../useNotice";
 import FormPage from "../components/FormPage";
 import SetForm from "../components/SetForm";
 
-// /admin/content/:subjectSlug/:setSlug/edit. Title, description and status,
-// starting with the saved values; saving goes to the set's page. A new title
+// /admin/content/:subjectSlug/:setSlug/edit. Name, description and status,
+// starting with the saved values; saving goes to the set's page. A new name
 // gives the set a new slug, so that page is at its new URL.
 function EditSetPage() {
   const { subject, set } = useLoaderData<SetData>();
@@ -16,8 +16,8 @@ function EditSetPage() {
 
   return (
     <FormPage
-      title={`Edit ${set.title}`}
-      back={{ to: setPath, label: `Back to ${set.title}` }}
+      title={`Edit ${set.name}`}
+      back={{ to: setPath, label: `Back to ${set.name}` }}
       intro={
         <>
           A set in{" "}
@@ -28,7 +28,7 @@ function EditSetPage() {
     >
       <SetForm
         defaultValues={{
-          title: set.title,
+          name: set.name,
           description: set.description,
           status: set.status,
         }}

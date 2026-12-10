@@ -73,7 +73,7 @@ async function loadRecords(): Promise<PlatformRecords> {
     for (const set of subjectSets) {
       sets.push({
         setId: set.id,
-        title: set.title,
+        name: set.name,
         setSlug: set.slug,
         subjectName: subject.name,
         subjectSlug: subject.slug,

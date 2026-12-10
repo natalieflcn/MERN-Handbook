@@ -111,11 +111,8 @@ function SubjectsTable({
     <ListPanel
       title="All Subjects"
       noun="subject"
-      list={{
-        ...list,
-        itemCount: list.items.length,
-        loading: list.loading || searching,
-      }}
+      list={{ ...list, itemCount: list.items.length }}
+      searching={searching}
       announceCount
       empty={
         options.query

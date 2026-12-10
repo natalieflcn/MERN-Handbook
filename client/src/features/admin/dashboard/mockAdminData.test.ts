@@ -21,10 +21,10 @@ const studentRecord = (id: string, name: string, joinedAt = NOW - DAY_MS) => ({
 
 const setRecord = (
   setId: string,
-  title: string,
+  name: string,
   subjectName = "JavaScript",
   subjectSlug = "javascript",
-) => ({ setId, title, setSlug: setId, subjectName, subjectSlug });
+) => ({ setId, name, setSlug: setId, subjectName, subjectSlug });
 
 const NINA: AdminCards = {
   id: "a1",
@@ -127,11 +127,11 @@ describe("getMockAdminData", () => {
     expect(students[0]).toMatchObject({ testsTaken: 0, lastActiveAt: null });
   });
 
-  it("adds a seed set's made-up activity, found by title, keeping its slugs and subject", () => {
+  it("adds a seed set's made-up activity, found by name, keeping its slugs and subject", () => {
     const { sets } = getMockAdminData(NOW, records());
-    expect(sets.find((s) => s.title === "Event Loop")).toEqual({
+    expect(sets.find((s) => s.name === "Event Loop")).toEqual({
       setId: "node-event-loop",
-      title: "Event Loop",
+      name: "Event Loop",
       setSlug: "node-event-loop",
       subjectName: "Node.js",
       subjectSlug: "nodejs",
@@ -144,7 +144,7 @@ describe("getMockAdminData", () => {
 
   it("gives a set without made-up numbers no activity and no average", () => {
     const { sets } = getMockAdminData(NOW, records());
-    expect(sets.find((s) => s.title === "Brand New Set")).toMatchObject({
+    expect(sets.find((s) => s.name === "Brand New Set")).toMatchObject({
       testsTaken: 0,
       studySessions: 0,
       studentsTested: 0,
@@ -169,7 +169,7 @@ describe("getMockAdminData", () => {
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
       expect(card).toMatchObject({
-        setTitle: "Event Loop",
+        setName: "Event Loop",
         setSlug: "my-loop",
         subjectName: "Node & Express",
         subjectSlug: "node-express",
@@ -183,12 +183,12 @@ describe("getMockAdminData", () => {
     });
   });
 
-  it("drops missed cards whose set title isn't among the records", () => {
+  it("drops missed cards whose set name isn't among the records", () => {
     const { cards } = getMockAdminData(
       NOW,
       records({ sets: [setRecord("sql-joins", "Joins", "SQL", "sql")] }),
     );
-    expect(cards.map((c) => c.setTitle)).toEqual(["Joins", "Joins"]);
+    expect(cards.map((c) => c.setName)).toEqual(["Joins", "Joins"]);
     expect(getMockAdminData(NOW, records({ sets: [] })).cards).toEqual([]);
   });
 

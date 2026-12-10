@@ -100,8 +100,8 @@ function SubjectPage() {
           initial={sets}
           options={options}
           searching={searching}
-          onSetDeleted={(title) => {
-            setNotice(`Deleted ${title}.`);
+          onSetDeleted={(name) => {
+            setNotice(`Deleted ${name}.`);
             // Runs the loader again, so the subject's counts (in the Delete
             // Subject dialog) leave out the deleted set.
             void revalidator.revalidate();
@@ -144,7 +144,7 @@ function SetsList({
   options: SetListOptions;
   // While a new search or sort loads: dims the table and shows a spinner.
   searching: boolean;
-  onSetDeleted: (title: string) => void;
+  onSetDeleted: (name: string) => void;
 }) {
   const list = usePagedList(initial, (page) =>
     contentApi.listSets(subjectId, page, options),
@@ -155,11 +155,8 @@ function SetsList({
     <ListPanel
       title="Sets"
       noun="set"
-      list={{
-        ...list,
-        itemCount: list.items.length,
-        loading: list.loading || searching,
-      }}
+      list={{ ...list, itemCount: list.items.length }}
+      searching={searching}
       announceCount
       empty={
         options.query
@@ -173,7 +170,7 @@ function SetsList({
           <tr key={set.id}>
             <th scope="row" className={`${cell} text-left font-semibold`}>
               <Link to={paths.set(subjectSlug, set.slug)} className={textLink}>
-                {set.title}
+                {set.name}
               </Link>
               <span className="mt-0.5 block text-[13px] font-normal text-muted-200">
                 {set.description}
@@ -189,14 +186,14 @@ function SetsList({
             <td className={cell}>
               <RowActions
                 kind="set"
-                name={set.title}
+                name={set.name}
                 browseTo={paths.set(subjectSlug, set.slug)}
                 editTo={paths.editSet(subjectSlug, set.slug)}
                 deleteDetails={setDeleteDetails(set)}
                 onDelete={() => contentApi.deleteSet(subjectId, set.id)}
                 onDeleted={async () => {
                   await list.reload();
-                  onSetDeleted(set.title);
+                  onSetDeleted(set.name);
                   headingRef.current?.focus();
                 }}
               />

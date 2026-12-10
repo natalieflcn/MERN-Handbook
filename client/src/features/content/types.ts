@@ -52,7 +52,7 @@ export interface SetSummary {
   id: string;
   slug: string;
   subjectId: string;
-  title: string;
+  name: string;
   description: string;
   status: ContentStatus;
   cardCount: number;
@@ -70,11 +70,11 @@ export interface Page<T> {
 }
 
 // How a list of subjects or sets is searched and sorted. `query` matches
-// anywhere in the name (title for sets), ignoring case; "" matches all.
+// anywhere in the name, ignoring case; "" matches all.
 // Ties on a count are always broken by name A–Z.
 export type SortDirection = "asc" | "desc";
 export type SubjectSort = "name" | "sets";
-export type SetSort = "title" | "cards";
+export type SetSort = "name" | "cards";
 
 export interface ListOptions<Sort extends string> {
   query: string;
@@ -93,7 +93,7 @@ export const DEFAULT_SUBJECT_OPTIONS: SubjectListOptions = {
 };
 export const DEFAULT_SET_OPTIONS: SetListOptions = {
   query: "",
-  sort: "title",
+  sort: "name",
   direction: "asc",
 };
 
@@ -105,7 +105,7 @@ export interface SubjectInput {
 }
 
 export interface SetInput {
-  title: string;
+  name: string;
   description: string;
 }
 

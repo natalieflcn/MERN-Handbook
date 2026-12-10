@@ -3,10 +3,10 @@ import {
   SORT_OPTIONS,
   defaultDirection,
   parseUsersQuery,
-  sortValue,
   toSearchParams,
   type UsersQuery,
 } from "./listParams";
+import { sortValue } from "../../../components/ui/sortOptions";
 
 const parse = (search: string) => parseUsersQuery(new URLSearchParams(search));
 const toUrl = (q: UsersQuery) => toSearchParams(q).toString();

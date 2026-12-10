@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { FiSearch } from "react-icons/fi";
 import { input } from "../../features/auth/components/authStyles";
 
@@ -24,32 +24,36 @@ interface SearchBoxProps {
 function SearchBox({ label, onSearch, query }: SearchBoxProps) {
   const id = useId();
   const [text, setText] = useState(query ?? "");
-  // The last query sent, so a pause on the same text sends nothing.
-  const sent = useRef(query ?? "");
+  // The search the list shows, or is loading: the last one the box sent,
+  // or a newer `query` from elsewhere. While a search loads, `query` is
+  // still the one before it, so new text is compared with this instead.
+  const [sent, setSent] = useState(query ?? "");
 
-  // When `query` changes without the box, the box follows it. A search the
-  // box itself sent already matches its text, so typing isn't interrupted.
+  // When `query` changes without the box, the box follows it. When it
+  // changes to what the box sent, that search has just finished loading;
+  // the text stays, since it may have been edited while waiting.
   const [seenQuery, setSeenQuery] = useState(query);
   if (query !== seenQuery) {
     setSeenQuery(query);
-    if (query !== undefined && query !== text.trim()) setText(query);
+    if (query !== undefined && query !== sent) {
+      setSent(query);
+      if (query !== text.trim()) setText(query);
+    }
   }
 
   // Always the latest onSearch, without restarting the wait when the page
   // re-renders and passes a new function.
   const search = useEffectEvent((next: string) => {
-    sent.current = next;
+    setSent(next);
     onSearch(next);
   });
 
   useEffect(() => {
     const next = text.trim();
-    // With a `query`, the list already shows it; otherwise compare with
-    // the last search sent.
-    if (next === (query ?? sent.current)) return;
+    if (next === sent) return;
     const timer = setTimeout(() => search(next), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [text, query]);
+  }, [text, sent]);
 
   return (
     <div className="relative">

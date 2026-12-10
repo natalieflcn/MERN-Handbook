@@ -44,7 +44,7 @@ function student(overrides: Partial<StudentActivity> = {}): StudentActivity {
 function set(overrides: Partial<SetActivity> = {}): SetActivity {
   return {
     setId: "set-1",
-    title: "Set",
+    name: "Set",
     setSlug: "set",
     subjectName: "Subject",
     subjectSlug: "subject",
@@ -60,7 +60,7 @@ function card(overrides: Partial<CardMisses> = {}): CardMisses {
   return {
     cardId: "card-1",
     question: "Question?",
-    setTitle: "Set",
+    setName: "Set",
     setSlug: "set",
     subjectName: "Subject",
     subjectSlug: "subject",

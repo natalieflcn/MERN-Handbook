@@ -15,25 +15,26 @@ The frontend is almost done, with only Phase 4 cleanup left before the backend. 
 The user has the commit message (below) and is about to commit. Wiring Study, Test and the Dashboard to `contentApi` is **deferred to the backend** (user).
 
 **To-do before the backend** (user's list, in this order; start here):
-1. **Search/sort follow-ups from the test-runner** (test-todos.md, section 2026-12-10). Each needs the user's OK before fixing:
+1. **DONE (uncommitted):** Search/sort follow-ups from the test-runner (test-todos.md, section 2026-12-10). Each needs the user's OK before fixing:
    - **SearchBox loses a search that's cleared while the previous one is still loading** (`components/ui/SearchBox.tsx:49`). In a data router, the URL keeps the old `?q=` until the loader finishes. The cleared box then equals the old `query`, so nothing is sent, and the box follows the URL back to "sql". This is the **1 failing test** (ContentPages › "searches what the box holds last, even when it's cleared…"). Runner's fix: skip only when the text equals both `query` and the last search sent, and set `sent.current = query` when the box follows `query`.
    - **Page buttons still work while a new search or sort loads.** Page 2 is fetched with the old sort, then replaced by the new page 1. Suggested fix: disable `Pagination` while `searching`, in `SubjectsTable` / `SetsList`.
    - **Sidebar set links read "Closures4 questions"** (`study/components/SubjectSidebar.tsx:126-129`). The title and count spans run together. Add a space or an sr-only separator.
    - *(Done in this refresh: project-overview.md now describes the URL search and the student lists. Tick that test-todos item next time test-todos is updated.)*
-2. **Placeholders:**
+2. **DONE (uncommitted; both pages are built, the second as "Access Denied"). Placeholders:**
    - Both catch-all 404 routes (`router/PublicRoutes.tsx` and `router/AdminRoutes.tsx`, `path: "*"`) render `<div>404: page not found</div>`. Point them at the `RouteError` / `notFound` design.
    - **/unauthorized** (`PublicRoutes.tsx`) renders `<div>unauthorized</div>`. Admins land there from student-only pages, so build a real page.
-3. **Rename the set `title` field to `name`** (user decided). Do it before the backend, because the schema will copy the types.
+3. **DONE (uncommitted):** Rename the set `title` field to `name` (user decided). Do it before the backend, because the schema will copy the types.
    - `FlashcardSet` / `SetSummary` / `SetInput` `.title`;
    - admin `SetSort` key `"title"` → `"name"` (the student `SET_LIST_SORTS` already uses `name`);
    - `setTitle` → `setName` in the admin dashboard, `mockAdminData`, authApi's `StudentTest` and `StudentTestHistory`;
    - `searchSets` in `study/listQuery.ts` reads `s.title`.
    - About 35 source and 17 test files. Plan it in slices.
-4. **Browser pass:** nothing from 12-09 or 12-10 has been opened in a browser: Users, profiles, the admin dashboard, the Study/Test lists, TestSetup, and the new toolbars beside the headings on narrow screens.
-5. **`UsersToolbar` should reuse `ListToolbar`** (it duplicates the search box and sort select). The Students | Admins toggle and `listParams.ts` stay. Propose it first.
+   - **Done** (all three slices: content types, admin sort key, `setName` and the dashboards' `name`).
+4. **Browser pass (the user does this themselves; don't list it as Claude's to-do):** nothing from 12-09 or 12-10 has been opened in a browser: Users, profiles, the admin dashboard, the Study/Test lists, TestSetup, and the new toolbars beside the headings on narrow screens.
+5. **DONE (uncommitted):** `UsersToolbar` should reuse `ListToolbar` (it duplicates the search box and sort select). The Students | Admins toggle and `listParams.ts` stay. Propose it first.
 6. **The user decides:**
    - account status controls (suspend), which the roadmap lists but nobody asked for;
-   - Resources search, a roadmap item that would be quick now that `ListToolbar` is shared.
+   - ~~Resources search~~: not needed (user, 2026-12-10).
 - **Left for the backend:** the `contentApi` wiring; the global loading spinner; "Couldn't load" states; one copy of the activity data (`STUDENT_ACTIVITY` vs `mockStudentActivity`).
 - `docs/devnotes/roadmap.md` has no boxes ticked, even for built work, so don't use it as a status list.
 
@@ -81,8 +82,15 @@ The user has the commit message (below) and is about to commit. Wiring Study, Te
 
 ## Open items
 
-1. **Untested since the last test run:** nothing yet. Add here whatever gets built without tests.
-2. **Tests that fail only in full runs** (timing): ContentPages "admin nav › opens the Subjects page", AdminDashboard "opens from /admin", some TestPages and StudySessionPage tests. Each passes alone. Ask before fixing.
+1. **Untested since the last test run** (add here whatever gets built without tests):
+   - **Reverse a test** (user approved; do it in the next test run): `SearchBox.test.tsx` › "sends nothing for text equal to the query, even after sending other text the query hasn't caught up with". It pins the old bug and **fails until reversed**: going back to "react" while "sql" loads should send "react".
+   - `SearchBox`: text typed while a search loads stays when that search lands, then is searched.
+   - Page buttons are off while a search or sort loads (`Pagination` `disabled`, `ListPanel` `searching`): Subjects, Sets, Students, Admins.
+   - `SubjectSidebar`: pin the set link's name "Closures 4 questions" exactly.
+   - `hooks/useUrlOptions.ts` (new): a sort picked while a search loads keeps the search, and the reverse (Users and the other lists).
+   - `UsersToolbar` on `ListToolbar`.
+   - `components/ui/ErrorPage`, `router/NotFoundPage` (both catch-all routes) and `router/UnauthorizedPage` (admin, student and guest wording and links).
+2. **Tests that fail only in full runs** (timing): ContentPages "admin nav › opens the Subjects page", ContentPages "lets a full set take cards again after one is deleted", AdminDashboard "opens from /admin", some TestPages and StudySessionPage tests. Each passes alone. Ask before fixing.
 3. **test-todos.md still open:**
    - invalid `?dir=` (it now means "missing", consistent with useListQuery; suggest ticking);
    - old dashboard failures (ask);

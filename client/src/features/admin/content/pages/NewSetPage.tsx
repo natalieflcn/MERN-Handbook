@@ -29,7 +29,7 @@ function NewSetPage() {
       }
     >
       <SetForm
-        defaultValues={{ title: "", description: "", status: "draft" }}
+        defaultValues={{ name: "", description: "", status: "draft" }}
         withStatus={false}
         // Counted toward the admin's "Sets created" on their profile.
         save={(values) => contentApi.createSet(subject.id, values, user?.id)}

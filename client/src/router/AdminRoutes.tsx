@@ -1,4 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
+import NotFoundPage from "./NotFoundPage";
+import { homePathFor } from "../features/auth/homePath";
 import AccountSettings from "../features/account/page/AccountSettings";
 import { adminDashboardLoader } from "../features/admin/dashboard/loader";
 import AdminDashboard from "../features/admin/dashboard/page/AdminDashboard";
@@ -80,7 +82,14 @@ const AdminRoutes: RouteObject[] = [
   },
   { path: "account", element: <AccountSettings /> },
   // 404 for unknown /admin/* URLs, rendered inside AdminLayout.
-  { path: "*", element: <div>404: page not found</div> },
+  {
+    path: "*",
+    element: (
+      <NotFoundPage
+        back={{ to: homePathFor("admin"), label: "Back to Dashboard" }}
+      />
+    ),
+  },
 ];
 
 export default AdminRoutes;

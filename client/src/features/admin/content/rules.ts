@@ -28,7 +28,7 @@ function requiredText(
 }
 
 // Both forms call it a name (user's wording), so subjects and sets share
-// these rules. Sets still store it as `title` until the field is renamed.
+// these rules.
 export const nameRules = requiredText("name", MAX_NAME_LENGTH);
 export const descriptionRules = requiredText(
   "description",

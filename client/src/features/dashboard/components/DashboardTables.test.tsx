@@ -44,7 +44,7 @@ describe("SubjectOverview", () => {
 describe("NeedsReview and TestHistory", () => {
   const sets = [
     testedSet(),
-    testedSet({ subjectId: "sql", subjectName: "SQL", setId: "sql-joins", title: "Joins", score: 35 }),
+    testedSet({ subjectId: "sql", subjectName: "SQL", setId: "sql-joins", name: "Joins", score: 35 }),
   ];
 
   it.each([

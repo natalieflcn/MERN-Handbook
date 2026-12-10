@@ -27,11 +27,8 @@ function AdminsTable({ initial, options, searching }: AdminsTableProps) {
     <ListPanel
       title="All Admins"
       noun="admin"
-      list={{
-        ...list,
-        itemCount: list.items.length,
-        loading: list.loading || searching,
-      }}
+      list={{ ...list, itemCount: list.items.length }}
+      searching={searching}
       empty={
         options.query.trim()
           ? `There are no admins named “${options.query.trim()}”.`

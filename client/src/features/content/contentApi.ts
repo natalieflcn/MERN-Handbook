@@ -141,7 +141,7 @@ function summarizeSet(subjectId: string, set: AdminSet): SetSummary {
     id: set.id,
     slug: set.slug,
     subjectId,
-    title: set.title,
+    name: set.name,
     description: set.description,
     status: set.status,
     cardCount: set.cards.length,
@@ -184,15 +184,11 @@ function checkSubjectName(name: string, exceptId?: string) {
   }
 }
 
-function checkSetTitle(
-  subject: AdminSubject,
-  title: string,
-  exceptId?: string,
-) {
-  if (subject.sets.some((s) => s.id !== exceptId && sameText(s.title, title))) {
+function checkSetName(subject: AdminSubject, name: string, exceptId?: string) {
+  if (subject.sets.some((s) => s.id !== exceptId && sameText(s.name, name))) {
     throw new ContentError(
       `${subject.name} already has a set with this name.`,
-      "title",
+      "name",
     );
   }
 }
@@ -375,20 +371,20 @@ export async function deleteSubject(subjectId: string): Promise<void> {
 // ---- Sets -------------------------------------------------------------
 
 // GET /api/admin/subjects/:subjectId/sets?page=N&query=…&sort=…&direction=…
-// `query` narrows the list to sets whose title contains it; `sort`
-// orders it by title or by number of cards.
+// `query` narrows the list to sets whose name contains it; `sort`
+// orders it by name or by number of cards.
 export async function listSets(
   subjectId: string,
   page: number,
   options: SetListOptions = DEFAULT_SET_OPTIONS,
 ): Promise<Page<SetSummary>> {
   const matches = storedSubject(subjectId)
-    .sets.filter((set) => matchesQuery(set.title, options.query))
+    .sets.filter((set) => matchesQuery(set.name, options.query))
     .map((set) => summarizeSet(subjectId, set));
   return paginate(
     sortRows(
       matches,
-      (s) => s.title,
+      (s) => s.name,
       options.sort === "cards" ? (s) => s.cardCount : null,
       options.direction,
     ),
@@ -408,7 +404,7 @@ export async function findSetBySlug(
   });
 }
 
-// POST /api/admin/subjects/:subjectId/sets. A draft with no cards. Titles
+// POST /api/admin/subjects/:subjectId/sets. A draft with no cards. Names
 // are unique within their subject, ignoring case, and so are slugs.
 // `createdByUser`: the admin adding it.
 export async function createSet(
@@ -418,13 +414,13 @@ export async function createSet(
 ): Promise<SetSummary> {
   await delay();
   const subject = storedSubject(subjectId);
-  const title = input.title.trim();
-  checkSetTitle(subject, title);
+  const name = input.name.trim();
+  checkSetName(subject, name);
 
   const set: AdminSet = {
     id: newId("set"),
-    slug: slugFor(title, "set", subject.sets),
-    title,
+    slug: slugFor(name, "set", subject.sets),
+    name,
     description: input.description.trim(),
     status: "draft",
     cards: [],
@@ -435,7 +431,7 @@ export async function createSet(
 }
 
 // PATCH /api/admin/subjects/:subjectId/sets/:setId. Like subjects, a new
-// title gives the set a new slug (and URL); its id stays.
+// name gives the set a new slug (and URL); its id stays.
 export async function updateSet(
   subjectId: string,
   setId: string,
@@ -444,17 +440,17 @@ export async function updateSet(
   await delay();
   const subject = storedSubject(subjectId);
   const set = storedSet(subjectId, setId);
-  const title = update.title.trim();
-  checkSetTitle(subject, title, setId);
+  const name = update.name.trim();
+  checkSetName(subject, name, setId);
 
   set.slug = renamedSlug(
     set,
-    set.title,
-    title,
+    set.name,
+    name,
     "set",
     subject.sets.filter((s) => s.id !== setId),
   );
-  set.title = title;
+  set.name = name;
   set.description = update.description.trim();
   set.status = update.status;
   return summarizeSet(subjectId, set);

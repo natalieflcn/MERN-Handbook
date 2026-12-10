@@ -113,7 +113,7 @@ describe("test home (every subject)", () => {
   it("doesn't repeat the rules on a set's setup page", async () => {
     await render(setup);
     expect(
-      screen.getByRole("heading", { level: 1, name: set.title }),
+      screen.getByRole("heading", { level: 1, name: set.name }),
     ).toBeInTheDocument();
     for (const rule of RULES) {
       expect(screen.queryByText(rule)).not.toBeInTheDocument();
@@ -206,7 +206,7 @@ describe("test picker and setup", () => {
     ).toBeInTheDocument();
     for (const s of subject.sets) {
       expect(
-        screen.getByRole("link", { name: `Test ${s.title}` }),
+        screen.getByRole("link", { name: `Test ${s.name}` }),
       ).toHaveAttribute("href", `/test/${subject.id}/${s.id}`);
     }
     // The shared sidebar links stay under /test.
@@ -218,7 +218,7 @@ describe("test picker and setup", () => {
   it("starts with 30 seconds selected, and Begin starts the test with it", async () => {
     const user = await render(setup);
     expect(
-      screen.getByRole("heading", { level: 1, name: set.title }),
+      screen.getByRole("heading", { level: 1, name: set.name }),
     ).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "30s" })).toBeChecked();
 
@@ -623,7 +623,7 @@ describe("taking a test", () => {
   it("links back to the set's setup page by name", async () => {
     await render(session());
     expect(
-      screen.getByRole("link", { name: `Back to ${set.title}` }),
+      screen.getByRole("link", { name: `Back to ${set.name}` }),
     ).toHaveAttribute("href", setup);
   });
 
@@ -631,9 +631,7 @@ describe("taking a test", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = await render(session());
 
-    await user.click(
-      screen.getByRole("link", { name: `Back to ${set.title}` }),
-    );
+    await user.click(screen.getByRole("link", { name: `Back to ${set.name}` }));
     expect(confirm).toHaveBeenCalledWith(
       "End this session? Your peformance during this test won't be saved.",
     );
@@ -644,9 +642,7 @@ describe("taking a test", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const user = await render(session());
 
-    await user.click(
-      screen.getByRole("link", { name: `Back to ${set.title}` }),
-    );
+    await user.click(screen.getByRole("link", { name: `Back to ${set.name}` }));
     expect(
       await screen.findByRole("button", { name: "Begin" }),
     ).toBeInTheDocument();
@@ -657,9 +653,7 @@ describe("taking a test", () => {
     const user = await render(session());
     for (let i = 0; i < set.cards.length; i++) await revealAndGrade(user, 4);
 
-    await user.click(
-      screen.getByRole("link", { name: `Back to ${set.title}` }),
-    );
+    await user.click(screen.getByRole("link", { name: `Back to ${set.name}` }));
     expect(confirm).not.toHaveBeenCalled();
   });
 

@@ -71,7 +71,7 @@ export function searchSets(
   return searchAndSort(
     sets,
     query,
-    (s) => s.title,
+    (s) => s.name,
     sort === "questions" ? (s) => s.cards.length : null,
     direction,
   );

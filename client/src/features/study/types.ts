@@ -11,7 +11,7 @@ export interface Flashcard {
 
 export interface FlashcardSet {
   id: string;
-  title: string;
+  name: string;
   description: string;
   cards: Flashcard[]; // at most 30 per set (MAX_CARDS_PER_SET)
 }

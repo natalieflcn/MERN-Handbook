@@ -1,13 +1,11 @@
-import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router";
 import type { SortOption } from "../components/ui/sortOptions";
 import type { ListOptions } from "../features/content/types";
+import { useUrlOptions } from "./useUrlOptions";
 
 // A list's search and sort, kept in the URL (?q=react&sort=sets&dir=asc)
 // so Back from an item returns to the same list. Anything at its default
 // is left out of the URL, so a plain URL shows the menu's first option
-// with no search. Each change replaces the history entry instead of adding
-// one, like the Users page, so Back leaves the list.
+// with no search. useUrlOptions does the URL reading and writing.
 
 // Reads the URL. A missing `sort` means the first option's field, so a
 // lone ?dir=desc is "Name Z–A". A missing `dir` means the direction the
@@ -48,19 +46,10 @@ export function toListSearchParams<Sort extends string>(
 export function useListQuery<Sort extends string>(
   options: SortOption<Sort>[],
 ): [ListOptions<Sort>, (change: Partial<ListOptions<Sort>>) => void] {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const list = useMemo(
-    () => parseListQuery(searchParams, options),
-    [searchParams, options],
+  const [list, change] = useUrlOptions<ListOptions<Sort>>(
+    (params) => parseListQuery(params, options),
+    (next) => toListSearchParams(next, options),
   );
 
-  const update = useCallback(
-    (change: Partial<ListOptions<Sort>>) =>
-      setSearchParams(toListSearchParams({ ...list, ...change }, options), {
-        replace: true,
-      }),
-    [list, options, setSearchParams],
-  );
-
-  return [list, update];
+  return [list, (part) => change((latest) => ({ ...latest, ...part }))];
 }

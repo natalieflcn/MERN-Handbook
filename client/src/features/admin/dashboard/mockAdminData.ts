@@ -9,7 +9,7 @@ import type {
 // Made-up numbers for the admin dashboard until the backend counts them.
 // The people and content are real (the mock accounts and content, passed
 // in as `records`), so names link to their pages; only the activity is
-// invented, matched by student name and set title. Anyone or anything
+// invented, matched by student name and set name. Anyone or anything
 // without made-up numbers (a new signup, a new set) shows no activity.
 // Times are relative to `now`, so the tables and calendars stay current.
 
@@ -20,7 +20,7 @@ export interface PlatformRecords {
   students: Pick<StudentActivity, "id" | "name" | "email" | "joinedAt">[];
   sets: Pick<
     SetActivity,
-    "setId" | "title" | "setSlug" | "subjectName" | "subjectSlug"
+    "setId" | "name" | "setSlug" | "subjectName" | "subjectSlug"
   >[];
   admins: AdminCards[];
 }
@@ -55,7 +55,7 @@ const STUDENT_ACTIVITY = new Map<string, [number, number, number | null]>([
   ["Isla Murray", [6, 7, 15]],
 ]);
 
-// Set title → [tests, study sessions, students tested, average score].
+// Set name → [tests, study sessions, students tested, average score].
 // The seeded content's sets.
 const SET_ACTIVITY = new Map<string, [number, number, number, number | null]>([
   ["Variables & Scope", [64, 81, 21, 78]],
@@ -67,7 +67,7 @@ const SET_ACTIVITY = new Map<string, [number, number, number, number | null]>([
   ["Joins", [55, 47, 18, 56]],
 ]);
 
-// [question, set title, answers, misses]. Cards whose set no longer
+// [question, set name, answers, misses]. Cards whose set no longer
 // exists (renamed or deleted) are dropped.
 const CARD_MISSES: [string, string, number, number][] = [
   [
@@ -134,15 +134,15 @@ export function getMockAdminData(
   now: number,
   records: PlatformRecords,
 ): AdminDashboardSource {
-  const setsByTitle = new Map(records.sets.map((s) => [s.title, s]));
+  const setsByName = new Map(records.sets.map((s) => [s.name, s]));
   const cards: CardMisses[] = [];
-  CARD_MISSES.forEach(([question, setTitle, answers, misses], i) => {
-    const set = setsByTitle.get(setTitle);
+  CARD_MISSES.forEach(([question, setName, answers, misses], i) => {
+    const set = setsByName.get(setName);
     if (!set) return;
     cards.push({
       cardId: `card-${i + 1}`,
       question,
-      setTitle,
+      setName,
       setSlug: set.setSlug,
       subjectName: set.subjectName,
       subjectSlug: set.subjectSlug,
@@ -166,7 +166,7 @@ export function getMockAdminData(
       };
     }),
     sets: records.sets.map((set) => {
-      const [tests, study, tested, average] = SET_ACTIVITY.get(set.title) ?? [
+      const [tests, study, tested, average] = SET_ACTIVITY.get(set.name) ?? [
         0,
         0,
         0,

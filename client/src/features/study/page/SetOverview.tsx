@@ -35,7 +35,7 @@ function SetOverview() {
             room side by side, the button wraps under the title. */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
           <h1 className="font-display text-[40px] leading-[1.1] font-semibold tracking-[-0.02em] text-light-0">
-            {set.title}
+            {set.name}
           </h1>
           <ButtonLink
             to={`/study/${subject.id}/${set.id}/session`}

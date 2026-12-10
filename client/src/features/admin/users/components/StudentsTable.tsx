@@ -30,11 +30,8 @@ function StudentsTable({ initial, options, searching }: StudentsTableProps) {
     <ListPanel
       title="All Students"
       noun="student"
-      list={{
-        ...list,
-        itemCount: list.items.length,
-        loading: list.loading || searching,
-      }}
+      list={{ ...list, itemCount: list.items.length }}
+      searching={searching}
       empty={
         options.query.trim()
           ? `There are no students named “${options.query.trim()}”.`

@@ -18,11 +18,11 @@ function EditCardPage() {
   return (
     <FormPage
       title="Edit Card"
-      back={{ to: setPath, label: `Back to ${set.title}` }}
+      back={{ to: setPath, label: `Back to ${set.name}` }}
       intro={
         <>
           A card in{" "}
-          <span className="font-semibold text-light-100">{set.title}</span>.
+          <span className="font-semibold text-light-100">{set.name}</span>.
         </>
       }
     >

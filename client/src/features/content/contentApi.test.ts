@@ -27,7 +27,7 @@ async function errorFrom(promise: Promise<unknown>): Promise<ContentError> {
 }
 
 const subjectInput = (name: string) => ({ name, description: "About it." });
-const setInput = (title: string) => ({ title, description: "About it." });
+const setInput = (name: string) => ({ name, description: "About it." });
 const cardInput = (n: number) => ({
   question: `Question ${n}?`,
   answer: `Answer ${n}.`,
@@ -39,7 +39,7 @@ const closures = javascript.sets[1];
 const cardTotal = (subject: (typeof SUBJECTS)[number]) =>
   subject.sets.reduce((sum, set) => sum + set.cards.length, 0);
 
-// Lists come back by name (title for sets) A–Z, ignoring case, numbers by
+// Lists come back by name A–Z, ignoring case, numbers by
 // value, by default.
 function alphabetical<T>(rows: readonly T[], name: (row: T) => string): T[] {
   return [...rows].sort((a, b) =>
@@ -51,7 +51,7 @@ function alphabetical<T>(rows: readonly T[], name: (row: T) => string): T[] {
 }
 const seededSubjects = alphabetical(SUBJECTS, (s) => s.name);
 const setsOf = (subject: (typeof SUBJECTS)[number]) =>
-  alphabetical(subject.sets, (s) => s.title);
+  alphabetical(subject.sets, (s) => s.name);
 
 // A set's summary by its id (lookups by id are gone from the API, so this
 // walks the subject's pages of sets).
@@ -703,7 +703,7 @@ describe("listSets and findSetBySlug", () => {
         id: set.id,
         slug: set.id,
         subjectId: "javascript",
-        title: set.title,
+        name: set.name,
         description: set.description,
         status: "published",
         cardCount: set.cards.length,
@@ -720,7 +720,7 @@ describe("listSets and findSetBySlug", () => {
     expect(second).toMatchObject({ total, page: 2, pageCount: 2 });
     expect(second.items).toHaveLength(total - 10);
     // A–Z: Closures, Extra 1–9, then Promises & Async and Variables & Scope.
-    expect(second.items.map((s) => s.title)).toEqual([
+    expect(second.items.map((s) => s.name)).toEqual([
       "Promises & Async",
       "Variables & Scope",
     ]);
@@ -731,7 +731,7 @@ describe("listSets and findSetBySlug", () => {
       id: scope.id,
       slug: scope.id,
       subjectId: "javascript",
-      title: scope.title,
+      name: scope.name,
       description: scope.description,
       status: "published",
       cardCount: scope.cards.length,
@@ -774,12 +774,12 @@ describe("listSets and findSetBySlug", () => {
 
   it("hands out copies", async () => {
     const page = await api.listSets("javascript", 1);
-    page.items[0].title = "Changed";
+    page.items[0].name = "Changed";
     page.items[0].slug = "changed";
     const one = await api.findSetBySlug("javascript", scope.id);
     one!.cardCount = 0;
     expect(await api.findSetBySlug("javascript", scope.id)).toMatchObject({
-      title: scope.title,
+      name: scope.name,
       cardCount: scope.cards.length,
     });
     expect(await api.findSetBySlug("javascript", "changed")).toBeUndefined();
@@ -789,14 +789,14 @@ describe("listSets and findSetBySlug", () => {
 describe("createSet", () => {
   it("adds a trimmed draft set with no cards to the subject's sets, in title order", async () => {
     const created = await api.createSet("javascript", {
-      title: "  Generators ",
+      name: "  Generators ",
       description: " Yield and iterators.  ",
     });
     expect(created).toEqual({
       id: "set-1",
       slug: "generators",
       subjectId: "javascript",
-      title: "Generators",
+      name: "Generators",
       description: "Yield and iterators.",
       status: "draft",
       cardCount: 0,
@@ -825,11 +825,11 @@ describe("createSet", () => {
     expect(err.message).toBe("This subject no longer exists.");
   });
 
-  it("refuses a title already in that subject, ignoring case and outer spaces, under the title field", async () => {
+  it("refuses a title already in that subject, ignoring case and outer spaces, under the name field", async () => {
     for (const title of ["Closures", "closures", "  CLOSURES "]) {
       const err = await errorFrom(api.createSet("javascript", setInput(title)));
       expect(err.message).toBe("JavaScript already has a set with this name.");
-      expect(err.field).toBe("title");
+      expect(err.field).toBe("name");
     }
     expect((await api.listSets("javascript", 1)).total).toBe(
       javascript.sets.length,
@@ -896,7 +896,7 @@ describe("createSet", () => {
 describe("updateSet", () => {
   it("trims the new values, changes the status and gives a renamed set a slug from its new title, keeping its id", async () => {
     const updated = await api.updateSet("javascript", closures.id, {
-      title: "  Closures Deep Dive ",
+      name: "  Closures Deep Dive ",
       description: " Where names live on. ",
       status: "draft",
     });
@@ -904,7 +904,7 @@ describe("updateSet", () => {
       id: closures.id,
       slug: "closures-deep-dive",
       subjectId: "javascript",
-      title: "Closures Deep Dive",
+      name: "Closures Deep Dive",
       description: "Where names live on.",
       status: "draft",
       cardCount: closures.cards.length,
@@ -922,7 +922,7 @@ describe("updateSet", () => {
 
   it("keeps the slug when the title is unchanged, even if the description and status change", async () => {
     const updated = await api.updateSet("javascript", scope.id, {
-      title: ` ${scope.title}  `,
+      name: ` ${scope.name}  `,
       description: "Changed.",
       status: "draft",
     });
@@ -945,7 +945,7 @@ describe("updateSet", () => {
     expect(updated).toMatchObject({
       id: "js-scope",
       slug: "js-scope",
-      title: "VARIABLES & SCOPE",
+      name: "VARIABLES & SCOPE",
     });
     expect(
       await api.findSetBySlug("javascript", "variables-scope"),
@@ -986,7 +986,7 @@ describe("updateSet", () => {
     });
     expect(hooks.slug).toBe("react-hooks");
     expect(await api.findSetBySlug("react", "react-hooks")).toMatchObject({
-      title: "Hooks",
+      name: "Hooks",
     });
   });
 
@@ -1003,7 +1003,7 @@ describe("updateSet", () => {
     expect(again.slug).toBe("edit-2");
   });
 
-  it("refuses a title another set in the subject has, under the title field", async () => {
+  it("refuses a title another set in the subject has, under the name field", async () => {
     const err = await errorFrom(
       api.updateSet("javascript", scope.id, {
         ...setInput(" closures "),
@@ -1011,18 +1011,18 @@ describe("updateSet", () => {
       }),
     );
     expect(err.message).toBe("JavaScript already has a set with this name.");
-    expect(err.field).toBe("title");
+    expect(err.field).toBe("name");
     expect(await api.findSetBySlug("javascript", scope.id)).toMatchObject({
-      title: scope.title,
+      name: scope.name,
     });
   });
 
   it("allows its own title in different case, and a title used in another subject", async () => {
     const upper = await api.updateSet("javascript", scope.id, {
-      ...setInput(scope.title.toUpperCase()),
+      ...setInput(scope.name.toUpperCase()),
       status: "published",
     });
-    expect(upper.title).toBe(scope.title.toUpperCase());
+    expect(upper.name).toBe(scope.name.toUpperCase());
 
     const hooks = await api.updateSet("javascript", upper.id, {
       ...setInput("Hooks"),
@@ -1031,10 +1031,10 @@ describe("updateSet", () => {
     expect(hooks).toMatchObject({
       id: scope.id,
       slug: "hooks",
-      title: "Hooks",
+      name: "Hooks",
     });
     expect(await api.findSetBySlug("react", "react-hooks")).toMatchObject({
-      title: "Hooks",
+      name: "Hooks",
     });
   });
 
@@ -1314,7 +1314,7 @@ describe("resetMockContent", () => {
       cardCount: cardTotal(javascript),
     });
     expect(await api.findSetBySlug("javascript", scope.id)).toMatchObject({
-      title: scope.title,
+      name: scope.name,
       status: "published",
     });
     expect(await setById("javascript", scope.id)).toMatchObject({
@@ -1524,7 +1524,7 @@ describe("sorting subjects", () => {
 describe("searching sets", () => {
   const titles = async (subjectId: string, page: number, query: string) =>
     (await api.listSets(subjectId, page, setSearch(query))).items.map(
-      (s) => s.title,
+      (s) => s.name,
     );
 
   it("lists every set of the subject for an empty query", async () => {
@@ -1567,7 +1567,7 @@ describe("searching sets", () => {
     const second = await api.listSets("javascript", 2, setSearch("extra"));
     expect(second).toMatchObject({ total: 11, page: 2, pageCount: 2 });
     expect(second.items).toHaveLength(1);
-    const seen = [...first.items, ...second.items].map((s) => s.title);
+    const seen = [...first.items, ...second.items].map((s) => s.name);
     expect(new Set(seen).size).toBe(11);
     expect(seen.every((title) => title.startsWith("Extra "))).toBe(true);
   });
@@ -1590,23 +1590,23 @@ describe("sorting sets", () => {
     query = "",
   ) =>
     (await api.listSets("javascript", 1, { query, sort, direction })).items.map(
-      (s) => s.title,
+      (s) => s.name,
     );
 
   it("lists sets by title A–Z by default", async () => {
     expect(DEFAULT_SET_OPTIONS).toEqual({
       query: "",
-      sort: "title",
+      sort: "name",
       direction: "asc",
     });
     expect(
-      (await api.listSets("javascript", 1)).items.map((s) => s.title),
+      (await api.listSets("javascript", 1)).items.map((s) => s.name),
     ).toEqual(["Closures", "Promises & Async", "Variables & Scope"]);
   });
 
   it("sorts titles Z–A, ignoring case", async () => {
     await api.createSet("javascript", setInput("arrays"));
-    expect(await sorted("title", "desc")).toEqual([
+    expect(await sorted("name", "desc")).toEqual([
       "Variables & Scope",
       "Promises & Async",
       "Closures",
@@ -1629,7 +1629,7 @@ describe("sorting sets", () => {
   });
 
   it("searches first, then sorts the matches", async () => {
-    expect(await sorted("title", "desc", "&")).toEqual([
+    expect(await sorted("name", "desc", "&")).toEqual([
       "Variables & Scope",
       "Promises & Async",
     ]);
@@ -1651,7 +1651,7 @@ describe("natural name order", () => {
     query = "",
   ) =>
     (await api.listSets("javascript", 1, { query, sort, direction })).items.map(
-      (s) => s.title,
+      (s) => s.name,
     );
 
   it("sorts subjects with letters first, ignoring case, and digit runs by value", async () => {
@@ -1737,7 +1737,7 @@ describe("natural name order", () => {
     for (const title of ["Extra 10", "Extra 2", "arrays", "Basics"]) {
       await api.createSet("javascript", setInput(title));
     }
-    expect(await setTitles("title", "asc")).toEqual([
+    expect(await setTitles("name", "asc")).toEqual([
       "arrays",
       "Basics",
       "Closures",
@@ -1746,7 +1746,7 @@ describe("natural name order", () => {
       "Promises & Async",
       "Variables & Scope",
     ]);
-    expect(await setTitles("title", "desc")).toEqual([
+    expect(await setTitles("name", "desc")).toEqual([
       "Variables & Scope",
       "Promises & Async",
       "Extra 10",
@@ -1761,12 +1761,12 @@ describe("natural name order", () => {
     for (const title of ["Week 10", "Week 2", "Week 1"]) {
       await api.createSet("javascript", setInput(title));
     }
-    expect(await setTitles("title", "asc", "week")).toEqual([
+    expect(await setTitles("name", "asc", "week")).toEqual([
       "Week 1",
       "Week 2",
       "Week 10",
     ]);
-    expect(await setTitles("title", "desc", "week")).toEqual([
+    expect(await setTitles("name", "desc", "week")).toEqual([
       "Week 10",
       "Week 2",
       "Week 1",
@@ -1805,10 +1805,10 @@ describe("natural name order", () => {
     const first = await api.listSets("javascript", 1, setSearch("week"));
     const second = await api.listSets("javascript", 2, setSearch("week"));
     expect(first).toMatchObject({ total: 12, page: 1, pageCount: 2 });
-    expect(first.items.map((s) => s.title)).toEqual(
+    expect(first.items.map((s) => s.name)).toEqual(
       Array.from({ length: 10 }, (_, i) => `Week ${i + 1}`),
     );
-    expect(second.items.map((s) => s.title)).toEqual(["Week 11", "Week 12"]);
+    expect(second.items.map((s) => s.name)).toEqual(["Week 11", "Week 12"]);
   });
 
   it("pages subjects Z–A in natural order, so page 2 holds the lowest numbers", async () => {
@@ -1847,12 +1847,12 @@ describe("natural name order", () => {
     for (const title of ["Part 10 Week 1", "Part 2 Week 10", "Part 2 Week 9"]) {
       await api.createSet("javascript", setInput(title));
     }
-    expect(await setTitles("title", "asc", "part")).toEqual([
+    expect(await setTitles("name", "asc", "part")).toEqual([
       "Part 2 Week 9",
       "Part 2 Week 10",
       "Part 10 Week 1",
     ]);
-    expect(await setTitles("title", "desc", "part")).toEqual([
+    expect(await setTitles("name", "desc", "part")).toEqual([
       "Part 10 Week 1",
       "Part 2 Week 10",
       "Part 2 Week 9",

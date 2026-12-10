@@ -10,7 +10,7 @@ export function subjectDeleteDetails(subject: SubjectSummary) {
 }
 
 export function setDeleteDetails(set: SetSummary) {
-  return `${set.title} and its ${plural(set.cardCount, "card")} will be deleted.`;
+  return `${set.name} and its ${plural(set.cardCount, "card")} will be deleted.`;
 }
 
 export function cardDeleteDetails(question: string) {

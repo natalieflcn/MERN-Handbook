@@ -389,7 +389,7 @@ export interface StudentTest {
   setId: string;
   // Looked up with the test, as the backend's join will.
   subjectName: string;
-  setTitle: string;
+  setName: string;
   endedAt: number;
   // How many questions it had, and its score (testScore).
   questionCount: number;
@@ -409,8 +409,8 @@ export async function listStudentTests(
       subjectId: t.subjectId,
       setId: t.setId,
       subjectName: subject?.name ?? "Unknown subject",
-      setTitle:
-        subject?.sets.find((s) => s.id === t.setId)?.title ?? "Unknown set",
+      setName:
+        subject?.sets.find((s) => s.id === t.setId)?.name ?? "Unknown set",
       endedAt: t.endedAt,
       questionCount: t.responses.length,
       score: testScore(t.responses),

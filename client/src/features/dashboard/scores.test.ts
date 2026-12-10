@@ -19,7 +19,7 @@ function subject(id: string, setIds: string[]): Subject {
     description: "",
     sets: setIds.map((setId) => ({
       id: setId,
-      title: `${setId} set`,
+      name: `${setId} set`,
       description: "",
       cards: [],
     })),
@@ -90,9 +90,9 @@ describe("getSubjectScores", () => {
   it("scores each set by its latest attempt, with its latest test and study times", () => {
     const set = { subjectId: "js", subjectName: "JS" };
     expect(scores[0].sets).toEqual([
-      { ...set, setId: "scope", title: "scope set", score: 100, attempts: 2, mastered: 2, lastTestedAt: 5_000, lastStudiedAt: 4_500 },
-      { ...set, setId: "closures", title: "closures set", score: 20, attempts: 1, mastered: 0, lastTestedAt: 4_000, lastStudiedAt: null },
-      { ...set, setId: "async", title: "async set", score: null, attempts: 0, mastered: 0, lastTestedAt: null, lastStudiedAt: 500 },
+      { ...set, setId: "scope", name: "scope set", score: 100, attempts: 2, mastered: 2, lastTestedAt: 5_000, lastStudiedAt: 4_500 },
+      { ...set, setId: "closures", name: "closures set", score: 20, attempts: 1, mastered: 0, lastTestedAt: 4_000, lastStudiedAt: null },
+      { ...set, setId: "async", name: "async set", score: null, attempts: 0, mastered: 0, lastTestedAt: null, lastStudiedAt: 500 },
     ]);
   });
 

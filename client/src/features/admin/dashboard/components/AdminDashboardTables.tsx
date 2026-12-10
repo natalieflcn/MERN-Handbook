@@ -61,7 +61,7 @@ function ViewProfileCell({ id, name }: { id: string; name: string }) {
 
 // What SetCells needs to link a set and its subject.
 interface SetRef {
-  setTitle: string;
+  setName: string;
   setSlug: string;
   subjectName: string;
   subjectSlug: string;
@@ -74,7 +74,7 @@ function SetCells({ set }: { set: SetRef }) {
     <>
       <th scope="row" className={rowHead}>
         <Link to={paths.set(set.subjectSlug, set.setSlug)} className={textLink}>
-          {set.setTitle}
+          {set.setName}
         </Link>
       </th>
       <td className={cell}>
@@ -86,7 +86,7 @@ function SetCells({ set }: { set: SetRef }) {
   );
 }
 
-const setRef = (s: SetActivity): SetRef => ({ ...s, setTitle: s.title });
+const setRef = (s: SetActivity): SetRef => ({ ...s, setName: s.name });
 
 // A percentage in its score band's color, or "—" when there isn't one.
 // 19px bold counts as large text, so even the darkest red is readable
@@ -261,7 +261,7 @@ export function MostMissedQuestions({ cards }: { cards: CardMisses[] }) {
           </th>
           <td className={cell}>
             <Link to={paths.set(c.subjectSlug, c.setSlug)} className={textLink}>
-              {c.setTitle}
+              {c.setName}
             </Link>
           </td>
           <td className={cell}>

@@ -46,7 +46,7 @@ function StudentTestHistory({ studentId, initial }: StudentTestHistoryProps) {
                 </span>
               </time>
             </th>
-            <td className={cell}>{test.setTitle}</td>
+            <td className={cell}>{test.setName}</td>
             <td className={`${cell} text-muted-100`}>{test.subjectName}</td>
             {/* In its score band's color. 19px bold counts as large text,
                 so even the darkest red is readable (see scoreTone). */}

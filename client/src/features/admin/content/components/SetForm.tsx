@@ -21,7 +21,7 @@ interface SetFormProps {
   cancelTo: string;
 }
 
-// The New Set and Edit Set form: title, description, and on Edit the
+// The New Set and Edit Set form: name, description, and on Edit the
 // status.
 function SetForm({
   defaultValues,
@@ -46,8 +46,8 @@ function SetForm({
       <ContentField
         label="Name"
         hint={`The set name. Up to ${MAX_NAME_LENGTH} characters.`}
-        registration={form.register("title", nameRules)}
-        error={form.errors.title?.message}
+        registration={form.register("name", nameRules)}
+        error={form.errors.name?.message}
       />
       <ContentField
         label="Description"

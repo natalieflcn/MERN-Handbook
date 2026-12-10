@@ -11,7 +11,7 @@ export function testedSet(overrides: Partial<TestedSet> = {}): TestedSet {
     subjectId: "javascript",
     subjectName: "JavaScript",
     setId: "js-closures",
-    title: "Closures",
+    name: "Closures",
     score: 50,
     attempts: 2,
     mastered: 3,
@@ -22,8 +22,8 @@ export function testedSet(overrides: Partial<TestedSet> = {}): TestedSet {
 }
 
 export function subjectScore(overrides: Partial<SubjectScore> = {}): SubjectScore {
-  const best = testedSet({ score: 90, title: "Closures" });
-  const weakest = testedSet({ setId: "js-promises", title: "Promises", score: 40 });
+  const best = testedSet({ score: 90, name: "Closures" });
+  const weakest = testedSet({ setId: "js-promises", name: "Promises", score: 40 });
   return {
     subjectId: "javascript",
     name: "JavaScript",

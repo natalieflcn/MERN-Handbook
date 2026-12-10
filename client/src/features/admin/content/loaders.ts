@@ -136,10 +136,10 @@ export async function cardLoader({
   );
   if (!card) {
     throw notFound({
-      message: `This card doesn't exist in ${set.title}.`,
+      message: `This card doesn't exist in ${set.name}.`,
       back: {
         to: `${CONTENT_PATH}/${subject.slug}/${set.slug}`,
-        label: `Back to ${set.title}`,
+        label: `Back to ${set.name}`,
       },
     });
   }

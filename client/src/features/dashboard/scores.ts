@@ -17,7 +17,7 @@ export interface SetScore {
   subjectId: string;
   subjectName: string;
   setId: string;
-  title: string;
+  name: string;
   // The latest attempt's score; null for a set that has never been tested.
   score: number | null;
   attempts: number;
@@ -85,7 +85,7 @@ export function getSubjectScores(
         subjectId: subject.id,
         subjectName: subject.name,
         setId: set.id,
-        title: set.title,
+        name: set.name,
         score: latestTest ? testScore(latestTest.responses) : null,
         attempts: setTests.length,
         mastered: latestTest

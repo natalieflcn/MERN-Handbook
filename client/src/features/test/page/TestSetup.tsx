@@ -82,7 +82,7 @@ function TestSetup() {
             Back to {subject.name}
           </Link>
           <h1 className="mt-2 font-display text-[40px] leading-[1.1] font-semibold tracking-[-0.02em] text-light-0">
-            {set.title}
+            {set.name}
           </h1>
           <p className="mt-3 max-w-[640px] text-muted-100">{set.description}</p>
           <p className="mt-3 font-mono text-[13px] text-muted-200">

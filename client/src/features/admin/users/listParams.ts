@@ -1,3 +1,4 @@
+import type { SortOption } from "../../../components/ui/sortOptions";
 import type { AdminSort, SortDirection, StudentSort } from "../../auth/authApi";
 
 // The Users page's search, sort and Students/Admins choice, kept in the
@@ -23,12 +24,6 @@ export type UsersQuery =
     };
 
 export type UsersSort = StudentSort | AdminSort;
-
-export interface SortOption<Sort> {
-  sort: Sort;
-  direction: SortDirection;
-  label: string;
-}
 
 // The Sort menu's options for each list, in menu order. Each is a field
 // and a direction together; the first is the default.
@@ -60,14 +55,9 @@ export function defaultDirection(sort: UsersSort): SortDirection {
   return sort === "name" ? "asc" : "desc";
 }
 
-// The menu value for a field and direction: "name:asc".
-export function sortValue(sort: UsersSort, direction: SortDirection) {
-  return `${sort}:${direction}`;
-}
-
 // The option the URL names, or the list's default (newest joined) for
 // anything missing or unknown, so a hand-edited URL still shows a list.
-function findOption<Sort>(
+function findOption<Sort extends string>(
   options: SortOption<Sort>[],
   params: URLSearchParams,
 ): SortOption<Sort> {

@@ -24,11 +24,11 @@ function NewCardPage() {
   return (
     <FormPage
       title="New Card"
-      back={{ to: setPath, label: `Back to ${set.title}` }}
+      back={{ to: setPath, label: `Back to ${set.name}` }}
       intro={
         <>
           Adding a card to{" "}
-          <span className="font-semibold text-light-100">{set.title}</span>.
+          <span className="font-semibold text-light-100">{set.name}</span>.
         </>
       }
     >

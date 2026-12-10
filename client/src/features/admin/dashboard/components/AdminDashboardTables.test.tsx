@@ -38,7 +38,7 @@ function student(overrides: Partial<StudentActivity> = {}): StudentActivity {
 function set(overrides: Partial<SetActivity> = {}): SetActivity {
   return {
     setId: "js-closures",
-    title: "Closures",
+    name: "Closures",
     setSlug: "js-closures",
     subjectName: "JavaScript",
     subjectSlug: "javascript",
@@ -61,7 +61,7 @@ function card(overrides: Partial<CardMisses> = {}): CardMisses {
     cardId: "card-1",
     question:
       "What is the difference between the microtask and macrotask queues?",
-    setTitle: "Event Loop",
+    setName: "Event Loop",
     setSlug: "node-event-loop",
     subjectName: "Node.js",
     subjectSlug: "nodejs",
@@ -246,7 +246,7 @@ describe("PopularSets", () => {
           set(),
           set({
             setId: "react-hooks",
-            title: "Hooks",
+            name: "Hooks",
             setSlug: "react-hooks",
             subjectName: "React.js",
             subjectSlug: "react",
@@ -288,8 +288,8 @@ describe("PopularSets", () => {
     await setup(
       <PopularSets
         sets={[
-          set({ setId: "a", title: "Low", averageScore: 47 }),
-          set({ setId: "b", title: "High", averageScore: 92 }),
+          set({ setId: "a", name: "Low", averageScore: 47 }),
+          set({ setId: "b", name: "High", averageScore: 92 }),
         ]}
       />,
     );
