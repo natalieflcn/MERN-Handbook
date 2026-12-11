@@ -1,7 +1,12 @@
+-- A sort order for names: A–Z ignoring case, with numbers by value, so
+-- "Week 2" comes before "Week 10". Columns that use it sort this way.
+CREATE COLLATION natural_sort (provider = icu, locale = 'en-u-kn-true');
+
 -- Broad topics, such as JavaScript. Each one holds sets of flashcards.
 CREATE TABLE subjects (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name        VARCHAR(60) NOT NULL CHECK (trim(name) <> ''),
+  name        VARCHAR(60) COLLATE natural_sort NOT NULL
+              CHECK (trim(name) <> ''),
   -- The name as it appears in URLs: "javascript" in /study/javascript.
   -- "new" and "edit" are pages, so no subject can use them.
   slug        TEXT NOT NULL UNIQUE

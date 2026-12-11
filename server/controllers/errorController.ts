@@ -33,6 +33,23 @@ export const handleError: ErrorRequestHandler = (thrown, _req, res, next) => {
   });
 };
 
+// The message for each rule in the database against duplicates, and the form
+// field it belongs to.
+const DUPLICATES: Record<string, { message: string; field: string }> = {
+  subjects_name_unique: {
+    message: "A subject with this name already exists.",
+    field: "name",
+  },
+  users_email_unique: {
+    message: "An account with this email already exists.",
+    field: "email",
+  },
+  sets_name_unique: {
+    message: "This subject already has a set with this name.",
+    field: "name",
+  },
+};
+
 // Turns the library errors we expect into AppErrors. Anything else comes
 // back as an ordinary error: a bug.
 function toAppError(thrown: unknown): Error {
@@ -46,6 +63,17 @@ function toAppError(thrown: unknown): Error {
   }
   if (typeof status === "number" && status >= 400 && status < 500) {
     return new AppError(thrown.message, status);
+  }
+
+  // Postgres's code for a duplicate. `constraint` is the rule it broke.
+  const { code, constraint } = thrown as { code?: string; constraint?: string };
+  if (code === "23505") {
+    const duplicate = constraint ? DUPLICATES[constraint] : undefined;
+    return new AppError(
+      duplicate?.message ?? "This already exists.",
+      409,
+      duplicate?.field,
+    );
   }
   return thrown;
 }

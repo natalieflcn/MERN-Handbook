@@ -27,4 +27,5 @@ export const env = {
   port: readPort(),
   clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
   databaseUrl: readRequired("DATABASE_URL"),
+  jwtSecret: readRequired("JWT_SECRET"),
 };

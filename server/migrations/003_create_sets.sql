@@ -3,7 +3,8 @@ CREATE TABLE sets (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   -- Deleting a subject deletes its sets.
   subject_id  BIGINT NOT NULL REFERENCES subjects (id) ON DELETE CASCADE,
-  name        VARCHAR(60) NOT NULL CHECK (trim(name) <> ''),
+  name        VARCHAR(60) COLLATE natural_sort NOT NULL
+              CHECK (trim(name) <> ''),
   slug        TEXT NOT NULL CHECK (slug <> '' AND slug NOT IN ('new', 'edit')),
   description VARCHAR(200) NOT NULL CHECK (trim(description) <> ''),
   status      TEXT NOT NULL DEFAULT 'draft'
