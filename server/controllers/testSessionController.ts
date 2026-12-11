@@ -12,8 +12,8 @@ import {
 } from "../utils/validateSession.ts";
 
 // A student's tests on one set. These all start with
-// /api/v1/subjects/:subjectSlug/sets/:setSlug, and requireStudent runs
-// first, so req.userId is always set.
+// /api/v1/subjects/:subjectSlug/sets/:setSlug, and protect runs
+// first, so req.user is always set.
 
 type SetParams = { subjectSlug: string; setSlug: string };
 type SetRequest = Request<SetParams>;
@@ -22,9 +22,9 @@ type SetRequest = Request<SetParams>;
 export async function getTests(req: SetRequest, res: Response) {
   const set = await getPublishedSetOr404(req.params);
 
-  const total = await testSessionModel.countTests(req.userId!, set.id);
+  const total = await testSessionModel.countTests(req.user!.id, set.id);
   const pagination = paginate(req.query.page, total);
-  const tests = await testSessionModel.getTests(req.userId!, set.id, {
+  const tests = await testSessionModel.getTests(req.user!.id, set.id, {
     limit: pagination.pageSize,
     offset: (pagination.page - 1) * pagination.pageSize, // rows to skip
   });
@@ -44,7 +44,7 @@ export async function getTest(
 ) {
   const set = await getPublishedSetOr404(req.params);
   const test = await getTestWithResponses(
-    req.userId!,
+    req.user!.id,
     set.id,
     req.params.testSessionId,
   );
@@ -75,7 +75,7 @@ export async function createTest(req: SetRequest, res: Response) {
   }
 
   const id = await testSessionModel.createTest({
-    userId: req.userId!,
+    userId: req.user!.id,
     setId: set.id,
     subjectName: set.subjectName,
     setName: set.name,
@@ -84,7 +84,7 @@ export async function createTest(req: SetRequest, res: Response) {
     responses,
   });
 
-  const test = await getTestWithResponses(req.userId!, set.id, id);
+  const test = await getTestWithResponses(req.user!.id, set.id, id);
   res.status(201).json({ status: "success", data: { data: test } });
 }
 
@@ -92,7 +92,7 @@ export async function createTest(req: SetRequest, res: Response) {
 // first test.
 export async function getTrackRecord(req: SetRequest, res: Response) {
   const set = await getPublishedSetOr404(req.params);
-  const record = await testSessionModel.getTrackRecord(req.userId!, set.id);
+  const record = await testSessionModel.getTrackRecord(req.user!.id, set.id);
 
   res.status(200).json({ status: "success", data: { data: record } });
 }

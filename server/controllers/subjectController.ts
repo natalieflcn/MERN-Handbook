@@ -74,7 +74,7 @@ export async function createSubject(req: Request, res: Response) {
     name,
     slug,
     description,
-    createdBy: req.userId!, // requireAdmin makes sure it's set
+    createdBy: req.user!.id, // protect makes sure it's set
   });
 
   const subject = await getSubjectOr404(slug);

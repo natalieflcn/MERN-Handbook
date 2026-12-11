@@ -14,7 +14,7 @@ export async function createStudySession(
   if (set.cardCount === 0) throw new AppError("This set has no cards.", 400);
 
   const session = await studySessionModel.createStudySession({
-    userId: req.userId!,
+    userId: req.user!.id,
     setId: set.id,
     cardCount: set.cardCount,
     ...validTimes(req.body ?? {}),

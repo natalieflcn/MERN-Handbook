@@ -6,7 +6,6 @@ import morgan from "morgan";
 import { env } from "./config/env.ts";
 import { apiLimiter } from "./config/rateLimit.ts";
 import * as errorController from "./controllers/errorController.ts";
-import { identifyUser } from "./middleware/auth.ts";
 import { healthRouter } from "./routes/healthRoutes.ts";
 import adminRouter from "./routes/adminRoutes.ts";
 import authRouter from "./routes/authRoutes.ts";
@@ -40,9 +39,6 @@ app.use("/api", apiLimiter);
 // Turns a JSON request body into req.body, and cookies into req.cookies.
 app.use(express.json());
 app.use(cookieParser());
-
-// Works out who is logged in, from their cookie.
-app.use(identifyUser);
 
 // ---- Routes -----------------------------------------------------------
 

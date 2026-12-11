@@ -1,9 +1,14 @@
-import type { Request, Response } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { env } from "../config/env.ts";
 import * as passwordResetModel from "../models/passwordResetModel.ts";
 import * as userModel from "../models/userModel.ts";
 import { AppError } from "../utils/AppError.ts";
-import { logIn, logOut } from "../utils/loginCookie.ts";
+import {
+  LOGIN_COOKIE,
+  logIn,
+  logOut,
+  readToken,
+} from "../utils/loginCookie.ts";
 import {
   hashPassword,
   hashResetToken,
@@ -18,7 +23,59 @@ import {
   validUserName,
 } from "../utils/validateAccount.ts";
 
-// Signing up, logging in and out, and forgotten passwords.
+// Signing up, logging in and out, forgotten passwords, and the middleware
+// that decides who can use a route.
+
+// ---- Middleware -------------------------------------------------------
+
+type Role = "student" | "admin";
+
+// For routes that need a login. Checks the JWT in the login cookie, then
+// sets req.user (req.user.id and req.user.role), or stops with a 401.
+export const protect: RequestHandler = async (req, _res, next) => {
+  const user = await getLoggedInUser(req);
+  if (!user) throw new AppError("Log in to continue.", 401);
+
+  req.user = user;
+  next();
+};
+
+// For routes that only some roles can use. Goes after protect, which sets
+// req.user: router.get("/", protect, restrictTo("admin"), ...).
+export function restrictTo(...roles: Role[]): RequestHandler {
+  return (req, _res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      throw new AppError("You don't have access to this.", 403);
+    }
+    next();
+  };
+}
+
+// For routes that guests can use too, but that send logged-in users
+// something different. Like protect, but lets guests through.
+export const identifyUser: RequestHandler = async (req, _res, next) => {
+  req.user = await getLoggedInUser(req);
+  next();
+};
+
+// Who the login cookie belongs to, or undefined for a guest.
+async function getLoggedInUser(req: Request) {
+  const cookie: unknown = req.cookies[LOGIN_COOKIE];
+  const token = typeof cookie === "string" ? readToken(cookie) : undefined;
+  if (!token) return undefined;
+
+  const user = await userModel.getLoginStatus(token.userId);
+  if (!user) return undefined; // their account was deleted
+
+  // Changing a password logs out everywhere else, so a cookie from before
+  // the change doesn't count. JWTs store whole seconds, so compare those.
+  const changedAt = Math.floor(user.passwordChangedAt.getTime() / 1000);
+  if (token.madeAt < changedAt) return undefined;
+
+  return { id: token.userId, role: user.role };
+}
+
+// ---- Routes -----------------------------------------------------------
 
 // POST /api/v1/users: signs up a student and logs them in. The role isn't
 // read from the request, so nobody can sign up as an admin.

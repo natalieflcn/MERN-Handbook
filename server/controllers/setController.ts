@@ -71,7 +71,7 @@ export async function createSet(req: SubjectRequest, res: Response) {
     name,
     slug,
     description,
-    createdBy: req.userId!,
+    createdBy: req.user!.id,
   });
 
   const set = await getSetOr404(subject.id, slug);

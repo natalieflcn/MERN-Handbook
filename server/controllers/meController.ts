@@ -12,19 +12,19 @@ import {
   validUserName,
 } from "../utils/validateAccount.ts";
 
-// The logged-in user's own account. requireLogin runs before all of these,
-// so req.userId is always set. The "!" tells TypeScript that.
+// The logged-in user's own account. protect runs before all of these,
+// so req.user is always set. The "!" tells TypeScript that.
 
 // GET /api/v1/me
 export async function getMe(req: Request, res: Response) {
-  const user = await getUserOr401(req.userId!);
+  const user = await getUserOr401(req.user!.id);
 
   res.status(200).json({ status: "success", data: { data: user } });
 }
 
 // PATCH /api/v1/me: changes their name, email or both.
 export async function updateMe(req: Request, res: Response) {
-  const user = await getUserOr401(req.userId!);
+  const user = await getUserOr401(req.user!.id);
   const body = req.body ?? {};
 
   const name =
@@ -37,7 +37,7 @@ export async function updateMe(req: Request, res: Response) {
 
 // PATCH /api/v1/me/password. Logs them out everywhere else.
 export async function updateMyPassword(req: Request, res: Response) {
-  const userId = req.userId!;
+  const userId = req.user!.id;
   await confirmPassword(userId, req.body?.currentPassword, "currentPassword");
   const password = validNewPassword(req.body?.newPassword, "newPassword");
 
@@ -49,7 +49,7 @@ export async function updateMyPassword(req: Request, res: Response) {
 
 // DELETE /api/v1/me: deletes their account, confirmed with their password.
 export async function deleteMe(req: Request, res: Response) {
-  const userId = req.userId!;
+  const userId = req.user!.id;
   await confirmPassword(userId, req.body?.password, "password");
 
   await userModel.deleteUser(userId);
@@ -60,7 +60,7 @@ export async function deleteMe(req: Request, res: Response) {
 
 // GET /api/v1/me/dashboard: a student's Dashboard.
 export async function getMyDashboard(req: Request, res: Response) {
-  const userId = req.userId!;
+  const userId = req.user!.id;
   const [sets, totals, times] = await Promise.all([
     dashboardModel.getSetScores(userId),
     dashboardModel.getTestTotals(userId),

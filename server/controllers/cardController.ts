@@ -46,7 +46,7 @@ export async function getPublishedCards(req: SetRequest, res: Response) {
 export async function getStudyCards(req: SetRequest, res: Response) {
   const set = await getPublishedSetOr404(req.params);
 
-  const cards = await cardModel.getStudyCards(set.id, req.userId);
+  const cards = await cardModel.getStudyCards(set.id, req.user?.id);
 
   res.status(200).json({
     status: "success",
@@ -100,7 +100,7 @@ export async function createCard(req: SetRequest, res: Response) {
   const card = await cardModel.createCard(set.id, {
     question,
     answer,
-    createdBy: req.userId!,
+    createdBy: req.user!.id,
   });
 
   res.status(201).json({ status: "success", data: { data: card } });

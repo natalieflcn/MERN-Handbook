@@ -1,8 +1,8 @@
 import { Router } from "express";
+import * as authController from "../controllers/authController.ts";
 import * as setController from "../controllers/setController.ts";
 import * as studySessionController from "../controllers/studySessionController.ts";
 import * as testSessionController from "../controllers/testSessionController.ts";
-import { requireStudent } from "../middleware/auth.ts";
 import cardRouter from "./cardRoutes.ts";
 import testSessionRouter from "./testSessionRoutes.ts";
 
@@ -17,14 +17,16 @@ setRouter.use("/:setSlug/cards", cardRouter);
 // For students only.
 setRouter.post(
   "/:setSlug/study-sessions",
-  requireStudent,
+  authController.protect,
+  authController.restrictTo("student"),
   studySessionController.createStudySession,
 );
 setRouter.get(
   "/:setSlug/track-record",
-  requireStudent,
+  authController.protect,
+  authController.restrictTo("student"),
   testSessionController.getTrackRecord,
 );
-setRouter.use("/:setSlug/test-sessions", requireStudent, testSessionRouter);
+setRouter.use("/:setSlug/test-sessions", testSessionRouter);
 
 export default setRouter;

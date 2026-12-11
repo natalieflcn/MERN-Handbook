@@ -93,7 +93,7 @@ export async function updateUser(
 }
 
 // `password` is the hash. The new date logs the user out everywhere (see
-// identifyUser).
+// getLoggedInUser in authController.ts).
 export async function updatePassword(id: string, password: string) {
   await pool.query(
     `UPDATE users

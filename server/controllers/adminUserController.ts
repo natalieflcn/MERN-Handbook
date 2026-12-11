@@ -12,7 +12,8 @@ import {
   validUserName,
 } from "../utils/validateAccount.ts";
 
-// The admin Users pages. requireAdmin runs before all of these.
+// The admin Users pages. protect and restrictTo("admin") run
+// before all of these.
 
 type UserRequest = Request<{ userId: string }>;
 
@@ -143,7 +144,7 @@ export async function updateStudentPassword(req: UserRequest, res: Response) {
 // admin's own password.
 export async function deleteStudent(req: UserRequest, res: Response) {
   const student = await getStudentOr404(req.params.userId);
-  await confirmPassword(req.userId!, req.body?.password, "password");
+  await confirmPassword(req.user!.id, req.body?.password, "password");
 
   await userModel.deleteUser(student.id);
 
