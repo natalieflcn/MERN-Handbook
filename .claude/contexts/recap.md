@@ -1,76 +1,88 @@
 # Session Recap
 
-_Last updated: 2026-12-10 (second refresh of the day)_
+_Last updated: 2026-12-10 (fourth refresh of the day)_
 
-Stable facts and domain rules are in [project-overview.md](project-overview.md). Older recaps are in [history.md](history.md). Test items are in [test-todos.md](test-todos.md). [current-feature.md](current-feature.md) describes the committed profile feature; treat it as history.
+Stable facts and domain rules are in [project-overview.md](project-overview.md). **The backend's agreed design (routes, JSend format, status codes, tables) is in [api-design.md](../../docs/devnotes/api-design.md): read it before any backend work.** Older recaps are in [history.md](history.md). Testing per phase is in [testing-plan.md](testing-plan.md); test items in [test-todos.md](test-todos.md). [current-feature.md](current-feature.md) describes an old feature; treat it as history.
 
 ## Where things stand
 
-**The frontend cleanup before the backend is finished.** HEAD is `c219ea1`; everything is committed except this refresh's context files. The user's whole pre-backend to-do list is done or dropped:
-- **Done and committed:** search/sort fixes, `UsersToolbar` on `ListToolbar`, set `title` → `name`, the 404 and Access Denied pages.
-- **Dropped (user):** Resources search, and account suspension.
-- **Not Claude's job:** browser checks (the user does them).
+The frontend was finished at `fb2aa57`. This session planned the backend and built its start; none of it is committed yet (the user commits).
 
-**Since then (2026-12-10, uncommitted):** role-aware links on the error pages (`router/useHomeLink.ts`), footer icon hover (the user will add the real URLs later), tab titles (`router/Page.tsx`, `components/ui/PageTitle.tsx`), nav highlights on nested pages, `ScrollRestoration`, and a SearchBox fix. Role management and card search were **dropped** (user).
+The first five backend steps, agreed with the user:
+1. API contract: **done**.
+2. Express server: **done**.
+3. PostgreSQL and the connection: **done**.
+4. Migrations (8 tables) and seed data: **done**; both have run on the local `handbook` database.
+5. First page end to end: **backend half done** (`GET /api/v1/subjects`).
 
-**Next:** the backend, starting with roadmap Phase 5 (API types, loading and error conventions), then Phase 6 (Express, PostgreSQL). `server/` is an empty folder; nothing has been planned or agreed yet. Testing per phase is in [testing-plan.md](testing-plan.md).
+**Next: the frontend half of step 5.** Connect `/study` and its sidebar to `GET /api/v1/subjects`, with loading and "Couldn't load" states. After that: Phase 7, authentication, since most other endpoints need to know who is logged in.
 
-**Deferred to the backend (user):** wiring Study, Test and the Dashboard to `contentApi`; a global loading spinner; "Couldn't load" states; one copy of the activity data (`STUDENT_ACTIVITY` in `admin/dashboard/mockAdminData.ts` vs `auth/mockStudentActivity`).
+What the next step involves:
+- `features/study/page/loaders.ts` `subjectsLoader` (shared by `/study` and `/test`) returns `SUBJECTS`; `SubjectLayout.tsx` passes `SUBJECTS` to `SubjectSidebar`.
+- The mock shape is `Subject { id, sets: FlashcardSet[] with cards }` and uses `id` in URLs. The API sends `id` (a numeric string), `slug`, and sets with `cardCount` instead of `cards`. So links must use `slug`, and counts must come from `cardCount` (`countCards`, `searchSets`, `SubjectCard`, `SetCard`, `SubjectHeader`, the sidebar).
+- Subject and set pages, sessions, test history and the Dashboard still read the mock. The seeded slugs equal the mock ids, so URLs work in both.
+- The Vite dev server is at `localhost:5173`; CORS already allows it. A future API helper needs `credentials: "include"`, must read `body.data.data`, and must turn error bodies into something the forms can use (`message`, `field`).
 
-The roadmap has no boxes ticked, even for built work, so don't use it as a status list.
+## Code architecture (`server/`)
 
-## Code architecture (what changed this session)
+The folders are the user's: `routes/` → `controllers/` → `models/` (SQL lives here), plus `config/` and `utils/`. Claude added `migrations/`, `scripts/` and `seeds/`.
 
-- **`hooks/useUrlOptions.ts`** (new): `useUrlOptions(parse, write)` → `[options, change]`. `options` always come from the URL. `change((latest) => next)` builds on the last pick even while it's still loading: it stores `{ options, key }` and uses it while `location.key` is unchanged. Each change replaces the history entry. `useListQuery` and `UsersPage` use it.
-  - It avoids `useNavigation` because `useListQuery.test.tsx` uses `MemoryRouter`, where that hook throws.
-  - Showing the pending options at once was tried and undone: student lists then filtered before the URL changed, which broke tests.
-- **`components/ui/SearchBox.tsx`:** `sent` (state) is the last search sent, or a newer `query` from outside. Text equal to `sent` isn't sent again. When `query` becomes what the box sent, that search has landed, so the text stays.
-- **`components/ui/Pagination.tsx`** has `disabled`; **`ListPanel`** has `searching` (dims rows, disables page buttons). `SubjectsPage`, `SubjectPage`, `StudentsTable` and `AdminsTable` pass it. Plain paging leaves the buttons on.
-- **`UsersToolbar`** is the Students | Admins toggle plus `ListToolbar`. `onChange` takes an updater. `listParams.ts` uses the shared `SortOption` from `components/ui/sortOptions.ts`.
-  - Picking a sort or list within 300 ms of typing now applies that first; the search follows.
-- **Set `name`:** `FlashcardSet`, `SetSummary`, `SetInput`, `SetScore` (dashboard) and `SetActivity` (admin dashboard) use `name`; `CardMisses` and `StudentTest` use `setName`. `SetSort` is `"name" | "cards"`. The duplicate-name `ContentError` is on field `name` (`checkSetName`).
-- **Error pages:** `components/ui/ErrorPage.tsx` (title, message, back, `contained`) is used by `router/RouteError.tsx`, `router/NotFoundPage.tsx` (both `*` routes; `back` defaults to home) and `router/UnauthorizedPage.tsx`.
-  - The `Page` suffix is needed: `NotFound.tsx` clashes with `notFound.ts` on macOS, which ignores case.
+- **`server.ts`**: checks the database, listens, shuts down cleanly. **`app.ts`**: Express only (user's split). Order: helmet, morgan, cors, rate limit on `/api`, JSON, cookie-parser, routes, then the 404 and error handlers **last**.
+- **`config/env.ts`** loads `.env` with dotenv; everything reads `env`. New variables also go in `.env.example`. **`config/db.ts`**: the `pg` pool. **`config/rateLimit.ts`**: 500 requests / 15 min / IP.
+- **`utils/AppError.ts`**: `new AppError(message, statusCode, field?)`. **`controllers/errorController.ts`**: `handleNotFound`, and `handleError`, whose `toAppError` converts known library errors. Postgres duplicates (code `23505`) and JWT errors **aren't converted yet**; add them with the first endpoint that needs them.
+- **`scripts/migrate.ts`** runs new `migrations/NNN_name.sql` files, each in a transaction, and records them in `schema_migrations`. **`scripts/seed.ts`** + **`seeds/content.ts`**.
+- `BIGINT` ids arrive as strings. Use `COUNT(...)::int`, and quoted aliases for camelCase (`AS "cardCount"`).
+- The unique indexes on name and email use `lower(...)`, so look users up with `WHERE lower(email) = lower($1)`. `users_email_unique`, `subjects_name_unique` and `sets_name_unique` are the constraint names to map to form fields.
 
 ## Decisions and their reasons
 
-- **No Resources search and no account suspension** (user). Suspension: students can't post or affect each other, and an admin can already delete one.
-- **The unauthorized page is titled "Access Denied"** (user agreed; "Unauthorized" reads like an error code). Admin: "This page is for students."; student: "This page is for admins."; both link "Back to Dashboard". Guest: "You don't have access to this page.", "Back to home".
-- **Wiring to `contentApi` waits for the backend** (user).
+Those already in api-design.md aren't repeated.
+
+- **No `hpp`** (user): it silently does nothing on Express 5. **No `catchAsync`** (user, after first asking for it): Express 5 forwards async errors itself.
+- **No Docker** (user doesn't have it). **No Postgres or Postman MCP**: `psql` and `curl` do the job. Playwright MCP may be useful later, but costs tokens.
+- **The JWT holds only the user id** (user): middleware sets `req.userId`, and roles are looked up in the database.
+- **Password hashes sit in a column called `password`** (user), so queries always list their columns.
+- **`created_by` only, no counters** (user): created counts cover only content that still exists. The mock still counts deleted content. Suggested to the user: the admin Dashboard's "In Total" counts every card, including ones whose creator was deleted.
+- **A separate `password_resets` table** (user, after asking why).
+- `test_responses` also has `UNIQUE (test_session_id, card_id)`, which Claude added.
+- **`slugify` package** (user), not installed yet. We still check for duplicates and the reserved slugs.
+- **Dropped earlier (user):** Resources search, account suspension, role management, card search. Don't propose them again.
+- **Backend tests will use Vitest + Supertest** with a separate test database.
 
 ## Open items
 
-1. **Untested since the last test run** (add here whatever gets built without tests): nothing.
-2. **Split the large test files by page the next time we work on them:** `ContentPages.test.tsx` (about 4,200 lines) and `UsersPages.test.tsx` (about 2,600). Reading them whole costs a lot of tokens.
-3. **test-todos.md** (only the test-runner writes there). Most unchecked items are done and need ticking: the 2026-12-10 section, the "Pending" content-search items, the stale project-overview note. Still open: old dashboard failures (ask); invalid `?dir=` (suggest ticking); natural-sort edge cases (user: keep as is); "Unknown subject/set" fallback (leave).
-4. **Small carried-over items** (none urgent):
-   - `searchAndSort` (`study/listQuery.ts`) duplicates `contentApi`'s `sortRows`;
-   - the 3 s timer is duplicated in `useNotice` / `FadingStatus`;
-   - a `location.state` notice shows again on Back;
-   - the calendar's lightest green;
-   - `SubjectTile` extras;
-   - `ProfileSection`'s own `joinedFormat`;
-   - Delete Account mentions test history for admins;
-   - the admin button labels "Add card" / "Edit subject" (user: leave for later);
-   - the Sort menu on URL-backed lists shows the old choice until the load finishes, though `ListToolbar`'s comment says "at once".
+1. **At login (Phase 7):** `Secure` cookies off in development (Safari refuses them on http localhost); a stricter login rate limit; reissue the cookie after a password change and reject older ones (`password_changed_at`; JWT `iat` is in whole seconds); keep reset tokens out of the morgan logs; bcrypt ignores anything past 72 bytes; consider rate limiting by user, since a class may share one IP.
+2. **At deployment:** `NODE_ENV=production` (otherwise stack traces leak); `trust proxy`; frontend and API on one site for the cookies; a way to create the first real admin, since the seed refuses to run in production.
+3. **Not decided:** the date format in JSON (the frontend uses epoch milliseconds; `pg` gives `Date`s, which become ISO text).
+4. **ESLint and the format hook don't cover `server/`.** Mentioned to the user; no answer yet.
+5. **Disk space is tight** (2.8 GB free on 2026-12-10; it had fallen to 0.9 GB). Warn before large downloads.
+6. **Untested (no written tests):** the whole server. Claude checked each piece by hand.
+7. **The frontend's roughly 1,800 tests rely on the mocks**, so connecting pages will break some.
+8. Deferred frontend work (user): wiring Study, Test and the Dashboard to the API; a global loading spinner; "Couldn't load" states; one copy of the activity data (`STUDENT_ACTIVITY` in `admin/dashboard/mockAdminData.ts` vs `auth/mockStudentActivity`).
+9. **Footer links are placeholders** (`dummypage`). The user will add the URLs; external ones need `<a>`.
+10. **Split `ContentPages.test.tsx` (about 4,200 lines) and `UsersPages.test.tsx` (about 2,600)** by page next time they're worked on.
+11. **test-todos.md**, still unchecked: invalid `?dir=` (suggest ticking), the "Unknown subject/set" fallback (leave), two natural-sort edge cases (keep as is).
+12. **`client/.vitest/json/output.json` is tracked by git** and changes on every test run. Not raised with the user yet.
+13. **Small carried-over items** (none urgent): `searchAndSort` (`study/listQuery.ts`) duplicates `contentApi`'s `sortRows`; the 3 s timer is duplicated in `useNotice` / `FadingStatus`; a `location.state` notice shows again on Back; the calendar's lightest green; `SubjectTile` extras; `ProfileSection`'s own `joinedFormat`; Delete Account mentions test history for admins; the admin button labels "Add card" / "Edit subject" (user: later); the Sort menu on URL-backed lists shows the old choice until the load finishes.
+
+The roadmap has no boxes ticked, even for built work, so don't use it as a status list.
 
 ## Working with this user
 
-- Claude writes the code; the user approves decisions (memory: review piece by piece).
-  - **For a feature:** propose numbered slices, build one per "continue", and give a reading order after each.
-  - Small clear requests can be built directly, flagging each choice Claude made.
-  - When they reverse something, say so in one line and just do it.
-- **Tests only when they ask** (memory: tests only on request), in the main thread by default; run only new or edited test files. See CLAUDE.md and [testing-plan.md](testing-plan.md).
+- Claude writes the code; the user approves decisions and reads it in **small slices: one per "continue"** (for example, one table per migration), with a reading order after each.
+- **They're learning SQL and know MongoDB.** Explain new syntax line by line the first time it appears, with small examples and JavaScript comparisons. They ask "why" often; answer fully before moving on, and don't start building when they only asked a question.
+- **Tests only when they ask** (memory). At the end of each roadmap phase, check testing-plan.md and ask first.
+- **They watch time and token costs.** Say when something isn't worth it, and don't start agents unasked.
 - **They do browser checks themselves** (memory). Don't list a browser pass as remaining work.
-- They edit files mid-session and run **parallel sessions**. Re-read before editing, keep their changes, and don't touch another session's files.
-- They answer tersely. Give a recommendation rather than a survey, and explain causes plainly.
+- They edit files mid-session and run **parallel sessions**. Re-read before editing, and don't touch another session's files.
+- They answer tersely. Give a recommendation rather than a survey. When they reverse something, say so in one line and do it.
 - They commit themselves: one past-tense paragraph, no subject line, covering the whole working tree. Claude writes it when asked. `/refresh` runs only when they ask.
-- No `.at()`. Check color contrast. They hit usage limits; record what was left when agents die.
-- Don't arm artifact watches without saying so.
-- **Shell:** use absolute paths. The working directory moves between calls, and running `npx tsc` or `vitest` outside `client/` does the wrong thing. macOS `sed` has no `\b`.
+- No `.at()` in `client/`. Check color contrast. They hit usage limits.
+- **Shell:** use absolute paths, since the working directory moves between calls. It's zsh: quote globs (`--include='*.ts'`), and unquoted variables aren't split. macOS `sed` has no `\b`. Run Prettier only on files you changed.
+- **Checking database rules:** use `BEGIN … ROLLBACK`, or a temporary database through `DATABASE_URL`, never the user's data.
 
 ## Verification status
 
-Working tree on top of `c219ea1` (2026-12-10):
-- `npx tsc -p .`, `npm run lint`, `npm run build`: **all pass**.
-- Full `npx vitest run`: 1804 passed, 9 failed, all in `ListSection.test.tsx` (its setup had no router). Fixed and rerun alone: all pass. No intermittent failures in that run.
+2026-12-10, uncommitted on top of `fb2aa57`:
+- `client/`: `tsc`, `lint` and `build` **pass** (nothing changed there this session; tests not run).
+- `server/`: `npm run build` **passes**. The server starts, connects, and returns the 4 seeded subjects from `GET /api/v1/subjects`. All 8 migrations also ran on an empty database.

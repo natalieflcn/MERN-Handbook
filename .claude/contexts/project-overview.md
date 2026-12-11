@@ -7,13 +7,13 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 ## Stack
 
 - **Frontend:** React 19 + TypeScript 6.0, Vite, React Router v7 (import from `react-router`, not `react-router-dom`), Tailwind CSS v4 via `@tailwindcss/vite` (no `tailwind.config` file).
-- **Backend (planned):** Node + Express + TypeScript, REST.
-- **Database (planned):** PostgreSQL with **raw SQL via `pg`, no ORM**. Writing SQL by hand (joins, CTEs, aggregates, transactions) is an explicit learning goal. Always use parameterized queries.
+- **Backend:** Node 22 + Express 5 + TypeScript 6 in `server/`, REST under `/api/v1`, ESM. Imports name the `.ts` file (`"./app.ts"`); `tsc` rewrites them to `.js`. The agreed routes, response format, status codes and tables are in [docs/devnotes/api-design.md](../../docs/devnotes/api-design.md).
+- **Database:** PostgreSQL 19 (Postgres.app, port 5432, database `handbook`, no password locally) with **raw SQL via `pg`, no ORM**. Writing SQL by hand (joins, CTEs, aggregates, transactions) is an explicit learning goal. Always use parameterized queries.
 - **Testing:** Vitest + React Testing Library (jsdom), configured in `client/vite.config.js` with setup in `client/src/test/`.
 
 ## Current state
 
-- Phases 1–3 in progress: `client/` has routing (data router with loaders, one error-page design, `components/ui/ErrorPage.tsx`, behind `RouteError` (thrown errors), `NotFoundPage` (unmatched URLs) and `UnauthorizedPage` ("Access Denied")), role-based layouts and guards, mock auth (`features/auth/`), a styled guest **Home page**, a data-driven **Resources page**, **Study** (`features/study/`: `/study` (intro + every subject, nothing active in the sidebar), `/study/:subjectId`, set overview `/study/:subjectId/:setId`, Leitner session `.../session`; rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`; **complete for guests and students**) and **Test Mode** (`features/test/`, students only: `/test` (intro, the test rules and every subject), `/test/:subjectId`, setup `/test/:subjectId/:setId` with a Track Record panel and a paginated Test History table, test `.../session?timer=N`; rules in `testSession.ts`, track record and attempts in `trackRecord.ts`, history in `data/testHistory.ts`; **complete**) and the **Dashboard** (`features/dashboard/`, students only, `/dashboard`; **complete**: calculations in `scores.ts` / `activity.ts`, `loader.ts`, panels in `components/` built from the mockups in `docs/mockups/revisions/dashboard/`). **Auth pages** (`features/auth/pages/`: `/login`, `/signup`, `/forgot-password`, `/reset-password?token=…`) and **Account Settings** (`features/account/`, `/account` for students, `/admin/account` for admins) are **complete** against a mock auth API (`features/auth/authApi.ts`, accounts in memory). **Phase 4 (admin) is in progress:** **content management** is built (`features/admin/content/`, `/admin/content/...`, nav item "Subjects") against a mock content API (`features/content/contentApi.ts`, in memory, seeded from `SUBJECTS`). The **admin Dashboard** (`features/admin/dashboard/`, `/admin/dashboard`) and **Users** (`features/admin/users/`, `/admin/users` list and `/admin/users/:userId` profiles) are built; the dashboard's people and content are real mock accounts/content, its activity numbers are dummy. Study, Test and the Dashboard still read `SUBJECTS` directly, not `contentApi`; wiring them up is **deferred to the backend** (user, 2026-12-10). `server/` is empty.
+- **The frontend (Phases 1–4) is finished** (2026-12-10); **the backend is in progress** (see the recap). `client/` has routing (data router with loaders, one error-page design, `components/ui/ErrorPage.tsx`, behind `RouteError` (thrown errors), `NotFoundPage` (unmatched URLs) and `UnauthorizedPage` ("Access Denied")), role-based layouts and guards, mock auth (`features/auth/`), a styled guest **Home page**, a data-driven **Resources page**, **Study** (`features/study/`: `/study` (intro + every subject, nothing active in the sidebar), `/study/:subjectId`, set overview `/study/:subjectId/:setId`, Leitner session `.../session`; rules in `leitner/leitner.ts`, mock content in `data/mockStudyData.ts`; **complete for guests and students**) and **Test Mode** (`features/test/`, students only: `/test` (intro, the test rules and every subject), `/test/:subjectId`, setup `/test/:subjectId/:setId` with a Track Record panel and a paginated Test History table, test `.../session?timer=N`; rules in `testSession.ts`, track record and attempts in `trackRecord.ts`, history in `data/testHistory.ts`; **complete**) and the **Dashboard** (`features/dashboard/`, students only, `/dashboard`; **complete**: calculations in `scores.ts` / `activity.ts`, `loader.ts`, panels in `components/` built from the mockups in `docs/mockups/revisions/dashboard/`). **Auth pages** (`features/auth/pages/`: `/login`, `/signup`, `/forgot-password`, `/reset-password?token=…`) and **Account Settings** (`features/account/`, `/account` for students, `/admin/account` for admins) are **complete** against a mock auth API (`features/auth/authApi.ts`, accounts in memory). **Phase 4 (admin) is complete:** **content management** is built (`features/admin/content/`, `/admin/content/...`, nav item "Subjects") against a mock content API (`features/content/contentApi.ts`, in memory, seeded from `SUBJECTS`). The **admin Dashboard** (`features/admin/dashboard/`, `/admin/dashboard`) and **Users** (`features/admin/users/`, `/admin/users` list and `/admin/users/:userId` profiles) are built; the dashboard's people and content are real mock accounts/content, its activity numbers are dummy. Study, Test and the Dashboard still read `SUBJECTS` directly, not `contentApi`; wiring them up is **deferred to the backend** (user, 2026-12-10).
 - Short definitions use `components/ui/InfoTooltip.tsx` (ⓘ, hover/focus, Esc); longer explanations use a native `<dialog>` like `ScoringInfo`.
 - Shared UI looks: button styles come from `client/src/components/ui/buttonStyles.ts` (`buttonClass(variant)`: primary / secondary / reveal / danger / neutral; `smallButton` for compact outlined row and page buttons), used by `ButtonLink` and by plain `<button>`s; grade wording and colors from `features/study/grades.ts`; **score (percentage) colors only from `client/src/components/ui/scoreTone.ts`** (donuts, bars, table numbers, and the Dashboard). Use `useId` for `aria-labelledby`/`aria-describedby` ids, not hardcoded strings.
 - **Pagination** everywhere uses `components/ui/Pagination.tsx` (Previous, page numbers, Next; `data-page` on each button; page never in the URL). Admin lists fetch pages through `features/admin/content/usePagedList.ts` (`usePagedList(initial, fetchPage(page))`; a list's search and sort reach it through `fetchPage`).
@@ -21,6 +21,19 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 - Development is **frontend-first**: Phases 1–5 build the UI against mock data and TypeScript interfaces, then Phase 6+ adds the Express/Postgres backend. Keep mock data separate from components so it can be swapped for API calls later.
 
 ## Commands
+
+Backend commands run from `server/` (Postgres.app must be open):
+
+```bash
+npm run dev       # http://localhost:3000, restarts on save
+npm run build     # tsc to dist/
+npm run migrate   # run new files in migrations/
+npm run seed      # fill an EMPTY database; refuses otherwise, and in production
+```
+
+- `psql` isn't on Claude's PATH: use `/Applications/Postgres.app/Contents/Versions/latest/bin/psql -h localhost -d handbook`.
+- Seeded logins (development only): `admin@example.com` and `student@example.com`, password `password123`.
+- ESLint and the formatting hook don't cover `server/` yet: run `../client/node_modules/.bin/prettier --write <files>` by hand.
 
 All frontend commands run from `client/`:
 
@@ -36,7 +49,7 @@ npm test          # run all tests once (Vitest)
 - **Tests are written only when the user asks** (user, 2026-12-10: the agent runs cost too many tokens and slowed the work). Otherwise Claude runs `tsc`, lint and the most affected existing tests, and lists what's untested in the recap. When asked, the main thread writes and runs them; the `test-writer` agent (Sonnet) is for large batches and the `test-runner` agent (Opus) for independent reviews. Only new or edited test files are run unless the user asks for the full suite. See `.claude/CLAUDE.md` and [testing-plan.md](testing-plan.md).
   - A hook (`.claude/hooks/guard-test-files.mjs`, given `writer` or `runner`) lets them write only `*.test.ts(x)` (and, for the runner, the to-do file). Fix reported code bugs only with the user's approval, and don't change their tests to make them pass.
 - A PostToolUse hook (`.claude/hooks/format-and-lint.mjs`, in `.claude/settings.json`) runs Prettier and `eslint --fix` on every file Claude writes or edits under `client/`. Prettier is now a devDependency with `client/.prettierrc.json`.
-- Test helpers in `src/test/`: `renderRoutes` (in-memory router + a fixed guest/student auth value, so tests don't depend on `AuthProvider`'s hand-edited `currentUser`) and `seededRandom`/`fixedRandom` (repeatable draws; Leitner functions take `rng` as a parameter for this).
+- Test helpers in `src/test/`: `renderRoutes` (in-memory router + a fixed guest/student auth value, so tests pick the user themselves) and `seededRandom`/`fixedRandom` (repeatable draws; Leitner functions take `rng` as a parameter for this).
 - Test files are type-checked by `tsc`, so the ES2020 target applies to them too (no `.at()`).
 - TypeScript is pinned to `~6.0` because `typescript-eslint` doesn't support TS 7 yet. Don't upgrade TypeScript until a `typescript-eslint` release allows it.
 - ESLint lints only `**/*.{ts,tsx}` (with `typescript-eslint` recommended rules).
@@ -100,7 +113,7 @@ npm test          # run all tests once (Vitest)
 
 ### Admin Dashboard
 
-- **Content is counted in cards, not subjects or sets** (user: a subject or set doesn't matter until it holds cards). The Cards Created tile shows the logged-in admin's count ("By You") above the platform total ("In Total"); an admin's count includes cards deleted since.
+- **Content is counted in cards, not subjects or sets** (user: a subject or set doesn't matter until it holds cards). The Cards Created tile shows the logged-in admin's count ("By You") above the platform total ("In Total"); counts cover only cards that exist now, through `created_by` (user, 2026-12-10, reversing the earlier "deleted cards still count" rule; the mock API still counts deleted ones).
 - Ranked tables show at most **10 rows** (`TOP_ROWS`), except Cards Created by Admins (every admin). "This week" = last 7 days (`ACTIVE_DAYS`).
 - **Most Active** and **Popular Sets** rank by tests + finished study sessions together. **Struggling Sets** = lowest average (mean of each student's latest score on the set) among sets **at least 3 students** tested (`MIN_STUDENTS_FOR_STRUGGLING`). **Most Missed** = highest miss rate, where a miss is grade 1 or expired.
 - Names link to Users profiles; sets and subjects link to their **admin** content pages (admins can't open Study pages).
@@ -112,8 +125,8 @@ npm test          # run all tests once (Vitest)
 - `/admin/users` lists **Students** or **Admins** (a switch), 10 a page. Students: Name, Email, Average Score, Joined, View Profile. Admins: Name, Email, Cards Created, Joined, View Profile. Names and View Profile open `/admin/users/:userId`.
 - **Search** matches anywhere in the name (case-insensitive), 300 ms after typing stops. **Sort** is one menu of 6 options: Newest/Oldest joined, Name A–Z/Z–A, Highest/Lowest score (students) or Most/Fewest cards (admins). Students with no tests sort last either way.
 - Search, sort and list live in the URL (`?role=admins&q=&sort=&dir=`, defaults left out) but every change **replaces** the history entry (user): Back leaves Users, Back from a profile restores the list. The page number never goes in the URL.
-- A student's average score, stats and test history come from their own (mock) history, worked out with the student Dashboard's rules. An admin's counts include subjects, sets and cards created, counting deleted ones; the **profile** shows all three (the admin Dashboard shows cards only).
-- **No account suspension or status** (user, 2026-12-10), despite the roadmap's "account status" items. Deleting a student is the only control.
+- A student's average score, stats and test history come from their own (mock) history, worked out with the student Dashboard's rules. An admin's counts are the subjects, sets and cards they created that still exist; the **profile** shows all three (the admin Dashboard shows cards only).
+- **No account suspension or status** (user, 2026-12-10), despite the roadmap's "account status" items. Deleting a student is the only control. **No role management or flashcard search either** (user, 2026-12-10): Create Admin Account covers new admins, and a set holds at most 30 cards.
 - **Profiles** (`/admin/users/:userId`): the name is the title, under "Back to Users"; there is no line under it.
   - **Admins are read-only:** tiles for Subjects/Sets/Cards Created, then a Profile panel with Name, Email and Joined.
   - **Students:**
@@ -123,6 +136,13 @@ npm test          # run all tests once (Vitest)
     - Password: **the admin sets a new password directly**, with a new + confirm field and no current password (user, 2026-12-09; this replaced "send a reset link").
     - Delete Student: a dialog confirmed with the **admin's own** password, then Users shows "Deleted {name}.".
   - Error messages on an admin's forms about a student don't say "your" ("Enter a name.", "Confirm the password."; `validation.ts` `whose: "other"`).
+
+### Page titles, error links and scrolling
+
+- **Tab titles** are `SWE Handbook | <page>`: each route wraps its page in `router/Page.tsx`. Study and Test sidebar pages all say "Study" / "Test"; sessions say "Study Session" / "Test Session". `ErrorPage` sets its own, so only one title is on screen.
+- **Error pages link home by role** (`router/useHomeLink.ts`): guests to `/`, students to `/dashboard`, admins to `/admin/dashboard`. It's a link, not an automatic redirect. A 404 thrown with `notFound()` keeps its own link. Unknown `/admin/*` URLs send guests to `/login` and students to `/unauthorized`.
+- **Nav links stay highlighted on the pages under them**; Home only at `/`.
+- **New pages start at the top and Back restores the scroll** (`ScrollRestoration` in `MainContent`). Search and sort changes don't scroll (`preventScrollReset` in `useUrlOptions`).
 
 ### Mock APIs
 

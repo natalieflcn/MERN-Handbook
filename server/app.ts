@@ -1,0 +1,43 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import morgan from "morgan";
+import { env } from "./config/env.ts";
+import { apiLimiter } from "./config/rateLimit.ts";
+import { handleError, handleNotFound } from "./controllers/errorController.ts";
+import { healthRouter } from "./routes/healthRoutes.ts";
+import { subjectRouter } from "./routes/subjectRoutes.ts";
+
+// The Express app: its middleware and routes. server.ts starts it. Keeping
+// the two apart lets tests use the app without opening a port.
+export const app = express();
+
+// ---- Middleware (runs in this order on every request) -----------------
+
+// Adds security headers to every response.
+app.use(helmet());
+
+// Logs each request: colored and short in development, detailed in production.
+app.use(morgan(env.isProduction ? "combined" : "dev"));
+
+// Lets the frontend, on another origin, call the API. `credentials` allows
+// cookies, which the login will need.
+app.use(cors({ origin: env.clientOrigin, credentials: true }));
+
+// After cors, so the frontend can read a "too many requests" error.
+app.use("/api", apiLimiter);
+
+// Turns a JSON request body into req.body, and cookies into req.cookies.
+app.use(express.json());
+app.use(cookieParser());
+
+// ---- Routes -----------------------------------------------------------
+
+app.use("/api/v1/health", healthRouter);
+app.use("/api/v1/subjects", subjectRouter);
+
+// ---- Errors (last, so they catch everything above) --------------------
+
+app.use(handleNotFound);
+app.use(handleError);
