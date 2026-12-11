@@ -33,11 +33,34 @@ function readMailtrap() {
   return { host, port, user, pass };
 }
 
+const isProduction = process.env.NODE_ENV === "production";
+
+// Brevo, which sends the real emails in production. Required there, so a
+// missing value stops the server at deployment, not at the first password
+// reset. Development doesn't use it.
+function readBrevo() {
+  const login = process.env.BREVO_SMTP_LOGIN;
+  const key = process.env.BREVO_SMTP_KEY;
+  if (login && key) return { login, key };
+  if (isProduction) {
+    throw new Error("BREVO_SMTP_LOGIN and BREVO_SMTP_KEY are both needed.");
+  }
+  return undefined;
+}
+
+// Who emails come from, like "SWE Handbook <no-reply@example.com>".
+function readEmailFrom(): string {
+  if (isProduction) return readRequired("EMAIL_FROM");
+  return process.env.EMAIL_FROM ?? "SWE Handbook <no-reply@example.com>";
+}
+
 export const env = {
-  isProduction: process.env.NODE_ENV === "production",
+  isProduction,
   port: readPort(),
   clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
   databaseUrl: readRequired("DATABASE_URL"),
   jwtSecret: readRequired("JWT_SECRET"),
   mailtrap: readMailtrap(),
+  brevo: readBrevo(),
+  emailFrom: readEmailFrom(),
 };

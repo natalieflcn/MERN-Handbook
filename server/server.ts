@@ -20,13 +20,40 @@ const server = app.listen(env.port, (error) => {
   console.log(`Server running at http://localhost:${env.port}`);
 });
 
+// How long requests still running get to finish. Under 5 seconds, because
+// `tsx watch` (npm run dev) force-kills the server after that.
+const GRACE_MS = 3000;
+
+let shuttingDown = false;
+
 // Ctrl+C sends SIGINT; a hosting service sends SIGTERM. Stop taking new
 // requests, let the current ones finish, then disconnect the database.
-function shutDown() {
-  console.log("Shutting down…");
+function shutDown(signal: NodeJS.Signals) {
+  // A second Ctrl+C means "quit now".
+  if (shuttingDown) {
+    console.log("Quitting without waiting.");
+    process.exit(1);
+  }
+  shuttingDown = true;
+  console.log(`${signal} received. Shutting down… (Ctrl+C again to quit now)`);
+
+  // Without this, one request that never finishes keeps the server running.
+  const timer = setTimeout(() => {
+    console.log("Requests still running after 3 s; closing them.");
+    server.closeAllConnections();
+  }, GRACE_MS);
+
+  // Runs once every connection has closed.
   server.close(async () => {
-    await pool.end();
-    process.exit(0);
+    clearTimeout(timer);
+    try {
+      await pool.end();
+      console.log("Server stopped.");
+      process.exit(0);
+    } catch (error) {
+      console.error("Couldn't disconnect the database:", error);
+      process.exit(1);
+    }
   });
 }
 

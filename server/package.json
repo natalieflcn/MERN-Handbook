@@ -11,7 +11,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "migrate": "tsx scripts/migrate.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "create-admin": "tsx scripts/createAdmin.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -25,7 +26,6 @@
     "morgan": "^1.12.1",
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
-    "resend": "^6.43.2",
     "slugify": "^1.6.9"
   },
   "devDependencies": {

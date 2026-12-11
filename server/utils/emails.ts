@@ -27,8 +27,9 @@ Good luck with your interviews!`,
         study its flashcards, then test yourself to see what you know.</p>
       ${button(`${siteUrl}/study`, "Start studying")}
       <p style="margin:24px 0 24px">Good luck with your interviews!</p>
-      <p style="margin:0;color:${MUTED};font-size:14px;word-break:break-all">
-        If this button isn't working, click this link instead:
+      <p style="margin:0 0 8px;color:${MUTED};font-size:14px">If this button
+        isn't working, click this link instead:</p>
+      <p style="margin:0;font-size:14px;word-break:break-all">
         <a href="${siteUrl}/study" style="color:${DARK}">${siteUrl}/study</a></p>
     `),
   };
