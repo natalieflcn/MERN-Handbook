@@ -11,10 +11,10 @@ import {
   PopularSets,
   StrugglingSets,
 } from "./AdminDashboardTables";
-import type { ScoredSet } from "../rankings";
 import type {
   AdminCards,
   CardMisses,
+  ScoredSet,
   SetActivity,
   StudentActivity,
 } from "../types";

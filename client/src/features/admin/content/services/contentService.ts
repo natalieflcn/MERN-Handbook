@@ -1,8 +1,7 @@
-import { request, type ApiResponse } from "../../../../services/apiClient";
+import { request } from "../../../../services/apiClient";
 import type {
   CardInput,
   Flashcard,
-  ListOptions,
   Page,
   SetInput,
   SetListOptions,
@@ -13,12 +12,10 @@ import type {
   SubjectSummary,
   SubjectUpdate,
 } from "../../../content/types";
+import { getOne, getPage, listQuery, send } from "../../services/adminRequests";
 
 // For admins: managing subjects, sets and cards, drafts included. Subjects
 // and sets are named by their slugs, and cards by their id.
-
-// A list comes one page at a time.
-type ApiPage<T> = ApiResponse<T[]> & { pagination: Omit<Page<T>, "items"> };
 
 // ---- Subjects ---------------------------------------------------------
 
@@ -140,41 +137,7 @@ export async function deleteCard(
   await request(cardPath(subjectSlug, setSlug, cardId), { method: "DELETE" });
 }
 
-// ---- Helpers ----------------------------------------------------------
-
-async function getOne<T>(path: string): Promise<T> {
-  const { data } = await request<ApiResponse<T>>(path);
-  return data.data;
-}
-
-async function getPage<T>(path: string): Promise<Page<T>> {
-  const { data, pagination } = await request<ApiPage<T>>(path);
-  return { ...pagination, items: data.data };
-}
-
-// Creates or changes something, and returns it as it is now.
-async function send<T>(
-  method: "POST" | "PATCH",
-  path: string,
-  body: object,
-): Promise<T> {
-  const { data } = await request<ApiResponse<T>>(path, { method, body });
-  return data.data;
-}
-
-// "query=loops&sort=name&direction=asc&page=2". URLSearchParams escapes
-// the search, which can contain anything.
-function listQuery(
-  page: number,
-  { query, sort, direction }: ListOptions<string>,
-): string {
-  return new URLSearchParams({
-    query,
-    sort,
-    direction,
-    page: String(page),
-  }).toString();
-}
+// ---- Paths ------------------------------------------------------------
 
 const subjectsPath = "/admin/subjects";
 

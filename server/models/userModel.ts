@@ -27,10 +27,13 @@ export async function getUser(id: string): Promise<User | undefined> {
 
 // For logging in.
 export async function getLogin(email: string) {
-  const { rows } = await pool.query<{ id: string; password: string }>(
-    "SELECT id, password FROM users WHERE lower(email) = lower($1)",
-    [email],
-  );
+  const { rows } = await pool.query<{
+    id: string;
+    name: string;
+    password: string;
+  }>("SELECT id, name, password FROM users WHERE lower(email) = lower($1)", [
+    email,
+  ]);
   return rows[0];
 }
 

@@ -29,15 +29,15 @@ function ForgotPassword() {
     return (
       <AuthCard
         key="sent"
-        title="Check your email"
+        title="Check Your Email"
         footer={backToLogin}
         focusTitle
       >
         <div className="flex gap-3 rounded-[10px] bg-surface-200 p-4 text-[15px] text-light-200">
           <FiMail aria-hidden="true" className="mt-1 flex-none text-green-0" />
           <p>
-            If an account exists for{" "}
-            <span className="font-medium break-all text-light-0">
+            If there is an account registered to{" "}
+            <span className="font-medium break-words text-light-0">
               {form.values.email.trim()}
             </span>
             , we&apos;ve sent a link to reset your password. It may take a few

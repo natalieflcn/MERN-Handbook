@@ -17,7 +17,7 @@ import { FormAlert } from "../components/FormMessages";
 import { busy, textLink } from "../components/authStyles";
 
 // /signup — creates a student account and logs it in. GuestOnly then sends
-// the new student to their dashboard. (Admin accounts are only made by
+// the new student to Study, since their Dashboard has nothing to show yet. (Admin accounts are only made by
 // other admins, in Account Settings.)
 function Signup() {
   const { login } = useAuth();

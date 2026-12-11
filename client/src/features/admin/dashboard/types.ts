@@ -1,7 +1,35 @@
-// What the admin dashboard is built from: one row per student, set, card
-// and admin, with platform-wide numbers. The rankings in rankings.ts pick
-// each table's rows from these. With the backend, each list becomes an
-// aggregate SQL query over users, test sessions and study sessions.
+// The whole platform's numbers, as the admin Dashboard shows them. The
+// server works them out (server/models/adminDashboardModel.ts). Scores are
+// whole percents, and times are in ms since the epoch.
+
+// These three are only for the wording here: the server has its own copies,
+// which decide.
+
+// The most rows a ranked table shows.
+export const TOP_ROWS = 10;
+// "This week" in the summary: the last 7 days, up to now.
+export const ACTIVE_DAYS = 7;
+// A set needs this many students' scores before it can count as one
+// students struggle with, so one bad test doesn't put a set at the top.
+export const MIN_STUDENTS_FOR_STRUGGLING = 3;
+
+// The summary tiles.
+export interface PlatformOverview {
+  // The average of every student's latest score on every set they've
+  // tested. Null before the first test.
+  platformAverage: number | null;
+  students: number;
+  // Students with a test or study session in the last ACTIVE_DAYS days.
+  activeStudents: number;
+  // Students who joined in the last ACTIVE_DAYS days.
+  newStudents: number;
+  testsTaken: number;
+  studySessions: number;
+  // Every answer graded in a test, retakes included.
+  questionsAnswered: number;
+  // Every card that still exists.
+  cardsCreated: number;
+}
 
 export interface StudentActivity {
   id: string;
@@ -30,6 +58,9 @@ export interface SetActivity {
   averageScore: number | null;
 }
 
+// A set with its average known.
+export type ScoredSet = SetActivity & { averageScore: number };
+
 export interface CardMisses {
   cardId: string;
   question: string;
@@ -48,21 +79,21 @@ export interface AdminCards {
   name: string;
   email: string;
   joinedAt: number;
-  // Cards they've added, counting ones deleted since.
+  // Cards they've added that still exist.
   cardsCreated: number;
 }
 
-// Every count the platform keeps.
-export interface AdminDashboardSource {
-  students: StudentActivity[];
-  sets: SetActivity[];
-  cards: CardMisses[];
-  admins: AdminCards[];
-  // When each test and study session ended, for the calendars.
-  testTimes: number[];
+// In the page's order, top to bottom.
+export interface AdminDashboard {
+  overview: PlatformOverview;
+  // When each recent study session and test ended, for the calendars.
   studyTimes: number[];
-  // Mean of every student's latest score on every set they've tested.
-  platformAverage: number | null;
-  // Every answer graded in a test, retakes included.
-  questionsAnswered: number;
+  testTimes: number[];
+  newestStudents: StudentActivity[];
+  mostActive: StudentActivity[];
+  popularSets: SetActivity[];
+  strugglingSets: ScoredSet[];
+  mostMissed: CardMisses[];
+  // Every admin, most cards first.
+  cardsByAdmin: AdminCards[];
 }

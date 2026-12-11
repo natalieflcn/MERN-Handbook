@@ -213,7 +213,7 @@ describe("Signup", () => {
     expect(field("Password")).toHaveFocus();
   });
 
-  it("creates a student account and logs it in", async () => {
+  it("creates a student account, logs it in and opens Study", async () => {
     const { user } = renderAuthApp("/signup");
     await user.type(field("Name"), "Ada Lovelace");
     await user.type(field("Email"), "ada@example.com");
@@ -222,7 +222,7 @@ describe("Signup", () => {
     await user.click(submit("Create account"));
 
     expect(
-      await screen.findByRole("heading", { name: "Dashboard" }),
+      await screen.findByRole("heading", { name: "Study" }),
     ).toBeInTheDocument();
     expect(getAccount("ada@example.com")).toMatchObject({
       name: "Ada Lovelace",
@@ -258,7 +258,7 @@ describe("Forgot password", () => {
     await user.click(submit("Send reset link"));
 
     const title = await screen.findByRole("heading", {
-      name: "Check your email",
+      name: "Check Your Email",
     });
     expect(title).toHaveFocus();
     expect(screen.getByText(/If an account exists for/)).toHaveTextContent(

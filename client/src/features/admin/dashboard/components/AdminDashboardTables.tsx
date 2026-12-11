@@ -16,14 +16,11 @@ import { usersPaths } from "../../users/paths";
 import {
   MIN_STUDENTS_FOR_STRUGGLING,
   TOP_ROWS,
-  missRate,
+  type AdminCards,
+  type CardMisses,
   type ScoredSet,
-} from "../rankings";
-import type {
-  AdminCards,
-  CardMisses,
-  SetActivity,
-  StudentActivity,
+  type SetActivity,
+  type StudentActivity,
 } from "../types";
 
 // The admin dashboard's tables, in the student dashboard's fixed-height
@@ -238,6 +235,11 @@ export function StrugglingSets({ sets }: { sets: ScoredSet[] }) {
       ))}
     </DashboardPanel>
   );
+}
+
+// The share of a card's test answers that were misses, a whole percent.
+function missRate(card: CardMisses): number {
+  return Math.round((card.misses / card.answers) * 100);
 }
 
 export function MostMissedQuestions({ cards }: { cards: CardMisses[] }) {

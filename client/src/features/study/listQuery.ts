@@ -27,7 +27,7 @@ export const SET_LIST_SORTS: SortOption<SetListSort>[] = [
 // The rows whose name contains the search, ignoring case, sorted by name
 // or by a count with ties broken by name A–Z. Names ignore case, and
 // numbers in them sort by value ("Week 2" before "Week 10"), like the admin
-// lists (contentApi's sortRows).
+// lists (the server's natural_sort).
 function searchAndSort<T>(
   rows: T[],
   query: string,

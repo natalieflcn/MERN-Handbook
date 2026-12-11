@@ -2,7 +2,8 @@ import { pool } from "../config/db.ts";
 
 // The queries about password reset links. `token` is always the hash.
 
-const MINUTES_VALID = 30;
+// How long a reset link works.
+export const MINUTES_VALID = 30;
 
 // Replaces any older links, so only the newest one works.
 export async function createPasswordReset(userId: string, token: string) {

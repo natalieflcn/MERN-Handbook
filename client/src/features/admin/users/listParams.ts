@@ -1,5 +1,6 @@
 import type { SortOption } from "../../../components/ui/sortOptions";
-import type { AdminSort, SortDirection, StudentSort } from "../../auth/mockUsersApi";
+import type { SortDirection } from "../../content/types";
+import type { AdminSort, StudentSort } from "./types";
 
 // The Users page's search, sort and Students/Admins choice, kept in the
 // URL (/admin/users?role=admins&q=maya&sort=name&dir=desc) so Back from a

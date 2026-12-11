@@ -1,15 +1,11 @@
-import type { MockSet, MockSubject } from "../study/data/mockStudyData";
 import type { Flashcard } from "../study/types";
 
 // The most cards a set may hold, which keeps a Leitner session a
 // manageable length.
 export const MAX_CARDS_PER_SET = 30;
 
-// Rows per page in every admin content list (subjects, sets, cards).
-export const CONTENT_PAGE_SIZE = 10;
-
-// Content as admins see it: the Study shapes plus a status. Students and
-// guests will only ever be sent published content (see contentApi.ts).
+// Content as admins see it. Students and guests are only ever sent published
+// content.
 //
 // - draft: being written, hidden from everyone but admins (new content
 //   starts here).
@@ -18,27 +14,11 @@ export const CONTENT_PAGE_SIZE = 10;
 // decision, 2026-12-08): content is either draft, published or deleted.
 export type ContentStatus = "draft" | "published";
 
-// How content is stored (one tree, like the Study mock data).
-//
-// Subjects and sets have two identifiers:
-// - `id`: fixed for good. Other data (test history) points at it. The
-//   backend will generate it; the mock uses the seed ids, or "subject-5"
-//   style counters for new content.
-// - `slug`: the URL segment ("javascript"), made from the name. It changes
-//   when the name does, so the URL follows renames.
-export interface AdminSet extends MockSet {
-  slug: string;
-  status: ContentStatus;
-}
-
-export interface AdminSubject extends Omit<MockSubject, "sets"> {
-  slug: string;
-  status: ContentStatus;
-  sets: AdminSet[];
-}
-
 // What the API sends: one level at a time, with counts instead of the
 // level below, which comes a page at a time.
+//
+// `id` is fixed for good. `slug` is the URL segment ("javascript"), made from
+// the name, and changes when the name does.
 export interface SubjectSummary {
   id: string;
   slug: string;

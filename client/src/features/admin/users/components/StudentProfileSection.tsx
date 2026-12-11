@@ -1,7 +1,5 @@
 import { useRevalidator } from "react-router";
 import { buttonClass } from "../../../../components/ui/buttonStyles";
-import * as authApi from "../../../auth/mockUsersApi";
-import type { StudentSummary } from "../../../auth/mockUsersApi";
 import { useAuthForm } from "../../../auth/hooks/useAuthForm";
 import { validateEmail, validateName } from "../../../auth/validation";
 import FormField from "../../../auth/components/FormField";
@@ -9,6 +7,8 @@ import { FormAlert, FormStatus } from "../../../auth/components/FormMessages";
 import { busy } from "../../../auth/components/authStyles";
 import SettingsSection from "../../../account/components/SettingsSection";
 import { joinedFormat } from "../joinedFormat";
+import * as userService from "../services/userService";
+import type { StudentSummary } from "../types";
 
 // An admin editing a student's name and email, like the student's own
 // Profile in Account Settings. An email another account uses shows under
@@ -23,7 +23,7 @@ function StudentProfileSection({ student }: { student: StudentSummary }) {
       email: validateEmail(v.email),
     }),
     onSubmit: async (v) => {
-      await authApi.updateStudent(student.id, v.name, v.email);
+      await userService.updateStudent(student.id, v.name, v.email);
       await revalidator.revalidate();
     },
   });

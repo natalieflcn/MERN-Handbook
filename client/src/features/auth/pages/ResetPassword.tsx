@@ -71,7 +71,7 @@ function ResetForm({ token }: { token: string }) {
 
   return (
     <AuthCard
-      title="Reset your password"
+      title="Reset Your Password"
       description="Choose a new password for your account."
     >
       <form

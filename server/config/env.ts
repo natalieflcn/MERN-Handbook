@@ -22,10 +22,22 @@ function readRequired(name: string): string {
   return value;
 }
 
+// Mailtrap's test inbox, for development: it catches every email, so none
+// reaches a real address. Undefined unless all four variables are set.
+function readMailtrap() {
+  const host = process.env.MAILTRAP_EMAIL_HOST;
+  const port = Number(process.env.MAILTRAP_EMAIL_PORT);
+  const user = process.env.MAILTRAP_EMAIL_USERNAME;
+  const pass = process.env.MAILTRAP_EMAIL_PASSWORD;
+  if (!host || !port || !user || !pass) return undefined;
+  return { host, port, user, pass };
+}
+
 export const env = {
   isProduction: process.env.NODE_ENV === "production",
   port: readPort(),
   clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
   databaseUrl: readRequired("DATABASE_URL"),
   jwtSecret: readRequired("JWT_SECRET"),
+  mailtrap: readMailtrap(),
 };

@@ -1,12 +1,12 @@
 import { scoreTone } from "../../../../components/ui/scoreTone";
 import { cell } from "../../../dashboard/components/tableStyles";
-import * as authApi from "../../../auth/mockUsersApi";
-import type { StudentTest } from "../../../auth/mockUsersApi";
 import type { Page } from "../../../content/types";
 import { formatTakenDate, formatTakenTime } from "../../../test/formatTakenAt";
 import ContentTable from "../../content/components/ContentTable";
 import ListPanel from "../../content/components/ListPanel";
 import { usePagedList } from "../../content/usePagedList";
+import * as userService from "../services/userService";
+import type { StudentTest } from "../types";
 
 interface StudentTestHistoryProps {
   studentId: string;
@@ -18,7 +18,7 @@ interface StudentTestHistoryProps {
 // pages are fetched as the admin moves through them.
 function StudentTestHistory({ studentId, initial }: StudentTestHistoryProps) {
   const list = usePagedList(initial, (page) =>
-    authApi.listStudentTests(studentId, page),
+    userService.getStudentTests(studentId, page),
   );
 
   return (

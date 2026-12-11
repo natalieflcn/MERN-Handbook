@@ -3,7 +3,6 @@ import ButtonLink from "../../../../components/ui/ButtonLink";
 import { useAuth } from "../../../auth/useAuth";
 import ActivityCalendar from "../../../dashboard/components/ActivityCalendar";
 import type { AdminDashboardData } from "../loader";
-import { cardsCreatedBy } from "../rankings";
 import AdminSummaryTiles from "../components/AdminSummaryTiles";
 import {
   CardsByAdmin,
@@ -26,8 +25,7 @@ const testNoun = (n: number) => (n === 1 ? "test taken" : "tests taken");
 // /admin/dashboard — how the platform is used, laid out like the student
 // dashboard: the summary row, platform-wide study and test calendars, then
 // the tables (students, then sets, then cards, then admins). Every number
-// comes from the loader (see adminDashboardLoader); the activity is dummy
-// data for now.
+// comes from the loader (see adminDashboardLoader).
 function AdminDashboard() {
   const {
     overview,
@@ -41,6 +39,8 @@ function AdminDashboard() {
     cardsByAdmin,
   } = useLoaderData<AdminDashboardData>();
   const { user } = useAuth();
+  const yourCards =
+    cardsByAdmin.find((admin) => admin.id === user?.id)?.cardsCreated ?? 0;
 
   return (
     <div className="page-container flex flex-col gap-10 py-10">
@@ -48,10 +48,7 @@ function AdminDashboard() {
         Dashboard
       </h1>
 
-      <AdminSummaryTiles
-        overview={overview}
-        yourCards={user ? cardsCreatedBy(cardsByAdmin, user.id) : 0}
-      />
+      <AdminSummaryTiles overview={overview} yourCards={yourCards} />
 
       <div className="grid gap-8 lg:grid-cols-2">
         <ActivityCalendar

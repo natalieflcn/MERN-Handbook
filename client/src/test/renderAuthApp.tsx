@@ -19,6 +19,7 @@ export function renderAuthApp(route: string, user: User | null = null) {
   const router = createMemoryRouter(
     [
       { index: true, element: <h1>Home</h1> },
+      { path: "study", element: <h1>Study</h1> },
       {
         element: <GuestOnly />,
         children: [

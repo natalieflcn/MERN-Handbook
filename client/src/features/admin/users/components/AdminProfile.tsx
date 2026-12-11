@@ -1,6 +1,6 @@
-import type { AdminSummary } from "../../../auth/mockUsersApi";
 import SettingsSection from "../../../account/components/SettingsSection";
 import { joinedFormat } from "../joinedFormat";
+import type { AdminSummary } from "../types";
 import ProfileStats from "./ProfileStats";
 
 // The body of an admin's profile (UserProfilePage gives the title): how

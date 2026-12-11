@@ -1,12 +1,12 @@
 import { scoreTone } from "../../../../components/ui/scoreTone";
 import { cell } from "../../../dashboard/components/tableStyles";
-import * as authApi from "../../../auth/mockUsersApi";
-import type { StudentSummary } from "../../../auth/mockUsersApi";
 import type { Page } from "../../../content/types";
 import ContentTable from "../../content/components/ContentTable";
 import ListPanel from "../../content/components/ListPanel";
 import { usePagedList } from "../../content/usePagedList";
 import type { UsersQuery } from "../listParams";
+import * as userService from "../services/userService";
+import type { StudentSummary } from "../types";
 import { EmailCell, JoinedCell, NameCell, ViewProfileCell } from "./userCells";
 
 interface StudentsTableProps {
@@ -23,7 +23,7 @@ interface StudentsTableProps {
 // search starts again from the loader's page 1.
 function StudentsTable({ initial, options, searching }: StudentsTableProps) {
   const list = usePagedList(initial, (page) =>
-    authApi.listStudents({ ...options, page }),
+    userService.getStudents(page, options),
   );
 
   return (

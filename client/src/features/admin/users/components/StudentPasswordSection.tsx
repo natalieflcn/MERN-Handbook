@@ -1,6 +1,4 @@
 import { buttonClass } from "../../../../components/ui/buttonStyles";
-import * as authApi from "../../../auth/mockUsersApi";
-import type { StudentSummary } from "../../../auth/mockUsersApi";
 import { useAuthForm } from "../../../auth/hooks/useAuthForm";
 import {
   MIN_PASSWORD_LENGTH,
@@ -11,6 +9,8 @@ import PasswordField from "../../../auth/components/PasswordField";
 import { FormAlert, FormStatus } from "../../../auth/components/FormMessages";
 import { busy } from "../../../auth/components/authStyles";
 import SettingsSection from "../../../account/components/SettingsSection";
+import * as userService from "../services/userService";
+import type { StudentSummary } from "../types";
 
 // An admin setting a student's password, like Account Settings' Password
 // form without the current password (the admin doesn't know it). Both
@@ -26,7 +26,7 @@ function StudentPasswordSection({ student }: { student: StudentSummary }) {
         "other",
       ),
     }),
-    onSubmit: (v) => authApi.setStudentPassword(student.id, v.password),
+    onSubmit: (v) => userService.updateStudentPassword(student.id, v.password),
     clearOnSuccess: ["password", "confirmPassword"],
   });
 

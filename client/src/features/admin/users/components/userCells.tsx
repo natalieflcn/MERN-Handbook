@@ -4,9 +4,9 @@ import {
   rowButtonSecondary,
   textLink,
 } from "../../../dashboard/components/tableStyles";
-import type { UserSummary } from "../../../auth/mockUsersApi";
 import { joinedFormat } from "../joinedFormat";
 import { usersPaths } from "../paths";
+import type { UserSummary } from "../types";
 
 // The cells the students and admins tables share.
 

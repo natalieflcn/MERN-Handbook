@@ -1,15 +1,16 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { notFound } from "../../../router/notFound";
-import * as authApi from "../../auth/mockUsersApi";
-import type {
-  AdminSummary,
-  StudentSummary,
-  StudentTest,
-} from "../../auth/mockUsersApi";
-import type { StudentStats } from "../../auth/mockStudentActivity";
+import type { NotFoundDetails } from "../../../router/notFound";
 import type { Page } from "../../content/types";
+import { or404 } from "../../study/page/loaders";
 import { parseUsersQuery, type UsersQuery } from "./listParams";
 import { usersPaths } from "./paths";
+import * as userService from "./services/userService";
+import type {
+  AdminSummary,
+  StudentProfileData,
+  StudentSummary,
+  StudentTest,
+} from "./types";
 
 // Loaders for /admin/users. Like the content loaders, the list comes with
 // page 1 only (the page fetches others itself), and a profile URL naming
@@ -27,12 +28,11 @@ export type UsersData =
       admins: Page<AdminSummary>;
     };
 
-// An admin's profile needs only their summary; a student's also needs
-// their stats and the first page of their tests (the table fetches later
-// pages itself).
+// A student also needs the first page of their tests (the table fetches
+// later pages itself).
 export type UserData =
   | { user: AdminSummary }
-  | { user: StudentSummary; stats: StudentStats; tests: Page<StudentTest> };
+  | { user: StudentProfileData; tests: Page<StudentTest> };
 
 // /admin/users?role=&q=&sort=&dir=
 export async function usersLoader({
@@ -40,33 +40,25 @@ export async function usersLoader({
 }: LoaderFunctionArgs): Promise<UsersData> {
   const options = parseUsersQuery(new URL(request.url).searchParams);
   if (options.role === "admins") {
-    return {
-      options,
-      admins: await authApi.listAdmins({ ...options, page: 1 }),
-    };
+    return { options, admins: await userService.getAdmins(1, options) };
   }
-  return {
-    options,
-    students: await authApi.listStudents({ ...options, page: 1 }),
-  };
+  return { options, students: await userService.getStudents(1, options) };
 }
+
+const noUser: NotFoundDetails = {
+  message: "This user doesn't exist.",
+  back: { to: usersPaths.users, label: "Back to Users" },
+};
 
 // /admin/users/:userId
 export async function userLoader({
   params,
 }: LoaderFunctionArgs): Promise<UserData> {
-  const user = await authApi.getUser(params.userId ?? "");
-  if (!user) {
-    throw notFound({
-      message: "This user doesn't exist.",
-      back: { to: usersPaths.users, label: "Back to Users" },
-    });
-  }
+  // Fetched first, since only students have tests.
+  const user = await or404(userService.getUser(params.userId ?? ""), noUser);
   if (user.role === "admin") return { user };
 
-  const [stats, tests] = await Promise.all([
-    authApi.getStudentStatsFor(user.id),
-    authApi.listStudentTests(user.id, 1),
-  ]);
-  return { user, stats, tests };
+  // 404s if the student was deleted in between.
+  const tests = await or404(userService.getStudentTests(user.id, 1), noUser);
+  return { user, tests };
 }

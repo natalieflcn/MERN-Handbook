@@ -21,11 +21,10 @@ function UserProfilePage() {
 
       {/* Keyed by id, so moving from one profile to another starts the
           forms and the test table afresh. */}
-      {"stats" in data ? (
+      {"tests" in data ? (
         <StudentProfile
           key={data.user.id}
           student={data.user}
-          stats={data.stats}
           tests={data.tests}
         />
       ) : (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import AdminSummaryTiles from "./AdminSummaryTiles";
-import type { PlatformOverview } from "../rankings";
+import type { PlatformOverview } from "../types";
 
 function overview(overrides: Partial<PlatformOverview> = {}): PlatformOverview {
   return {

@@ -23,7 +23,8 @@ export interface DashboardData extends Omit<
   tests: Activity;
 }
 
-function activity(timestamps: number[], now: number): Activity {
+// Also used by the admin Dashboard.
+export function toActivity(timestamps: number[], now: number): Activity {
   return {
     weeks: getActivityWeeks(timestamps, now),
     streaks: getStreaks(timestamps, now),
@@ -38,7 +39,7 @@ export async function dashboardLoader(): Promise<DashboardData> {
   const now = Date.now();
   return {
     ...scores,
-    study: activity(studyTimes, now),
-    tests: activity(testTimes, now),
+    study: toActivity(studyTimes, now),
+    tests: toActivity(testTimes, now),
   };
 }

@@ -1,7 +1,6 @@
-import type { StudentSummary, StudentTest } from "../../../auth/mockUsersApi";
-import type { StudentStats } from "../../../auth/mockStudentActivity";
 import type { Page } from "../../../content/types";
 import { formatLastActive } from "../lastActive";
+import type { StudentProfileData, StudentTest } from "../types";
 import ProfileStats from "./ProfileStats";
 import StudentTestHistory from "./StudentTestHistory";
 import StudentProfileSection from "./StudentProfileSection";
@@ -9,24 +8,26 @@ import StudentPasswordSection from "./StudentPasswordSection";
 import DeleteStudentSection from "./DeleteStudentSection";
 
 interface StudentProfileProps {
-  student: StudentSummary;
-  stats: StudentStats;
+  student: StudentProfileData;
   // Page 1 of their tests, from the loader.
   tests: Page<StudentTest>;
 }
 
 // The body of a student's profile (UserProfilePage gives the header): what
 // they've done first, then managing the account.
-function StudentProfile({ student, stats, tests }: StudentProfileProps) {
+function StudentProfile({ student, tests }: StudentProfileProps) {
   return (
     <>
       <ProfileStats
         variant="flat"
         stats={[
-          { label: "Last Active", value: formatLastActive(stats.lastActiveAt) },
-          { label: "Tests Taken", value: stats.testsTaken },
-          { label: "Questions Answered", value: stats.questionsAnswered },
-          { label: "Questions Mastered", value: stats.questionsMastered },
+          {
+            label: "Last Active",
+            value: formatLastActive(student.lastActiveAt),
+          },
+          { label: "Tests Taken", value: student.testsTaken },
+          { label: "Questions Answered", value: student.questionsAnswered },
+          { label: "Questions Mastered", value: student.questionsMastered },
         ]}
       />
 

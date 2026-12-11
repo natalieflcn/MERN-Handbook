@@ -1,6 +1,6 @@
 import InfoTooltip from "../../../../components/ui/InfoTooltip";
 import ScoreDonut from "../../../../components/ui/ScoreDonut";
-import { ACTIVE_DAYS, type PlatformOverview } from "../rankings";
+import { ACTIVE_DAYS, type PlatformOverview } from "../types";
 
 // The student dashboard's tile looks (SummaryTiles).
 const tile = "rounded-[20px] border border-line-200 bg-surface-100 p-5";

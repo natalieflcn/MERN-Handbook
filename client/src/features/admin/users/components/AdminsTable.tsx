@@ -1,11 +1,11 @@
 import { cell } from "../../../dashboard/components/tableStyles";
-import * as authApi from "../../../auth/mockUsersApi";
-import type { AdminSummary } from "../../../auth/mockUsersApi";
 import type { Page } from "../../../content/types";
 import ContentTable from "../../content/components/ContentTable";
 import ListPanel from "../../content/components/ListPanel";
 import { usePagedList } from "../../content/usePagedList";
 import type { UsersQuery } from "../listParams";
+import * as userService from "../services/userService";
+import type { AdminSummary } from "../types";
 import { EmailCell, JoinedCell, NameCell, ViewProfileCell } from "./userCells";
 
 interface AdminsTableProps {
@@ -20,7 +20,7 @@ interface AdminsTableProps {
 // created instead of an average score.
 function AdminsTable({ initial, options, searching }: AdminsTableProps) {
   const list = usePagedList(initial, (page) =>
-    authApi.listAdmins({ ...options, page }),
+    userService.getAdmins(page, options),
   );
 
   return (

@@ -1,8 +1,5 @@
 import { useId, useRef } from "react";
 import { buttonClass } from "../../../../components/ui/buttonStyles";
-import * as authApi from "../../../auth/mockUsersApi";
-import type { StudentSummary } from "../../../auth/mockUsersApi";
-import { useAuth } from "../../../auth/useAuth";
 import { useAuthForm } from "../../../auth/hooks/useAuthForm";
 import { validateCurrentPassword } from "../../../auth/validation";
 import PasswordField from "../../../auth/components/PasswordField";
@@ -11,13 +8,14 @@ import { busy } from "../../../auth/components/authStyles";
 import SettingsSection from "../../../account/components/SettingsSection";
 import { useNavigateWithNotice } from "../../content/useNotice";
 import { usersPaths } from "../paths";
+import * as userService from "../services/userService";
+import type { StudentSummary } from "../types";
 
 // Deletes a student's account and history for good, like Delete Account
 // does for your own: the button only opens a confirmation <dialog>, and
 // the dialog asks for the admin's OWN password. Afterwards it goes back to
 // the Users list, which says "Deleted {name}."
 function DeleteStudentSection({ student }: { student: StudentSummary }) {
-  const { user: admin } = useAuth();
   const navigateWithNotice = useNavigateWithNotice();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -27,9 +25,9 @@ function DeleteStudentSection({ student }: { student: StudentSummary }) {
     initial: { password: "" },
     validate: (v) => ({ password: validateCurrentPassword(v.password) }),
     onSubmit: async (v) => {
-      // The admin routes only let a logged-in admin here.
-      await authApi.deleteStudent(admin?.id ?? "", v.password, student.id);
-      navigateWithNotice(usersPaths.users, `Deleted ${student.name}.`);
+      await userService.deleteStudent(student.id, v.password);
+      // Waits for the Users page, so the form can't be sent again.
+      await navigateWithNotice(usersPaths.users, `Deleted ${student.name}.`);
     },
   });
 

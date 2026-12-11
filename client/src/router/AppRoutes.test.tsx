@@ -13,10 +13,11 @@ import type { RouteObject } from "react-router";
 import { AuthContext, type User } from "../features/auth/AuthContext";
 import { STUDENT } from "../test/renderWithProviders";
 import AppRouter from "./AppRouter";
-import * as authApi from "../features/auth/mockUsersApi";
 import * as dashboardService from "../features/dashboard/services/dashboardService";
 import * as contentService from "../features/admin/content/services/contentService";
-import * as contentApi from "../features/content/contentApi";
+import * as userService from "../features/admin/users/services/userService";
+import * as adminDashboardService from "../features/admin/dashboard/services/adminDashboardService";
+import type { StudentProfileData } from "../features/admin/users/types";
 import type { Page } from "../features/content/types";
 import { ApiError } from "../services/apiClient";
 
@@ -129,11 +130,62 @@ function fakeContent() {
   vi.spyOn(contentService, "getCard").mockResolvedValue(card);
 }
 
+// The admin Users pages' API: one student, with no tests.
+function fakeUsers() {
+  const student: StudentProfileData = {
+    id: "1",
+    name: "Maya Chen",
+    email: "maya.chen@example.com",
+    role: "student",
+    joinedAt: new Date(2026, 10, 2).getTime(),
+    averageScore: null,
+    lastActiveAt: null,
+    testsTaken: 0,
+    questionsAnswered: 0,
+    questionsMastered: 0,
+  };
+  const page = { total: 1, page: 1, pageCount: 1, pageSize: 10 };
+
+  vi.spyOn(userService, "getStudents").mockResolvedValue({
+    ...page,
+    items: [student],
+  });
+  vi.spyOn(userService, "getAdmins").mockResolvedValue({
+    ...page,
+    total: 0,
+    items: [],
+  });
+  vi.spyOn(userService, "getUser").mockResolvedValue(student);
+  vi.spyOn(userService, "getStudentTests").mockResolvedValue({
+    ...page,
+    total: 0,
+    items: [],
+  });
+}
+
 beforeEach(() => {
   fakeContent();
-  contentApi.resetMockContent();
-  authApi.resetMockAccounts();
-  authApi.seedMockUsers();
+  fakeUsers();
+  vi.spyOn(adminDashboardService, "getAdminDashboard").mockResolvedValue({
+    overview: {
+      platformAverage: null,
+      students: 0,
+      activeStudents: 0,
+      newStudents: 0,
+      testsTaken: 0,
+      studySessions: 0,
+      questionsAnswered: 0,
+      cardsCreated: 0,
+    },
+    studyTimes: [],
+    testTimes: [],
+    newestStudents: [],
+    mostActive: [],
+    popularSets: [],
+    strugglingSets: [],
+    mostMissed: [],
+    cardsByAdmin: [],
+  });
   vi.spyOn(dashboardService, "getDashboard").mockResolvedValue({
     overview: {
       average: null,
@@ -348,13 +400,7 @@ describe("tab titles", () => {
     });
 
     it("names a user's profile page User Profile", async () => {
-      const maya = await authApi.listStudents({
-        query: "Maya Chen",
-        sort: "joined",
-        direction: "desc",
-        page: 1,
-      });
-      await renderApp(`/admin/users/${maya.items[0].id}`, ADMIN);
+      await renderApp("/admin/users/1", ADMIN);
       await expectTitle("User Profile");
     });
   });
@@ -475,8 +521,14 @@ describe("scrolling", () => {
     await waitFor(() =>
       expect(router.state.location.search).toBe("?sort=name"),
     );
+    await waitFor(() =>
+      expect(userService.getStudents).toHaveBeenLastCalledWith(
+        1,
+        expect.objectContaining({ sort: "name", direction: "asc" }),
+      ),
+    );
     expect(
-      await screen.findByRole("link", { name: "Aisha Bello" }),
+      await screen.findByRole("link", { name: "Maya Chen" }),
     ).toBeInTheDocument();
     expect(scrollTo).not.toHaveBeenCalled();
   });

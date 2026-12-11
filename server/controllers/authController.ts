@@ -15,7 +15,8 @@ import {
   isCorrectPassword,
   makeResetToken,
 } from "../utils/password.ts";
-import { sendEmail } from "../utils/sendEmail.ts";
+import { passwordResetEmail, welcomeEmail } from "../utils/emails.ts";
+import { sendEmail, type Email } from "../utils/sendEmail.ts";
 import {
   validCurrentPassword,
   validEmail,
@@ -91,6 +92,8 @@ export async function signUp(req: Request, res: Response) {
     role: "student",
   });
 
+  sendInBackground(welcomeEmail(user.email, user.name, env.clientOrigin));
+
   logIn(res, user.id);
   res.status(201).json({ status: "success", data: { data: user } });
 }
@@ -129,14 +132,27 @@ export async function requestPasswordReset(req: Request, res: Response) {
       account.id,
       hashResetToken(token),
     );
-    await sendEmail(
-      email,
-      "Reset your password",
-      `${env.clientOrigin}/reset-password?token=${token}`,
+    sendInBackground(
+      passwordResetEmail(
+        email,
+        account.name,
+        `${env.clientOrigin}/reset-password?token=${token}`,
+        passwordResetModel.MINUTES_VALID,
+      ),
     );
   }
 
   res.status(204).end();
+}
+
+// Sends an email without waiting for it. The response doesn't depend on
+// it: a signup has already worked, and a reset request must take as long,
+// and respond the same way, whether or not the email has an account.
+// A failure is only logged, without the email itself (it holds the link).
+function sendInBackground(email: Email) {
+  sendEmail(email).catch((error: unknown) => {
+    console.error(`Couldn't send "${email.subject}":`, error);
+  });
 }
 
 // PATCH /api/v1/password-reset/:token: sets a new password.
