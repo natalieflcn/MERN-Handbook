@@ -34,6 +34,8 @@ function readMailtrap() {
 }
 
 const isProduction = process.env.NODE_ENV === "production";
+// Set by vitest.config.ts.
+const isTest = process.env.NODE_ENV === "test";
 
 // Brevo, which sends the real emails in production. Required there, so a
 // missing value stops the server at deployment, not at the first password
@@ -56,6 +58,7 @@ function readEmailFrom(): string {
 
 export const env = {
   isProduction,
+  isTest,
   port: readPort(),
   clientOrigin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
   databaseUrl: readRequired("DATABASE_URL"),

@@ -54,6 +54,8 @@ export async function renderRoutes(
     <AuthContext.Provider
       value={{
         user,
+        unreachable: false,
+        checkAgain: async () => {},
         login: () => {},
         logout: () => {},
         updateUser: () => {},

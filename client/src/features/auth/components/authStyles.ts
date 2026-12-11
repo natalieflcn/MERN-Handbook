@@ -12,3 +12,8 @@ export const input =
 // enabled (aria-disabled, not disabled) so it keeps keyboard focus;
 // useAuthForm ignores a second submit in the meantime.
 export const busy = "aria-disabled:cursor-wait aria-disabled:opacity-70";
+
+// The login and signup forms' fields and button, disabled together while
+// the server can't be reached (see ServerDownNotice).
+export const formFields =
+  "flex flex-col gap-5 disabled:[&_button[type=submit]]:cursor-not-allowed disabled:[&_button[type=submit]]:opacity-50";

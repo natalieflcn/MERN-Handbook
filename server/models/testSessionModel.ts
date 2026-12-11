@@ -132,9 +132,12 @@ interface NewTest {
 }
 
 // Saves a test and its answers in one transaction, so a test can't be saved
-// without them. Returns the test's id. If it was already saved (the student
-// retried because the first reply never arrived), it isn't saved again.
-export async function createTest(test: NewTest): Promise<string> {
+// without them. Returns the test's id and set. If it was already saved (the
+// student retried because the first reply never arrived), it isn't saved
+// again, and the saved one's id and set come back instead.
+export async function createTest(
+  test: NewTest,
+): Promise<{ id: string; setId: string | null }> {
   // A transaction has to use one connection for all its queries.
   const client = await pool.connect();
   try {
@@ -159,14 +162,14 @@ export async function createTest(test: NewTest): Promise<string> {
     );
     // No row came back, so this test is already saved.
     if (rows.length === 0) {
-      const saved = await client.query<{ id: string }>(
-        `SELECT id
+      const saved = await client.query<{ id: string; setId: string | null }>(
+        `SELECT id, set_id AS "setId"
          FROM test_sessions
          WHERE user_id = $1 AND started_at = $2`,
         [test.userId, test.startedAt],
       );
       await client.query("COMMIT");
-      return saved.rows[0].id;
+      return saved.rows[0];
     }
     const testId = rows[0].id;
 
@@ -190,7 +193,7 @@ export async function createTest(test: NewTest): Promise<string> {
     }
 
     await client.query("COMMIT");
-    return testId;
+    return { id: testId, setId: test.setId };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

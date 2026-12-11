@@ -14,13 +14,14 @@ import AuthCard from "../components/AuthCard";
 import FormField from "../components/FormField";
 import PasswordField from "../components/PasswordField";
 import { FormAlert } from "../components/FormMessages";
-import { busy, textLink } from "../components/authStyles";
+import ServerDownNotice from "../components/ServerDownNotice";
+import { busy, formFields, textLink } from "../components/authStyles";
 
 // /signup — creates a student account and logs it in. GuestOnly then sends
 // the new student to Study, since their Dashboard has nothing to show yet. (Admin accounts are only made by
 // other admins, in Account Settings.)
 function Signup() {
-  const { login } = useAuth();
+  const { login, unreachable } = useAuth();
   const form = useAuthForm({
     initial: { name: "", email: "", password: "", confirmPassword: "" },
     validate: (v) => ({
@@ -52,31 +53,35 @@ function Signup() {
         className="flex flex-col gap-5"
       >
         <FormAlert message={form.formError} />
-        <FormField label="Name" autoComplete="name" {...form.field("name")} />
-        <FormField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          {...form.field("email")}
-        />
-        <PasswordField
-          label="Password"
-          autoComplete="new-password"
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
-          {...form.field("password")}
-        />
-        <PasswordField
-          label="Confirm password"
-          autoComplete="new-password"
-          {...form.field("confirmPassword")}
-        />
-        <button
-          type="submit"
-          aria-disabled={form.submitting || undefined}
-          className={buttonClass("primary", `w-full ${busy}`)}
-        >
-          {form.submitting ? "Creating account…" : "Create account"}
-        </button>
+        {/* Disabled together while the server can't be reached. */}
+        <fieldset disabled={unreachable} className={formFields}>
+          <FormField label="Name" autoComplete="name" {...form.field("name")} />
+          <FormField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            {...form.field("email")}
+          />
+          <PasswordField
+            label="Password"
+            autoComplete="new-password"
+            hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            {...form.field("password")}
+          />
+          <PasswordField
+            label="Confirm password"
+            autoComplete="new-password"
+            {...form.field("confirmPassword")}
+          />
+          <button
+            type="submit"
+            aria-disabled={form.submitting || undefined}
+            className={buttonClass("primary", `w-full ${busy}`)}
+          >
+            {form.submitting ? "Creating account…" : "Create account"}
+          </button>
+        </fieldset>
+        <ServerDownNotice action="sign up" />
       </form>
     </AuthCard>
   );

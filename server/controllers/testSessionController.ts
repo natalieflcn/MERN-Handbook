@@ -74,7 +74,7 @@ export async function createTest(req: SetRequest, res: Response) {
     throw new AppError("None of this test's cards are in this set.", 400);
   }
 
-  const id = await testSessionModel.createTest({
+  const saved = await testSessionModel.createTest({
     userId: req.user!.id,
     setId: set.id,
     subjectName: set.subjectName,
@@ -84,7 +84,16 @@ export async function createTest(req: SetRequest, res: Response) {
     responses,
   });
 
-  const test = await getTestWithResponses(req.user!.id, set.id, id);
+  // A test with this start time was already saved, on another set. Only a
+  // buggy client sends that, since one student can't start two tests at once.
+  if (saved.setId !== set.id) {
+    throw new AppError(
+      "You already saved a test that started at this time, on another set.",
+      409,
+    );
+  }
+
+  const test = await getTestWithResponses(req.user!.id, set.id, saved.id);
   res.status(201).json({ status: "success", data: { data: test } });
 }
 

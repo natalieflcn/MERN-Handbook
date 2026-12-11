@@ -11,7 +11,9 @@ import {
 import AuthCard from "../components/AuthCard";
 import PasswordField from "../components/PasswordField";
 import { FormAlert } from "../components/FormMessages";
-import { busy, textLink } from "../components/authStyles";
+import ServerDownNotice from "../components/ServerDownNotice";
+import { useAuth } from "../useAuth";
+import { busy, formFields, textLink } from "../components/authStyles";
 
 const backToLogin = (
   <Link to="/login" className={textLink}>
@@ -45,6 +47,7 @@ function ResetPassword() {
 
 // Its own component so the form's hooks only run when there's a token.
 function ResetForm({ token }: { token: string }) {
+  const { unreachable } = useAuth();
   const form = useAuthForm({
     initial: { password: "", confirmPassword: "" },
     validate: (v) => ({
@@ -80,24 +83,28 @@ function ResetForm({ token }: { token: string }) {
         className="flex flex-col gap-5"
       >
         <FormAlert message={form.formError} />
-        <PasswordField
-          label="New password"
-          autoComplete="new-password"
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
-          {...form.field("password")}
-        />
-        <PasswordField
-          label="Confirm new password"
-          autoComplete="new-password"
-          {...form.field("confirmPassword")}
-        />
-        <button
-          type="submit"
-          aria-disabled={form.submitting || undefined}
-          className={buttonClass("primary", `w-full ${busy}`)}
-        >
-          {form.submitting ? "Resetting…" : "Reset password"}
-        </button>
+        {/* Disabled together while the server can't be reached. */}
+        <fieldset disabled={unreachable} className={formFields}>
+          <PasswordField
+            label="New password"
+            autoComplete="new-password"
+            hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            {...form.field("password")}
+          />
+          <PasswordField
+            label="Confirm new password"
+            autoComplete="new-password"
+            {...form.field("confirmPassword")}
+          />
+          <button
+            type="submit"
+            aria-disabled={form.submitting || undefined}
+            className={buttonClass("primary", `w-full ${busy}`)}
+          >
+            {form.submitting ? "Resetting…" : "Reset password"}
+          </button>
+        </fieldset>
+        <ServerDownNotice action="reset your password" />
       </form>
     </AuthCard>
   );

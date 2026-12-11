@@ -38,8 +38,10 @@ function ErrorPage({
       </Link>
 
       <div>
+        {/* "Something Went Wrong! Couldn't Load." The tab keeps the short
+            title. */}
         <h1 className="font-display text-3xl font-semibold text-light-0">
-          {title}
+          Something Went Wrong! {title}.
         </h1>
         <p className="mt-2 text-muted-100">{message}</p>
       </div>

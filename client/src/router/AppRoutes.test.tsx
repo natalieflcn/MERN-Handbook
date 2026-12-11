@@ -70,6 +70,8 @@ async function renderApp(route: string, user: User | null = null) {
     <AuthContext.Provider
       value={{
         user,
+        unreachable: false,
+        checkAgain: async () => {},
         login: () => {},
         logout: () => {},
         updateUser: () => {},
@@ -212,8 +214,13 @@ const titles = () =>
   Array.from(document.querySelectorAll("title")).map((t) => t.textContent);
 const expectTitle = (page: string) =>
   waitFor(() => expect(titles()).toEqual([`SWE Handbook | ${page}`]));
+// A page's heading. Error pages put "Something Went Wrong!" first, so
+// heading("Not Found") also finds "Something Went Wrong! Not Found.".
 const heading = (name: string) =>
-  screen.findByRole("heading", { level: 1, name });
+  screen.findByRole("heading", {
+    level: 1,
+    name: (text) => text === name || text === `Something Went Wrong! ${name}.`,
+  });
 
 // ---- Error pages' way out, by role --------------------------------------
 
@@ -258,7 +265,7 @@ describe.each(ROLES)("error pages for a $role", ({ user, label, to }) => {
   it("offers the same way out on the generic error page", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await renderApp("/boom", user);
-    expect(await heading("Something Went Wrong")).toBeInTheDocument();
+    expect(await heading("Unexpected Error")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: label })).toHaveAttribute(
       "href",
       to,
@@ -440,7 +447,7 @@ describe("tab titles", () => {
     cleanup();
 
     await renderApp("/boom");
-    await expectTitle("Something Went Wrong");
+    await expectTitle("Unexpected Error");
   });
 
   it("shows the error's title for an unknown admin subject", async () => {

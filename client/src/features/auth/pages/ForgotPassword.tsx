@@ -7,7 +7,9 @@ import { validateEmail } from "../validation";
 import AuthCard from "../components/AuthCard";
 import FormField from "../components/FormField";
 import { FormAlert } from "../components/FormMessages";
-import { busy, textLink } from "../components/authStyles";
+import ServerDownNotice from "../components/ServerDownNotice";
+import { useAuth } from "../useAuth";
+import { busy, formFields, textLink } from "../components/authStyles";
 
 const backToLogin = (
   <Link to="/login" className={textLink}>
@@ -19,6 +21,7 @@ const backToLogin = (
 // is the same whether or not the email has an account, so the page can't
 // be used to find out who is registered.
 function ForgotPassword() {
+  const { unreachable } = useAuth();
   const form = useAuthForm({
     initial: { email: "" },
     validate: (v) => ({ email: validateEmail(v.email) }),
@@ -60,19 +63,23 @@ function ForgotPassword() {
         className="flex flex-col gap-5"
       >
         <FormAlert message={form.formError} />
-        <FormField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          {...form.field("email")}
-        />
-        <button
-          type="submit"
-          aria-disabled={form.submitting || undefined}
-          className={buttonClass("primary", `w-full ${busy}`)}
-        >
-          {form.submitting ? "Sending…" : "Send reset link"}
-        </button>
+        {/* Disabled together while the server can't be reached. */}
+        <fieldset disabled={unreachable} className={formFields}>
+          <FormField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            {...form.field("email")}
+          />
+          <button
+            type="submit"
+            aria-disabled={form.submitting || undefined}
+            className={buttonClass("primary", `w-full ${busy}`)}
+          >
+            {form.submitting ? "Sending…" : "Send reset link"}
+          </button>
+        </fieldset>
+        <ServerDownNotice action="request a reset link" />
       </form>
     </AuthCard>
   );

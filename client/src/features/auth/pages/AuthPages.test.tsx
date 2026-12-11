@@ -261,7 +261,7 @@ describe("Forgot password", () => {
       name: "Check Your Email",
     });
     expect(title).toHaveFocus();
-    expect(screen.getByText(/If an account exists for/)).toHaveTextContent(
+    expect(screen.getByText(/If there is an account registered to/)).toHaveTextContent(
       "nobody@example.com",
     );
     expect(

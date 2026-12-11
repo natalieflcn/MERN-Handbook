@@ -1,6 +1,7 @@
 import { app } from "./app.ts";
 import { pool } from "./config/db.ts";
 import { env } from "./config/env.ts";
+import { deleteExpiredResets } from "./models/passwordResetModel.ts";
 
 // Starts the app and stops it cleanly. Run with `npm run dev`.
 
@@ -20,6 +21,15 @@ const server = app.listen(env.port, (error) => {
   console.log(`Server running at http://localhost:${env.port}`);
 });
 
+// Deletes password reset links once their 30 minutes are up, checking
+// every minute. unref() lets the server stop without waiting for it.
+const cleanup = setInterval(() => {
+  deleteExpiredResets().catch((error: unknown) => {
+    console.error("Couldn't delete expired reset links:", error);
+  });
+}, 60 * 1000);
+cleanup.unref();
+
 // How long requests still running get to finish. Under 5 seconds, because
 // `tsx watch` (npm run dev) force-kills the server after that.
 const GRACE_MS = 3000;
@@ -35,6 +45,7 @@ function shutDown(signal: NodeJS.Signals) {
     process.exit(1);
   }
   shuttingDown = true;
+  clearInterval(cleanup);
   console.log(`${signal} received. Shutting down… (Ctrl+C again to quit now)`);
 
   // Without this, one request that never finishes keeps the server running.

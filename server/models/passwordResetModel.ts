@@ -5,8 +5,15 @@ import { pool } from "../config/db.ts";
 // How long a reset link works.
 export const MINUTES_VALID = 30;
 
+// Deletes every link older than MINUTES_VALID, which can never be used.
+// server.ts runs this every minute; the functions below run it too.
+export async function deleteExpiredResets() {
+  await pool.query("DELETE FROM password_resets WHERE expires_at <= now()");
+}
+
 // Replaces any older links, so only the newest one works.
 export async function createPasswordReset(userId: string, token: string) {
+  await deleteExpiredResets();
   await pool.query("DELETE FROM password_resets WHERE user_id = $1", [userId]);
   await pool.query(
     `INSERT INTO password_resets (reset_token, user_id, expires_at)
@@ -36,5 +43,10 @@ export async function usePasswordReset(
      WHERE users.id = used.user_id`,
     [token, password],
   );
-  return result.rowCount === 1;
+  // A wrong or expired link: clear out expired links while here.
+  if (result.rowCount !== 1) {
+    await deleteExpiredResets();
+    return false;
+  }
+  return true;
 }

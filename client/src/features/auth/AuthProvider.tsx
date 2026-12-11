@@ -1,6 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { onLoggedOut } from "../../services/apiClient";
-import { buttonClass } from "../../components/ui/buttonStyles";
 import Spinner from "../../components/ui/Spinner";
 import { AuthContext, type User } from "./AuthContext";
 import * as authService from "./services/authService";
@@ -9,7 +8,23 @@ import * as authService from "./services/authService";
 // read, so when the app loads this asks the API who it belongs to. The app
 // waits for the answer, because the guards and the nav depend on it.
 //
+// If the server can't be reached, the app runs as a guest with
+// `unreachable` set: pages that don't need the server (Home, Resources)
+// still work, and the others show an error inside the page (see
+// ServerUnreachable and RouteError).
+//
 // `initialUser` skips that question. Only tests pass it.
+
+// Who is logged in (null = guest), or the error if the server couldn't be
+// reached.
+function askServer(): Promise<User | null | Error> {
+  return authService
+    .getCurrentUser()
+    .catch((error: unknown) =>
+      error instanceof Error ? error : new Error(String(error)),
+    );
+}
+
 function AuthProvider({
   children,
   initialUser,
@@ -19,7 +34,7 @@ function AuthProvider({
 }) {
   // undefined = not known yet, null = guest.
   const [user, setUser] = useState<User | null | undefined>(initialUser);
-  const [failed, setFailed] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
   useEffect(() => {
     // A request found that the login has expired. While the first question
@@ -30,58 +45,50 @@ function AuthProvider({
     return () => onLoggedOut(() => {});
   }, []);
 
-  // Runs at the start, and again after "Try again".
-  const loading = user === undefined && !failed;
+  // The answer to "who is logged in?". If the server couldn't be reached,
+  // carries on as a guest (or as whoever was logged in) and remembers why.
+  const answered = useCallback((current: User | null | Error) => {
+    if (current instanceof Error) {
+      setUser((known) => known ?? null);
+      setUnreachable(true);
+    } else {
+      setUser(current);
+      setUnreachable(false);
+    }
+  }, []);
+
+  // Asked once when the app loads (unless a test passed initialUser).
+  const loading = user === undefined;
   useEffect(() => {
     if (!loading) return;
     let ignore = false;
-    authService.getCurrentUser().then(
-      (current) => {
-        if (!ignore) setUser(current);
-      },
-      () => {
-        if (!ignore) setFailed(true);
-      },
-    );
+    void askServer().then((current) => {
+      if (!ignore) answered(current);
+    });
     return () => {
       ignore = true;
     };
-  }, [loading]);
+  }, [loading, answered]);
 
-  if (loading) return <Spinner />;
+  // And again from a "Try again" button.
+  const checkAgain = useCallback(async () => {
+    answered(await askServer());
+  }, [answered]);
 
-  if (user === undefined) {
-    return (
-      <div
-        role="alert"
-        className="page-container flex flex-col items-start gap-5 py-10"
-      >
-        <div>
-          <h1 className="font-display text-3xl font-semibold text-light-0">
-            Couldn&apos;t Load
-          </h1>
-          <p className="mt-2 text-muted-100">
-            We couldn&apos;t reach the server. Check your connection and try
-            again.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setFailed(false)}
-          className={buttonClass("primary")}
-        >
-          Try again
-        </button>
-      </div>
-    );
-  }
+  if (user === undefined) return <Spinner />;
 
-  const login = (next: User) => setUser(next);
+  // Logging in or signing up reached the server, so it's back.
+  const login = (next: User) => {
+    setUser(next);
+    setUnreachable(false);
+  };
   const logout = () => setUser(null);
   const updateUser = (next: User) => setUser(next);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser }}>
+    <AuthContext.Provider
+      value={{ user, unreachable, checkAgain, login, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

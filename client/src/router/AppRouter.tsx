@@ -29,7 +29,7 @@ const AppRouter = createBrowserRouter([
   {
     // Guard first, then the layout, so non-admins never see the admin shell.
     path: "/admin",
-    element: <RequireRole role="admin" />,
+    element: <RequireRole role="admin" outsideLayout />,
     children: [
       {
         element: <AdminLayout />,

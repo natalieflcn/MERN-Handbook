@@ -5,6 +5,7 @@ import {
 } from "react-router";
 import { buttonClass } from "../components/ui/buttonStyles";
 import ErrorPage from "../components/ui/ErrorPage";
+import { useAuth } from "../features/auth/useAuth";
 import { ApiError } from "../services/apiClient";
 import type { NotFoundDetails } from "./notFound";
 import { useHomeLink } from "./useHomeLink";
@@ -20,6 +21,7 @@ function RouteError({ contained = false }: { contained?: boolean }) {
   const error = useRouteError();
   const homeLink = useHomeLink();
   const revalidator = useRevalidator();
+  const { unreachable, checkAgain } = useAuth();
   const isNotFound = isRouteErrorResponse(error) && error.status === 404;
   const details = isNotFound
     ? (error.data as NotFoundDetails | undefined)
@@ -37,7 +39,12 @@ function RouteError({ contained = false }: { contained?: boolean }) {
         <button
           type="button"
           // Runs the page's loaders again.
-          onClick={() => revalidator.revalidate()}
+          // If the server was down when the app loaded, also asks again who
+          // is logged in, so a logged-in user gets their own nav back.
+          onClick={async () => {
+            if (unreachable) await checkAgain();
+            void revalidator.revalidate();
+          }}
           aria-disabled={trying || undefined}
           className={buttonClass("primary", "self-start")}
         >
@@ -47,7 +54,8 @@ function RouteError({ contained = false }: { contained?: boolean }) {
     );
   }
 
-  const title = isNotFound ? "Not Found" : "Something Went Wrong";
+  // Not "Something Went Wrong", which ErrorPage already puts before it.
+  const title = isNotFound ? "Not Found" : "Unexpected Error";
 
   const message =
     details?.message ??

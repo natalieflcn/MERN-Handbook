@@ -26,8 +26,9 @@ morgan.token("url", (req: express.Request) =>
   req.originalUrl.replace(/(\/password-reset\/)[^/?]+/, "$1[hidden]"),
 );
 
-// Logs each request: colored and short in development, detailed in production.
-app.use(morgan(env.isProduction ? "combined" : "dev"));
+// Logs each request: colored and short in development, detailed in
+// production. Not in tests, where it would print a line per request.
+if (!env.isTest) app.use(morgan(env.isProduction ? "combined" : "dev"));
 
 // Lets the frontend, on another origin, call the API. `credentials` allows
 // cookies, which the login will need.

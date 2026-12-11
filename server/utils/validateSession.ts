@@ -77,13 +77,14 @@ function validAnswer(value: unknown, timerSeconds: number): TestAnswer {
   ) {
     throw new AppError("One of the test's answers isn't valid.", 400);
   }
-  // The timer can overrun by a moment, which doesn't count.
+  // An expired question ran the whole timer, whatever was sent. Otherwise
+  // the timer can overrun by a moment, which doesn't count.
   const maxClockMs = timerSeconds * 1000;
   return {
     cardId,
     grade,
     expired,
-    clockMs: Math.min(Math.round(clockMs), maxClockMs),
+    clockMs: expired ? maxClockMs : Math.min(Math.round(clockMs), maxClockMs),
   };
 }
 

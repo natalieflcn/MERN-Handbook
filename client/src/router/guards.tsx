@@ -6,14 +6,36 @@ import {
   canReturnTo,
   homePathFor,
 } from "../features/auth/homePath";
+import MainLayout from "../components/layouts/MainLayout";
+import ServerUnreachable from "./ServerUnreachable";
 
 // Only lets users with `role` through. Guests go to /login (remembering where
 // they were headed); logged-in users with the wrong role go to /unauthorized.
 
+// If the server couldn't be reached to ask who is logged in, shows that
+// error instead of sending them to /login. `outsideLayout` wraps it in the
+// guest layout, for a guard that sits above its own layout (/admin).
+//
 // Note: this is UX only. Real enforcement must happen on the backend.
-export function RequireRole({ role }: { role: Role }) {
-  const { user } = useAuth();
+export function RequireRole({
+  role,
+  outsideLayout = false,
+}: {
+  role: Role;
+  outsideLayout?: boolean;
+}) {
+  const { user, unreachable } = useAuth();
   const location = useLocation();
+
+  if (!user && unreachable) {
+    return outsideLayout ? (
+      <MainLayout>
+        <ServerUnreachable />
+      </MainLayout>
+    ) : (
+      <ServerUnreachable />
+    );
+  }
 
   // replaces the current browser history instead of adding a new entry
   // stores location in navigation state, to potentially redirect the user back to protected route
