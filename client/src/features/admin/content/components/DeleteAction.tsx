@@ -3,7 +3,7 @@ import { buttonClass } from "../../../../components/ui/buttonStyles";
 import { busy } from "../../../auth/components/authStyles";
 import { FormAlert } from "../../../auth/components/FormMessages";
 import { rowButtonDanger } from "../../../dashboard/components/tableStyles";
-import { ContentError } from "../../../content/contentApi";
+import { ApiError } from "../../../../services/apiClient";
 
 interface DeleteActionProps {
   // "subject", "set" or "card": for the buttons ("Delete subject").
@@ -55,7 +55,7 @@ function DeleteAction({
       await onDelete();
     } catch (err) {
       setError(
-        err instanceof ContentError
+        err instanceof ApiError
           ? err.message
           : "Something went wrong. Please try again.",
       );

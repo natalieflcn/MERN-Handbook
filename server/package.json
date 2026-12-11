@@ -24,6 +24,7 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
     "pg": "^8.23.1",
+    "resend": "^6.43.2",
     "slugify": "^1.6.9"
   },
   "devDependencies": {

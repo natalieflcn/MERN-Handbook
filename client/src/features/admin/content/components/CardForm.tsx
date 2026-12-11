@@ -15,7 +15,7 @@ interface CardFormProps {
   save: (values: CardInput) => Promise<Flashcard>;
   // Edit Card leaves the page once saved. New Card leaves this out: the
   // form clears for the next card and `renderSaved` says it was added.
-  onSaved?: (card: Flashcard) => void;
+  onSaved?: (card: Flashcard) => void | Promise<void>;
   renderSaved?: (card: Flashcard | null) => ReactNode;
   // Above the fields: New Card's "Card 5/30".
   heading?: ReactNode;

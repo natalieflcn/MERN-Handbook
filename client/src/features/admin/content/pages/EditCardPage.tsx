@@ -1,5 +1,5 @@
 import { useLoaderData, useLocation } from "react-router";
-import * as contentApi from "../../../content/contentApi";
+import * as contentService from "../services/contentService";
 import type { CardData } from "../loaders";
 import { paths } from "../paths";
 import { useNavigateWithNotice, type ContentNavState } from "../useNotice";
@@ -29,7 +29,7 @@ function EditCardPage() {
       <CardForm
         defaultValues={{ question: card.question, answer: card.answer }}
         save={(values) =>
-          contentApi.updateCard(subject.id, set.id, card.id, values)
+          contentService.updateCard(subject.slug, set.slug, card.id, values)
         }
         onSaved={() => navigateWithNotice(setPath, "Card saved.", { page })}
         submitLabel="Save changes"

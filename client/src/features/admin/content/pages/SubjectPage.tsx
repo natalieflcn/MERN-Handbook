@@ -12,13 +12,13 @@ import ButtonLink from "../../../../components/ui/ButtonLink";
 import ListToolbar from "../../../../components/ui/ListToolbar";
 import { useListQuery } from "../../../../hooks/useListQuery";
 import { cell, textLink } from "../../../dashboard/components/tableStyles";
-import * as contentApi from "../../../content/contentApi";
 import {
   MAX_CARDS_PER_SET,
   type Page,
   type SetListOptions,
   type SetSummary,
 } from "../../../content/types";
+import * as contentService from "../services/contentService";
 import type { SubjectData } from "../loaders";
 import { setDeleteDetails, subjectDeleteDetails } from "../deleteDetails";
 import { paths } from "../paths";
@@ -95,7 +95,6 @@ function SubjectPage() {
             page 1. */}
         <SetsList
           key={`${subject.id}${location.search}`}
-          subjectId={subject.id}
           subjectSlug={subject.slug}
           initial={sets}
           options={options}
@@ -116,7 +115,7 @@ function SubjectPage() {
           name={subject.name}
           details={subjectDeleteDetails(subject)}
           trigger="page"
-          onDelete={() => contentApi.deleteSubject(subject.id)}
+          onDelete={() => contentService.deleteSubject(subject.slug)}
           onDeleted={() =>
             navigate(paths.subjects, {
               state: { notice: `Deleted ${subject.name}.` },
@@ -129,14 +128,12 @@ function SubjectPage() {
 }
 
 function SetsList({
-  subjectId,
   subjectSlug,
   initial,
   options,
   searching,
   onSetDeleted,
 }: {
-  subjectId: string;
   subjectSlug: string;
   // Page 1, from the loader.
   initial: Page<SetSummary>;
@@ -147,7 +144,7 @@ function SetsList({
   onSetDeleted: (name: string) => void;
 }) {
   const list = usePagedList(initial, (page) =>
-    contentApi.listSets(subjectId, page, options),
+    contentService.getSets(subjectSlug, page, options),
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -190,7 +187,7 @@ function SetsList({
                 browseTo={paths.set(subjectSlug, set.slug)}
                 editTo={paths.editSet(subjectSlug, set.slug)}
                 deleteDetails={setDeleteDetails(set)}
-                onDelete={() => contentApi.deleteSet(subjectId, set.id)}
+                onDelete={() => contentService.deleteSet(subjectSlug, set.slug)}
                 onDeleted={async () => {
                   await list.reload();
                   onSetDeleted(set.name);

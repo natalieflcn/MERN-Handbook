@@ -16,7 +16,7 @@ interface SubjectFormProps {
   // drafts).
   withStatus: boolean;
   save: (values: SubjectUpdate) => Promise<SubjectSummary>;
-  onSaved: (subject: SubjectSummary) => void;
+  onSaved: (subject: SubjectSummary) => void | Promise<void>;
   submitLabel: string;
   busyLabel: string;
   cancelTo: string;

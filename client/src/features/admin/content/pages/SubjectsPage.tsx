@@ -5,12 +5,12 @@ import ButtonLink from "../../../../components/ui/ButtonLink";
 import ListToolbar from "../../../../components/ui/ListToolbar";
 import { useListQuery } from "../../../../hooks/useListQuery";
 import { cell, textLink } from "../../../dashboard/components/tableStyles";
-import * as contentApi from "../../../content/contentApi";
 import type {
   Page,
   SubjectListOptions,
   SubjectSummary,
 } from "../../../content/types";
+import * as contentService from "../services/contentService";
 import type { SubjectsData } from "../loaders";
 import { subjectDeleteDetails } from "../deleteDetails";
 import { paths } from "../paths";
@@ -103,7 +103,7 @@ function SubjectsTable({
   onDeleted,
 }: SubjectsTableProps) {
   const list = usePagedList(initial, (page) =>
-    contentApi.listSubjects(page, options),
+    contentService.getSubjects(page, options),
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -141,7 +141,7 @@ function SubjectsTable({
                 browseTo={paths.subject(subject.slug)}
                 editTo={paths.editSubject(subject.slug)}
                 deleteDetails={subjectDeleteDetails(subject)}
-                onDelete={() => contentApi.deleteSubject(subject.id)}
+                onDelete={() => contentService.deleteSubject(subject.slug)}
                 onDeleted={async () => {
                   await list.reload();
                   onDeleted(subject.name);

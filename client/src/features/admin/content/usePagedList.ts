@@ -9,6 +9,8 @@ import type { Page } from "../../content/types";
 // - `reload` fetches the page shown again, after a row on it was deleted.
 //   The API clamps the page, so deleting the last row of the last page
 //   lands on the page before it.
+// - `failed` is true if the last page asked for couldn't be fetched (the
+//   rows stay as they were), and `retry` asks for it again.
 // - `goTo` fetches a page by number, e.g. the one an edited card was on.
 //
 // A list with a search or sort keeps them in the URL; `fetchPage` asks for
@@ -21,6 +23,8 @@ export function usePagedList<T>(
 ) {
   const [shown, setShown] = useState(initial);
   const [loading, setLoading] = useState(false);
+  // The page that couldn't be fetched, if the last try failed.
+  const [failedPage, setFailedPage] = useState<number | null>(null);
   // Counts requests, so a slow answer to an earlier click can't replace
   // the page from a later one.
   const latestRequest = useRef(0);
@@ -28,9 +32,12 @@ export function usePagedList<T>(
   async function goTo(page: number) {
     const request = ++latestRequest.current;
     setLoading(true);
+    setFailedPage(null);
     try {
       const next = await fetchPage(page);
       if (request === latestRequest.current) setShown(next);
+    } catch {
+      if (request === latestRequest.current) setFailedPage(page);
     } finally {
       if (request === latestRequest.current) setLoading(false);
     }
@@ -44,7 +51,11 @@ export function usePagedList<T>(
   return {
     ...shown,
     loading,
+    failed: failedPage !== null,
     onPage,
+    retry: () => {
+      if (failedPage !== null) void goTo(failedPage);
+    },
     goTo,
     reload: () => goTo(shown.page),
   };

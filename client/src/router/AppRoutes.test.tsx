@@ -15,7 +15,10 @@ import { STUDENT } from "../test/renderWithProviders";
 import AppRouter from "./AppRouter";
 import * as authApi from "../features/auth/mockUsersApi";
 import * as dashboardService from "../features/dashboard/services/dashboardService";
+import * as contentService from "../features/admin/content/services/contentService";
 import * as contentApi from "../features/content/contentApi";
+import type { Page } from "../features/content/types";
+import { ApiError } from "../services/apiClient";
 
 // AppRouter's own route tree (the real layouts, guards, pages and loaders)
 // in a memory router, because AppRouter's browser router can't start at a
@@ -77,7 +80,57 @@ async function renderApp(route: string, user: User | null = null) {
   return { router, user: userEvent.setup() };
 }
 
+// The admin content pages' API: one subject, with one set, with one card.
+function fakeContent() {
+  const details = { description: "", status: "published" as const };
+  const subject = {
+    ...details,
+    id: "1",
+    slug: "javascript",
+    name: "JavaScript",
+    setCount: 1,
+    cardCount: 1,
+  };
+  const set = {
+    ...details,
+    id: "1",
+    slug: "js-scope",
+    subjectId: "1",
+    name: "Scope",
+    cardCount: 1,
+  };
+  const card = { id: "1", question: "Question", answer: "Answer" };
+  const onePage = <T,>(item: T): Page<T> => ({
+    items: [item],
+    total: 1,
+    page: 1,
+    pageCount: 1,
+    pageSize: 10,
+  });
+
+  // Two subjects, but only one matches any search.
+  vi.spyOn(contentService, "getSubjects").mockImplementation(
+    async (_page, { query }) =>
+      query
+        ? onePage(subject)
+        : {
+            ...onePage(subject),
+            items: [subject, { ...subject, id: "2" }],
+            total: 2,
+          },
+  );
+  vi.spyOn(contentService, "getSubject").mockImplementation(async (slug) => {
+    if (slug === subject.slug) return subject;
+    throw new ApiError("This subject doesn't exist.", 404);
+  });
+  vi.spyOn(contentService, "getSets").mockResolvedValue(onePage(set));
+  vi.spyOn(contentService, "getSet").mockResolvedValue(set);
+  vi.spyOn(contentService, "getCards").mockResolvedValue(onePage(card));
+  vi.spyOn(contentService, "getCard").mockResolvedValue(card);
+}
+
 beforeEach(() => {
+  fakeContent();
   contentApi.resetMockContent();
   authApi.resetMockAccounts();
   authApi.seedMockUsers();
@@ -251,7 +304,7 @@ describe("a 404 thrown by a loader", () => {
 
 const subject = "javascript";
 const set = "js-scope";
-const card = "js-scope-1";
+const card = "1";
 
 describe("tab titles", () => {
   it.each([

@@ -15,7 +15,7 @@ interface SetFormProps {
   // Edit shows the Status field; New leaves it out (new sets are drafts).
   withStatus: boolean;
   save: (values: SetUpdate) => Promise<SetSummary>;
-  onSaved: (set: SetSummary) => void;
+  onSaved: (set: SetSummary) => void | Promise<void>;
   submitLabel: string;
   busyLabel: string;
   cancelTo: string;

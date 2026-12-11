@@ -8,12 +8,12 @@ import {
 import { FiPlus } from "react-icons/fi";
 import ButtonLink from "../../../../components/ui/ButtonLink";
 import { buttonClass } from "../../../../components/ui/buttonStyles";
-import * as contentApi from "../../../content/contentApi";
 import {
   MAX_CARDS_PER_SET,
   type Flashcard,
   type Page,
 } from "../../../content/types";
+import * as contentService from "../services/contentService";
 import type { SetData } from "../loaders";
 import { cardDeleteDetails, setDeleteDetails } from "../deleteDetails";
 import { paths } from "../paths";
@@ -91,11 +91,8 @@ function SetPage() {
       {/* Keyed by set, so moving to another set starts from its page 1. */}
       <CardsList
         key={set.id}
-        subjectId={subject.id}
-        setId={set.id}
-        editCardPath={(cardId) =>
-          paths.editCard(subject.slug, set.slug, cardId)
-        }
+        subjectSlug={subject.slug}
+        setSlug={set.slug}
         initial={cards}
         startPage={startPage}
         onCardDeleted={(n) => {
@@ -113,7 +110,7 @@ function SetPage() {
           name={set.name}
           details={setDeleteDetails(set)}
           trigger="page"
-          onDelete={() => contentApi.deleteSet(subject.id, set.id)}
+          onDelete={() => contentService.deleteSet(subject.slug, set.slug)}
           onDeleted={() =>
             navigate(paths.subject(subject.slug), {
               state: { notice: `Deleted ${set.name}.` },
@@ -126,23 +123,21 @@ function SetPage() {
 }
 
 function CardsList({
-  subjectId,
-  setId,
-  editCardPath,
+  subjectSlug,
+  setSlug,
   initial,
   startPage,
   onCardDeleted,
 }: {
-  subjectId: string;
-  setId: string;
-  editCardPath: (cardId: string) => string;
+  subjectSlug: string;
+  setSlug: string;
   initial: Page<Flashcard>;
   startPage?: number;
   // Called with the deleted card's number ("card 12").
   onCardDeleted: (n: number) => void;
 }) {
   const list = usePagedList(initial, (page) =>
-    contentApi.listCards(subjectId, setId, page),
+    contentService.getCards(subjectSlug, setSlug, page),
   );
   const { goTo } = list;
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -182,11 +177,11 @@ function CardsList({
                 <RowActions
                   kind="card"
                   name={`card ${n}`}
-                  editTo={editCardPath(card.id)}
+                  editTo={paths.editCard(subjectSlug, setSlug, card.id)}
                   editState={{ page: list.page } satisfies ContentNavState}
                   deleteDetails={cardDeleteDetails(card.question)}
                   onDelete={() =>
-                    contentApi.deleteCard(subjectId, setId, card.id)
+                    contentService.deleteCard(subjectSlug, setSlug, card.id)
                   }
                   onDeleted={async () => {
                     await list.reload();

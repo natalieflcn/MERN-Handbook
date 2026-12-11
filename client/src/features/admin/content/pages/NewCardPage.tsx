@@ -1,7 +1,6 @@
 import { useLoaderData, useRevalidator } from "react-router";
-import { useAuth } from "../../../auth/useAuth";
-import * as contentApi from "../../../content/contentApi";
 import { MAX_CARDS_PER_SET } from "../../../content/types";
+import * as contentService from "../services/contentService";
 import type { SetData } from "../loaders";
 import { paths } from "../paths";
 import FormPage from "../components/FormPage";
@@ -18,7 +17,6 @@ function NewCardPage() {
   // Re-runs the loader after each card is added, so the count below
   // stays current while the page stays open.
   const revalidator = useRevalidator();
-  const { user } = useAuth();
   const full = set.cardCount >= MAX_CARDS_PER_SET;
 
   return (
@@ -60,12 +58,10 @@ function NewCardPage() {
         disabled={full}
         defaultValues={{ question: "", answer: "" }}
         save={async (values) => {
-          // Counted toward the admin's "Cards created" (Users, profile).
-          const card = await contentApi.createCard(
-            subject.id,
-            set.id,
+          const card = await contentService.createCard(
+            subject.slug,
+            set.slug,
             values,
-            user?.id,
           );
           void revalidator.revalidate();
           return card;

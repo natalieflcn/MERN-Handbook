@@ -1,5 +1,5 @@
 import { useLoaderData } from "react-router";
-import * as contentApi from "../../../content/contentApi";
+import * as contentService from "../services/contentService";
 import type { SetData } from "../loaders";
 import { paths } from "../paths";
 import { useNavigateWithNotice } from "../useNotice";
@@ -33,7 +33,9 @@ function EditSetPage() {
           status: set.status,
         }}
         withStatus
-        save={(values) => contentApi.updateSet(subject.id, set.id, values)}
+        save={(values) =>
+          contentService.updateSet(subject.slug, set.slug, values)
+        }
         onSaved={(saved) =>
           navigateWithNotice(
             paths.set(subject.slug, saved.slug),

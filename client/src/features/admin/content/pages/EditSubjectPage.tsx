@@ -1,5 +1,5 @@
 import { useLoaderData } from "react-router";
-import * as contentApi from "../../../content/contentApi";
+import * as contentService from "../services/contentService";
 import type { SubjectData } from "../loaders";
 import { paths } from "../paths";
 import { useNavigateWithNotice } from "../useNotice";
@@ -27,7 +27,7 @@ function EditSubjectPage() {
           status: subject.status,
         }}
         withStatus
-        save={(values) => contentApi.updateSubject(subject.id, values)}
+        save={(values) => contentService.updateSubject(subject.slug, values)}
         onSaved={(saved) =>
           navigateWithNotice(paths.subject(saved.slug), "Changes saved.")
         }

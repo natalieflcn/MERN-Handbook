@@ -1,7 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { parseListQuery } from "../../../hooks/useListQuery";
-import { notFound } from "../../../router/notFound";
-import * as contentApi from "../../content/contentApi";
+import type { NotFoundDetails } from "../../../router/notFound";
 import type {
   Flashcard,
   Page,
@@ -10,12 +9,14 @@ import type {
   SubjectListOptions,
   SubjectSummary,
 } from "../../content/types";
+import { or404 } from "../../study/page/loaders";
+import * as contentService from "./services/contentService";
 import { SET_SORTS, SUBJECT_SORTS } from "./sortOptions";
 
 // Loaders for the admin content pages under /admin/content. They read
 // slugs from the URL (the content's `slug`, which follows renames), look
 // the content up, and throw a 404 when it doesn't exist, so the pages only
-// ever see valid data. Past the URL, everything works with ids.
+// ever see valid data.
 //
 // Lists come with page 1 only. The page number never goes in the URL: the
 // lists fetch other pages themselves (usePagedList). The Subjects and Sets
@@ -56,18 +57,14 @@ export async function subjectsLoader({
     new URL(request.url).searchParams,
     SUBJECT_SORTS,
   );
-  return { subjects: await contentApi.listSubjects(1, options), options };
+  return { subjects: await contentService.getSubjects(1, options), options };
 }
 
-async function loadSubject(subjectSlug: string): Promise<SubjectSummary> {
-  const subject = await contentApi.findSubjectBySlug(subjectSlug);
-  if (!subject) {
-    throw notFound({
-      message: "This subject doesn't exist.",
-      back: { to: CONTENT_PATH, label: "Back to Subjects" },
-    });
-  }
-  return subject;
+// The subject is fetched before its set, and the set before a card, so a 404
+// can say which one is missing and link back to the one it was in.
+
+function loadSubject(subjectSlug: string): Promise<SubjectSummary> {
+  return or404(contentService.getSubject(subjectSlug), noSubject);
 }
 
 async function loadSet(
@@ -75,17 +72,26 @@ async function loadSet(
   setSlug: string,
 ): Promise<{ subject: SubjectSummary; set: SetSummary }> {
   const subject = await loadSubject(subjectSlug);
-  const set = await contentApi.findSetBySlug(subject.id, setSlug);
-  if (!set) {
-    throw notFound({
-      message: `This set doesn't exist in ${subject.name}.`,
-      back: {
-        to: `${CONTENT_PATH}/${subject.slug}`,
-        label: `Back to ${subject.name}`,
-      },
-    });
-  }
+  const set = await or404(
+    contentService.getSet(subjectSlug, setSlug),
+    noSetIn(subject),
+  );
   return { subject, set };
+}
+
+const noSubject: NotFoundDetails = {
+  message: "This subject doesn't exist.",
+  back: { to: CONTENT_PATH, label: "Back to Subjects" },
+};
+
+function noSetIn(subject: SubjectSummary): NotFoundDetails {
+  return {
+    message: `This set doesn't exist in ${subject.name}.`,
+    back: {
+      to: `${CONTENT_PATH}/${subject.slug}`,
+      label: `Back to ${subject.name}`,
+    },
+  };
 }
 
 // /admin/content/:subjectSlug?q=&sort=&dir=, its edit page, and its New
@@ -98,7 +104,11 @@ export async function subjectLoader({
   const options = parseListQuery(new URL(request.url).searchParams, SET_SORTS);
   return {
     subject,
-    sets: await contentApi.listSets(subject.id, 1, options),
+    // 404s if the subject was deleted in between.
+    sets: await or404(
+      contentService.getSets(subject.slug, 1, options),
+      noSubject,
+    ),
     options,
   };
 }
@@ -116,7 +126,10 @@ export async function setLoader({
   return {
     subject,
     set,
-    cards: await contentApi.listCards(subject.id, set.id, 1),
+    cards: await or404(
+      contentService.getCards(subject.slug, set.slug, 1),
+      noSetIn(subject),
+    ),
   };
 }
 
@@ -129,19 +142,15 @@ export async function cardLoader({
     params.subjectSlug ?? "",
     params.setSlug ?? "",
   );
-  const card = await contentApi.getCard(
-    subject.id,
-    set.id,
-    params.cardId ?? "",
-  );
-  if (!card) {
-    throw notFound({
+  const card = await or404(
+    contentService.getCard(subject.slug, set.slug, params.cardId ?? ""),
+    {
       message: `This card doesn't exist in ${set.name}.`,
       back: {
         to: `${CONTENT_PATH}/${subject.slug}/${set.slug}`,
         label: `Back to ${set.name}`,
       },
-    });
-  }
+    },
+  );
   return { subject, set, card };
 }

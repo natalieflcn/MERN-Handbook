@@ -1,4 +1,5 @@
 import { useId, type MouseEvent, type ReactNode, type Ref } from "react";
+import { smallButton } from "../../../../components/ui/buttonStyles";
 import Pagination from "../../../../components/ui/Pagination";
 import Spinner from "../../../../components/ui/Spinner";
 import { plural } from "../../../dashboard/plural";
@@ -16,6 +17,8 @@ interface ListPanelProps {
     pageSize: number;
     itemCount: number;
     loading: boolean;
+    failed: boolean;
+    retry: () => void;
     onPage: (e: MouseEvent<HTMLButtonElement>) => void;
   };
   // True while a new search or sort loads: dims the rows as paging does,
@@ -101,6 +104,17 @@ function ListPanel({
           </div>
         )}
       </div>
+
+      {list.failed && (
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+          <p role="alert" className="text-[14px] text-red-0">
+            Couldn&apos;t load the list.
+          </p>
+          <button type="button" onClick={list.retry} className={smallButton}>
+            Try again
+          </button>
+        </div>
+      )}
 
       {list.pageCount > 1 && (
         <Pagination
