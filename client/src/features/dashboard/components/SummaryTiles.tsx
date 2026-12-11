@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import InfoTooltip from "../../../components/ui/InfoTooltip";
 import ScoreDonut from "../../../components/ui/ScoreDonut";
-import type { Overview, SubjectScore } from "../scores";
+import type { Overview, SubjectSummary } from "../types";
 import { rowButtonPrimary, rowButtonSecondary } from "./tableStyles";
 
 const tile = "rounded-[20px] border border-line-200 bg-surface-100 p-5";
@@ -65,7 +65,7 @@ function SubjectTile({
   subject,
 }: {
   label: string;
-  subject: SubjectScore | null;
+  subject: SubjectSummary | null;
 }) {
   return (
     <div className={`${tile} flex flex-col items-center text-center`}>
@@ -83,14 +83,14 @@ function SubjectTile({
       {subject && (
         <div className="flex gap-3 mt-2">
           <Link
-            to={`/study/${subject.subjectId}`}
+            to={`/study/${subject.subjectSlug}`}
             aria-label={`Study ${subject.name}`}
             className={rowButtonSecondary}
           >
             Study
           </Link>
           <Link
-            to={`/test/${subject.subjectId}`}
+            to={`/test/${subject.subjectSlug}`}
             aria-label={`Test ${subject.name}`}
             className={rowButtonPrimary}
           >

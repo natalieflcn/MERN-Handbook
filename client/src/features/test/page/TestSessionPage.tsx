@@ -10,11 +10,13 @@ import type { TestSessionData } from "../loaders";
 import { useTestSession } from "../hooks/useTestSession";
 import { useQuestionTimer } from "../hooks/useQuestionTimer";
 import { useLeaveWarning } from "../hooks/useLeaveWarning";
-import { getTestHistory, saveTestSession } from "../data/testHistory";
-import { latestScore } from "../trackRecord";
+import { useSaveTest } from "../hooks/useSaveTest";
 import type { TestResponse } from "../testSession";
 import QuestionTimer from "../components/QuestionTimer";
 import TestResults from "../components/TestResults";
+
+const UNSAVED_WARNING =
+  "This test hasn't been saved yet. Continue and lose your results?";
 
 // /test/:subjectSlug/:setSlug/session?timer=N — the test itself, then its
 // results. The loader has already checked the set and read the timer.
@@ -68,37 +70,30 @@ function TestRun({
   timerSeconds: number;
   onRetake: () => void;
 }) {
-  const test = useTestSession(cards, (state, startedAt, endedAt) => {
-    saveTestSession({
-      subjectId: subject.slug,
-      setId: set.slug,
-      timerSeconds,
-      startedAt,
-      endedAt,
-      responses: state.responses.map((r) => {
-        const card = cards.find((c) => c.id === r.cardId)!;
-        return { ...r, question: card.question, answer: card.answer };
-      }),
-    });
+  const saving = useSaveTest(subject.slug, set.slug);
+  const test = useTestSession(cards, ({ responses }, startedAt, endedAt) => {
+    void saving.save({ timerSeconds, startedAt, endedAt, responses });
   });
-
-  // The score of the last attempt before this one, for the results to
-  // compare with. Read once, before this attempt is saved; a retake
-  // remounts TestRun, so it then reads the attempt just finished.
-  const [previousScore] = useState(() =>
-    latestScore(getTestHistory(), set.slug),
-  );
 
   // Shown (and announced) after a question expires, until the next grade.
   // The visible copy also fades out on its own, gone after 3 seconds.
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Leaving mid-test throws the attempt away, so the page asks first. Once
-  // the results show, the attempt is saved and leaving is safe.
+  // Leaving before the test is saved throws it away, so the page asks
+  // first: during the test, while it saves, and if saving fails.
   useLeaveWarning(
-    !test.finished,
-    "End this session? Your peformance during this test won't be saved.",
+    saving.status !== "saved",
+    test.finished
+      ? UNSAVED_WARNING
+      : "End this session? Your performance during this test won't be saved.",
   );
+
+  // A retake starts over, so it also throws away an unsaved test.
+  function retake() {
+    if (saving.status === "saving") return;
+    if (saving.status === "failed" && !window.confirm(UNSAVED_WARNING)) return;
+    onRetake();
+  }
 
   const header = (
     <header>
@@ -116,12 +111,13 @@ function TestRun({
       <TestResults
         header={header}
         results={test.results}
-        previousScore={previousScore}
+        saving={saving}
+        onRetrySave={saving.retry}
         cardsById={test.cardsById}
         timerSeconds={timerSeconds}
         subject={subject}
         set={set}
-        onRetake={onRetake}
+        onRetake={retake}
       />
     );
   }

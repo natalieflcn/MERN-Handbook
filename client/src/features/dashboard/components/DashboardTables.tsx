@@ -2,10 +2,10 @@ import { Link } from "react-router";
 import ScoreDonut from "../../../components/ui/ScoreDonut";
 import {
   NEEDS_REVIEW_BELOW,
-  type SetScore,
+  type SetRef,
   type SubjectScore,
   type TestedSet,
-} from "../scores";
+} from "../types";
 import { plural } from "../plural";
 import DashboardPanel, { Columns, WhenCell } from "./DashboardPanel";
 import {
@@ -16,18 +16,18 @@ import {
 } from "./tableStyles";
 
 // A subject's name, linking to its sets in Study.
-function SubjectLink({ id, name }: { id: string; name: string }) {
+function SubjectLink({ slug, name }: { slug: string; name: string }) {
   return (
-    <Link to={`/study/${id}`} className={textLink}>
+    <Link to={`/study/${slug}`} className={textLink}>
       {name}
     </Link>
   );
 }
 
 // A set's name, linking to its overview page in Study.
-function SetLink({ set }: { set: SetScore }) {
+function SetLink({ set }: { set: SetRef }) {
   return (
-    <Link to={`/study/${set.subjectId}/${set.setId}`} className={textLink}>
+    <Link to={`/study/${set.subjectSlug}/${set.setSlug}`} className={textLink}>
       {set.name}
     </Link>
   );
@@ -59,7 +59,7 @@ export function SubjectOverview({ subjects }: { subjects: SubjectScore[] }) {
       {subjects.map((s) => (
         <tr key={s.subjectId}>
           <th scope="row" className={`${cell} text-left font-semibold`}>
-            <SubjectLink id={s.subjectId} name={s.name} />
+            <SubjectLink slug={s.subjectSlug} name={s.name} />
           </th>
           <td className={cell}>
             <ScoreDonut score={s.score} size="sm" />
@@ -117,11 +117,11 @@ function SetsWithActions({
       }
     >
       {sets.map((s) => {
-        const path = `${s.subjectId}/${s.setId}`;
+        const path = `${s.subjectSlug}/${s.setSlug}`;
         return (
           <tr key={s.setId}>
             <td className={cell}>
-              <SubjectLink id={s.subjectId} name={s.subjectName} />
+              <SubjectLink slug={s.subjectSlug} name={s.subjectName} />
             </td>
             <th scope="row" className={`${cell} text-left font-semibold`}>
               <SetLink set={s} />
@@ -205,7 +205,7 @@ export function MasteredSets({ sets }: { sets: TestedSet[] }) {
       {sets.map((s) => (
         <tr key={s.setId}>
           <td className={cell}>
-            <SubjectLink id={s.subjectId} name={s.subjectName} />
+            <SubjectLink slug={s.subjectSlug} name={s.subjectName} />
           </td>
           <th scope="row" className={`${cell} text-left font-semibold`}>
             <SetLink set={s} />

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import SummaryTiles from "./SummaryTiles";
 import { overview, subjectScore } from "./fixtures";
-import type { Overview } from "../scores";
+import type { Overview } from "../types";
 
 const setup = (data: Overview) =>
   render(
@@ -47,7 +47,7 @@ describe("SummaryTiles", () => {
   it("shows each subject's average score under its name", () => {
     setup(
       overview({
-        strongest: subjectScore({ subjectId: "react", name: "React.js", score: 90 }),
+        strongest: subjectScore({ subjectSlug: "react", name: "React.js", score: 90 }),
         weakest: subjectScore({ score: 48 }),
       }),
     );

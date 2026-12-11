@@ -8,7 +8,7 @@ Stable facts and domain rules are in [project-overview.md](project-overview.md).
 
 The frontend UI and the whole backend API were finished at `7af7bf4`. **We're now connecting the frontend to the API. Done: auth, Account Settings, Study, and Test Mode's content. ** Commit `4c4d21c` (pushed) holds only the server changes and the deleted files, because Claude had staged the deletions with `git rm` and VS Code commits only what's staged. The rest of the client work was still uncommitted when this was written.
 
-**Next: connect Test Mode's results and history** (Claude suggested it; the user hasn't said go). Then the student Dashboard, then the admin pages (content, Users, admin Dashboard). After that, the order given to the user: add real content, final testing, deploy.
+**Test Mode's results and history are now connected too** (2026-12-11; the "For Test Mode" list below is done, except that `testHistory.ts` and `studyHistory.ts` stay, as types only, until the admin pages are connected). **The student Dashboard is connected too** (`dashboard/services/dashboardService.ts`, `types.ts`; `scores.ts` and `scores.test.ts` now only serve the mock admin students, so delete them with the admin Users mocks). **Next:** then the admin pages (content, Users, admin Dashboard). After that, the order given to the user: add real content, final testing, deploy.
 
 For Test Mode:
 - Add `features/test/services/testService.ts` for `POST`/`GET …/test-sessions`, `GET …/test-sessions/:id` and `GET …/track-record`. Replace `features/test/data/testHistory.ts`, `data/attemptsApi.ts` and the calculations in `trackRecord.ts` that the API now does. Users: `test/loaders.ts`, `TestSessionPage.tsx` (save, and the previous score), `TestHistory.tsx` (its `setId` prop is really the set's **slug**, a stopgap).
@@ -16,7 +16,7 @@ For Test Mode:
 - API names: `expiredCount` / `questionCount` (frontend: `expired` / `total`); lists send `pagination` + `data.data`; dates are ISO text (frontend: epoch ms). `POST` takes `timerSeconds`, `startedAt`, `endedAt`, `responses: [{ cardId, grade, expired, clockMs }]`; the server copies the question text.
 - Decide what happens when saving a test fails: unlike a study session, a lost test matters, so offer a retry.
 
-**Before connecting `/dashboard` or admin pages:** loaders run *before* the route guards, so a guest opening one gets a 401, which `RouteError` would show as "Couldn't Load" instead of sending them to `/login`. Handle it (e.g. `redirect("/login")` on a 401 in those loaders).
+**Guests and loaders:** loaders run before the route guards, so a guest's fails with a 401. The fix is an `errorElement` *inside* the guard (`/dashboard` in `StudentRoutes`; `/test` and `/admin` already had one), so `RequireRole` still redirects to `/login`.
 
 For the rest:
 - Dashboards send `testTimes` / `studyTimes`; the frontend turns those into calendars and streaks, because it knows the time zone.
@@ -68,7 +68,7 @@ Earlier:
 
 ## Open items
 
-1. **Untested.** The whole server has no automated tests; the testing plan's backend phases (6–12) are due, with an independent review for login/permissions and saving tests. The user was asked and chose to connect the frontend first. Most newly connected client code has none either (the auth pages and Account Settings do, 37 tests): the Study pages and session, Test pages, services, `RouteError`'s Try again, `NavigationProgress`. Claude checked auth and Study by script against a real server on a temporary database.
+1. **Untested.** The whole server has no automated tests; the testing plan's backend phases (6–12) are due, with an independent review for login/permissions and saving tests. The user was asked and chose to connect the frontend first. Most newly connected client code has none either (the auth pages and Account Settings do, 37 tests): the Study pages and session, Test pages, services, `RouteError`'s Try again, `NavigationProgress`, and Test Mode's results and history (`testService`, `useSaveTest`'s failed save and retry, `TestHistory`'s load errors; connected 2026-12-11, checked only by script), and the Dashboard's loader and page (`Dashboard.test.tsx` was deleted; script check only). Claude checked auth and Study by script against a real server on a temporary database.
 2. **At deployment:** `NODE_ENV=production`; a new `JWT_SECRET`; `VITE_API_URL` set in the host's settings (otherwise the site calls localhost); `trust proxy`; frontend and API on one site for the cookies; real email; a way to create the first admin (the seed refuses to run in production); README instructions.
 3. Consider rate limiting by user, since a class may share one IP address.
 4. The seed has no test history, so Dashboards will be empty until a student takes a test. Not raised with the user.
@@ -102,4 +102,4 @@ The roadmap has no boxes ticked, even for built work, so don't use it as a statu
 
 2026-12-11, uncommitted on top of `7af7bf4`:
 - `client/`: `tsc`, `lint` and `vite build` **pass**. The last run of the affected tests had 890, with 1 failure (the "Average Score" text), fixed since. The full suite hasn't been run since Study was connected.
-- `server/`: `tsc` **passes**. All 9 migrations have run on the local `handbook` database.
+- `server/`: `tsc` **passes**. All 10 migrations have run on the local `handbook` database. Migration 010 stops a retried save from creating a duplicate test: one test per student per start time (user).

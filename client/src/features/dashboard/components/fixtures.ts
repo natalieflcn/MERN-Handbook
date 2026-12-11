@@ -1,4 +1,4 @@
-import type { Overview, SubjectScore, TestedSet } from "../scores";
+import type { Overview, SubjectScore, TestedSet } from "../types";
 
 // Small hand-made dashboard data for the component tests, so each test
 // states exactly the case it needs instead of relying on the seeds.
@@ -8,13 +8,13 @@ export const DEC_5 = new Date(2026, 11, 5, 11, 19).getTime();
 
 export function testedSet(overrides: Partial<TestedSet> = {}): TestedSet {
   return {
-    subjectId: "javascript",
+    subjectSlug: "javascript",
     subjectName: "JavaScript",
-    setId: "js-closures",
+    setId: "1",
+    setSlug: "js-closures",
     name: "Closures",
     score: 50,
     attempts: 2,
-    mastered: 3,
     lastTestedAt: DEC_5,
     lastStudiedAt: DEC_5,
     ...overrides,
@@ -23,12 +23,12 @@ export function testedSet(overrides: Partial<TestedSet> = {}): TestedSet {
 
 export function subjectScore(overrides: Partial<SubjectScore> = {}): SubjectScore {
   const best = testedSet({ score: 90, name: "Closures" });
-  const weakest = testedSet({ setId: "js-promises", name: "Promises", score: 40 });
+  const weakest = testedSet({ setId: "2", setSlug: "js-promises", name: "Promises", score: 40 });
   return {
-    subjectId: "javascript",
+    subjectId: "1",
+    subjectSlug: "javascript",
     name: "JavaScript",
     score: 65,
-    sets: [best, weakest],
     best,
     weakest,
     lastTestedAt: DEC_5,
@@ -43,7 +43,7 @@ export function overview(overrides: Partial<Overview> = {}): Overview {
     testsTaken: 4,
     questionsAnswered: 40,
     questionsMastered: 12,
-    strongest: subjectScore({ subjectId: "react", name: "React.js" }),
+    strongest: subjectScore({ subjectSlug: "react", name: "React.js" }),
     weakest: subjectScore(),
     ...overrides,
   };

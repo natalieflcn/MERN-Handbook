@@ -3,11 +3,10 @@ import type { StudySessionRecord } from "../study/data/studyHistory";
 import type { TestSessionRecord } from "../test/data/testHistory";
 import { testScore } from "../test/testSession";
 
-// The dashboard's score calculations: plain functions over the content and
-// the student's history (both newest first, as getTestHistory and
-// getStudyHistory return them). Scores are whole percents (see testScore).
-// A set's score is its latest attempt, so improving on a set shows straight
-// away; older attempts stay in its Test History.
+// Score calculations for the admin pages' mock students (see
+// mockStudentActivity), over mock content and history, newest first. The
+// student Dashboard uses the API instead, so this file and its test can be
+// deleted once the admin pages do too.
 
 // Sets scoring below this are listed under Needs Review: the two red score
 // bands (see scoreTone).

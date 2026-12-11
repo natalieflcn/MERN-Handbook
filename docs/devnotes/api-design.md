@@ -190,14 +190,14 @@ The API enforces the limit of 30 cards per set.
 
 ### test_sessions
 
-| Column                     | Rules                                                      |
-| -------------------------- | ---------------------------------------------------------- |
-| `id`                       |                                                            |
-| `user_id`                  | References `users`; deleted with user                      |
-| `set_id`                   | Optional; references `sets`; emptied if the set is deleted |
-| `subject_name`, `set_name` | Copied when the test is saved                              |
-| `timer_seconds`            | 10–300                                                     |
-| `started_at`, `ended_at`   | Can't end before it starts                                 |
+| Column                     | Rules                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`                       |                                                                                                                   |
+| `user_id`                  | References `users`; deleted with user                                                                             |
+| `set_id`                   | Optional; references `sets`; emptied if the set is deleted                                                        |
+| `subject_name`, `set_name` | Copied when the test is saved                                                                                     |
+| `timer_seconds`            | 10–300                                                                                                            |
+| `started_at`, `ended_at`   | Can't end before it starts; a student's `started_at` values are unique, so retrying a save can't duplicate a test |
 
 ### test_responses
 

@@ -1,22 +1,11 @@
-import { SUBJECTS } from "../study/data/mockStudyData";
-import { getStudyHistory } from "../study/data/studyHistory";
-import { getTestHistory } from "../test/data/testHistory";
-import {
-  getMasteredSets,
-  getNeedsReview,
-  getOverview,
-  getSubjectScores,
-  getTestedSets,
-  type Overview,
-  type SubjectScore,
-  type TestedSet,
-} from "./scores";
 import {
   getActivityWeeks,
   getStreaks,
   type ActivityDay,
   type Streaks,
 } from "./activity";
+import * as dashboardService from "./services/dashboardService";
+import type { Dashboard } from "./types";
 
 // One activity calendar: its grid and its streaks.
 export interface Activity {
@@ -24,15 +13,14 @@ export interface Activity {
   streaks: Streaks;
 }
 
-// In the page's order, top to bottom.
-export interface DashboardData {
-  overview: Overview;
+// The calendars are worked out here rather than on the server, because
+// only the browser knows the student's time zone.
+export interface DashboardData extends Omit<
+  Dashboard,
+  "studyTimes" | "testTimes"
+> {
   study: Activity;
   tests: Activity;
-  subjects: SubjectScore[];
-  needsReview: TestedSet[];
-  masteredSets: TestedSet[];
-  testedSets: TestedSet[];
 }
 
 function activity(timestamps: number[], now: number): Activity {
@@ -42,29 +30,15 @@ function activity(timestamps: number[], now: number): Activity {
   };
 }
 
-// /dashboard — everything the page shows, worked out from the student's
-// test and study history. A loader re-runs on every visit, so a test or
-// study session finished since the last visit is counted. With the backend
-// this becomes one request, like GET /api/dashboard.
-export function dashboardLoader(): DashboardData {
-  const tests = getTestHistory();
-  const studySessions = getStudyHistory();
+// /dashboard — everything the page shows. A loader re-runs on every visit,
+// so a test or study session finished since the last visit is counted.
+export async function dashboardLoader(): Promise<DashboardData> {
+  const { studyTimes, testTimes, ...scores } =
+    await dashboardService.getDashboard();
   const now = Date.now();
-
-  const subjects = getSubjectScores(SUBJECTS, tests, studySessions);
   return {
-    overview: getOverview(subjects, tests),
-    study: activity(
-      studySessions.map((s) => s.endedAt),
-      now,
-    ),
-    tests: activity(
-      tests.map((t) => t.endedAt),
-      now,
-    ),
-    subjects,
-    needsReview: getNeedsReview(subjects),
-    masteredSets: getMasteredSets(subjects),
-    testedSets: getTestedSets(subjects),
+    ...scores,
+    study: activity(studyTimes, now),
+    tests: activity(testTimes, now),
   };
 }

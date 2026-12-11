@@ -2,7 +2,7 @@ import { useId } from "react";
 import ScoreBar from "../../../components/ui/ScoreBar";
 import ScoreDonut from "../../../components/ui/ScoreDonut";
 import { formatDuration } from "../../study/formatDuration";
-import type { TrackRecord } from "../trackRecord";
+import type { TrackRecord } from "../types";
 import ScoringInfo from "./ScoringInfo";
 
 // Made-up numbers drawn blurred behind the "No attempts yet" message, so the

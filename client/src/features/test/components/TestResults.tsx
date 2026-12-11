@@ -1,19 +1,21 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { FiArrowDown, FiArrowUp } from "react-icons/fi";
 import ButtonLink from "../../../components/ui/ButtonLink";
-import { buttonClass } from "../../../components/ui/buttonStyles";
+import { buttonClass, smallButton } from "../../../components/ui/buttonStyles";
 import ScoreDonut from "../../../components/ui/ScoreDonut";
 import { GRADE_OPTIONS, gradeOption } from "../../study/grades";
 import { formatDuration } from "../../study/formatDuration";
 import type { Flashcard, FlashcardSet, SubjectRef } from "../../study/types";
 import type { TestResponse, TestResults as Results } from "../testSession";
+import type { SaveState } from "../hooks/useSaveTest";
 import ScoringInfo from "./ScoringInfo";
 
 interface TestResultsProps {
   header: ReactNode;
   results: Results;
-  // The last attempt's score at this set, or null if this was the first.
-  previousScore: number | null;
+  saving: SaveState;
+  // Tries to save the test again; resolves to whether it worked.
+  onRetrySave: () => Promise<boolean>;
   cardsById: Map<string, Flashcard>;
   timerSeconds: number;
   subject: SubjectRef;
@@ -30,7 +32,8 @@ const panel = "rounded-[20px] border border-line-200 bg-surface-100 p-5 sm:p-6";
 function TestResults({
   header,
   results,
-  previousScore,
+  saving,
+  onRetrySave,
   cardsById,
   timerSeconds,
   subject,
@@ -48,6 +51,12 @@ function TestResults({
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
+
+  // The Try again button disappears once it works, so focus moves back to
+  // the heading.
+  async function retrySave() {
+    if (await onRetrySave()) headingRef.current?.focus();
+  }
 
   // Times are time on the clock: reading answers and grading don't count.
   const stats = [
@@ -87,8 +96,31 @@ function TestResults({
         </h2>
         <p className="mt-2 text-muted-100">
           {results.total} {results.total === 1 ? "question" : "questions"},{" "}
-          {timerSeconds}s each. Your results have been saved.
+          {timerSeconds}s each.{" "}
+          <span aria-live="polite">
+            {saving.status === "saved"
+              ? "Your results have been saved."
+              : saving.status === "saving"
+                ? "Saving your results…"
+                : ""}
+          </span>
         </p>
+        {saving.error !== null && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-edge bg-red-tint p-4">
+            <div role="alert" className="text-[15px] text-red-0">
+              <p className="font-semibold">Your test wasn&apos;t saved.</p>
+              <p className="mt-0.5 text-[14px]">{saving.error}</p>
+            </div>
+            <button
+              type="button"
+              onClick={retrySave}
+              aria-disabled={saving.status === "saving" || undefined}
+              className={smallButton}
+            >
+              {saving.status === "saving" ? "Trying again…" : "Try again"}
+            </button>
+          </div>
+        )}
         <div className="mt-6 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6">
           <div className="flex flex-col items-center text-center">
             {/* The label and the ⓘ are centered as one group. The button's
@@ -101,7 +133,9 @@ function TestResults({
             <div className="mt-1">
               <ScoreDonut score={results.score} size="lg" />
             </div>
-            <ScoreChange score={results.score} previous={previousScore} />
+            {saving.status === "saved" && (
+              <ScoreChange change={saving.change} />
+            )}
           </div>
 
           <dl className="grid grid-cols-2 gap-3">
@@ -144,7 +178,15 @@ function TestResults({
       />
 
       <div className="mt-2 flex flex-wrap gap-3 lg:col-span-2">
-        <button type="button" onClick={onRetake} className={buttonClass()}>
+        <button
+          type="button"
+          onClick={onRetake}
+          aria-disabled={saving.status === "saving" || undefined}
+          className={buttonClass(
+            "primary",
+            "aria-disabled:cursor-default aria-disabled:opacity-40",
+          )}
+        >
           Retake test
         </button>
         <ButtonLink
@@ -163,22 +205,15 @@ function TestResults({
 
 // The score against the last attempt at this set: "+12 points" in green,
 // "−8 points" in red, with an arrow so the direction isn't color alone.
-function ScoreChange({
-  score,
-  previous,
-}: {
-  score: number;
-  previous: number | null;
-}) {
+function ScoreChange({ change }: { change: number | null }) {
   const line = "mt-2 text-[13px] text-muted-200";
-  if (previous === null) return <p className={line}>First attempt</p>;
+  if (change === null) return <p className={line}>First attempt</p>;
 
-  const diff = score - previous;
-  if (diff === 0) return <p className={line}>Same as last attempt</p>;
+  if (change === 0) return <p className={line}>Same as last attempt</p>;
 
-  const up = diff > 0;
+  const up = change > 0;
   const Arrow = up ? FiArrowUp : FiArrowDown;
-  const points = Math.abs(diff) === 1 ? "point" : "points";
+  const points = Math.abs(change) === 1 ? "point" : "points";
   return (
     <p className="mt-2">
       <span
@@ -186,7 +221,7 @@ function ScoreChange({
       >
         <Arrow aria-hidden="true" />
         {up ? "+" : "−"}
-        {Math.abs(diff)} {points}
+        {Math.abs(change)} {points}
       </span>
       <span className="block text-[13px] text-muted-200">vs. last attempt</span>
     </p>

@@ -111,7 +111,7 @@ export function contentLoaders(basePath: string) {
     return { ...data, cards };
   }
 
-  return { subjectLoader, setLoader, setOverviewLoader, sessionLoader };
+  return { subjectLoader, setLoader, setOverviewLoader, sessionLoader, noSet };
 }
 
 // Searching and sorting a list only changes the URL's ?q=&sort=&dir=, and
@@ -129,7 +129,7 @@ export function shouldRevalidate({
 
 // Turns the API's 404 into our Not Found page. Other errors are left alone,
 // and RouteError shows them.
-async function or404<T>(
+export async function or404<T>(
   response: Promise<T>,
   details: NotFoundDetails,
 ): Promise<T> {

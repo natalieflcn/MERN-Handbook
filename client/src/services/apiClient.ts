@@ -32,6 +32,9 @@ interface Options {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   // Sent as JSON.
   body?: object;
+  // On a 401, only throw: don't make the user a guest, which would leave
+  // the page they're on.
+  stayOnLoggedOut?: boolean;
 }
 
 // Sends a request and returns the JSON the API responds with, or undefined
@@ -41,7 +44,7 @@ interface Options {
 // match docs/devnotes/api-design.md.
 export async function request<T>(
   path: string,
-  { method = "GET", body }: Options = {},
+  { method = "GET", body, stayOnLoggedOut = false }: Options = {},
 ): Promise<T> {
   let response: Response;
   try {
@@ -65,7 +68,7 @@ export async function request<T>(
   const json = await response.json().catch(() => null);
 
   if (!response.ok || json === null) {
-    if (response.status === 401) handleLoggedOut();
+    if (response.status === 401 && !stayOnLoggedOut) handleLoggedOut();
     throw new ApiError(
       json?.message ?? "Something went wrong. Please try again.",
       response.status,

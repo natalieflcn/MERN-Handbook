@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import Page from "./Page";
 import { RequireRole } from "./guards";
+import RouteError from "./RouteError";
 import { testRoute } from "../features/test/testRoute";
 import Dashboard from "../features/dashboard/page/Dashboard";
 import { dashboardLoader } from "../features/dashboard/loader";
@@ -13,13 +14,21 @@ const StudentRoutes: RouteObject[] = [
     element: <RequireRole role="student" />,
     children: [
       {
-        path: "dashboard",
-        loader: dashboardLoader,
-        element: (
-          <Page title="Dashboard">
-            <Dashboard />
-          </Page>
-        ),
+        // Loaders run before RequireRole, so a guest's fails with a 401.
+        // Showing the error in here, inside RequireRole, lets it send
+        // them to /login instead.
+        errorElement: <RouteError />,
+        children: [
+          {
+            path: "dashboard",
+            loader: dashboardLoader,
+            element: (
+              <Page title="Dashboard">
+                <Dashboard />
+              </Page>
+            ),
+          },
+        ],
       },
       testRoute,
       {

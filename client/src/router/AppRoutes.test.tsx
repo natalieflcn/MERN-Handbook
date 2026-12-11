@@ -14,6 +14,7 @@ import { AuthContext, type User } from "../features/auth/AuthContext";
 import { STUDENT } from "../test/renderWithProviders";
 import AppRouter from "./AppRouter";
 import * as authApi from "../features/auth/mockUsersApi";
+import * as dashboardService from "../features/dashboard/services/dashboardService";
 import * as contentApi from "../features/content/contentApi";
 
 // AppRouter's own route tree (the real layouts, guards, pages and loaders)
@@ -80,6 +81,22 @@ beforeEach(() => {
   contentApi.resetMockContent();
   authApi.resetMockAccounts();
   authApi.seedMockUsers();
+  vi.spyOn(dashboardService, "getDashboard").mockResolvedValue({
+    overview: {
+      average: null,
+      testsTaken: 0,
+      questionsAnswered: 0,
+      questionsMastered: 0,
+      strongest: null,
+      weakest: null,
+    },
+    studyTimes: [],
+    testTimes: [],
+    subjects: [],
+    needsReview: [],
+    masteredSets: [],
+    testedSets: [],
+  });
 });
 
 const path = (router: { state: { location: { pathname: string } } }) =>

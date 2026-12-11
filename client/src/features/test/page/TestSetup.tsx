@@ -184,7 +184,9 @@ function TestSetup() {
       {/* Spans both columns: as wide as the form's column and the track
           record together. */}
       <TestHistory
-        setId={set.slug}
+        key={set.id}
+        subjectSlug={subject.slug}
+        setSlug={set.slug}
         history={history}
         className="xl:col-span-2"
       />

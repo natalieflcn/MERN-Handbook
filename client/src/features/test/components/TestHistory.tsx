@@ -11,10 +11,9 @@ import Pagination from "../../../components/ui/Pagination";
 import { scoreTone } from "../../../components/ui/scoreTone";
 import { GRADE_OPTIONS } from "../../study/grades";
 import { formatDuration } from "../../study/formatDuration";
-import type { TestResponseRecord } from "../data/testHistory";
-import { fetchAttemptPage, fetchAttemptResponses } from "../data/attemptsApi";
+import * as testService from "../services/testService";
 import Spinner from "../../../components/ui/Spinner";
-import type { Attempt, AttemptPage } from "../trackRecord";
+import type { Attempt, AttemptPage, AttemptResponse } from "../types";
 import ScoringInfo from "./ScoringInfo";
 import {
   formatTakenDate,
@@ -25,7 +24,7 @@ import {
 const cell = "px-4 py-3";
 const headCell = `${cell} text-left font-mono text-[12px] font-normal tracking-[0.08em] text-muted-200`;
 
-// /test/:subjectId/:setId — every attempt at this set, newest first, ten to
+// /test/:subjectSlug/:setSlug — every attempt at this set, newest first, ten to
 // a page, below the form and the track record. Each row can open that
 // attempt's grades. On phones the table scrolls sideways inside its panel
 // instead of squeezing its columns.
@@ -35,17 +34,21 @@ const headCell = `${cell} text-left font-mono text-[12px] font-normal tracking-[
 // isn't in the URL. Coming back from a test remounts this (a new URL), so
 // it starts again from the loader's page 1, which holds the new attempt.
 function TestHistory({
-  setId,
+  subjectSlug,
+  setSlug,
   history,
   className = "",
 }: {
-  setId: string;
+  subjectSlug: string;
+  setSlug: string;
   history: AttemptPage;
   className?: string;
 }) {
   const headingId = useId();
   const [shown, setShown] = useState(history);
   const [loading, setLoading] = useState(false);
+  // True if the last page asked for couldn't be fetched.
+  const [failed, setFailed] = useState(false);
   // Counts requests, so a slow answer to an earlier click can't replace
   // the page from a later one.
   const latestRequest = useRef(0);
@@ -55,9 +58,15 @@ function TestHistory({
     const page = Number(e.currentTarget.dataset.page);
     const request = ++latestRequest.current;
     setLoading(true);
-    const next = await fetchAttemptPage(setId, page);
-    if (request !== latestRequest.current) return;
-    setShown(next);
+    setFailed(false);
+    try {
+      const next = await testService.getAttempts(subjectSlug, setSlug, page);
+      if (request !== latestRequest.current) return;
+      setShown(next);
+    } catch {
+      if (request !== latestRequest.current) return;
+      setFailed(true);
+    }
     setLoading(false);
   }
 
@@ -129,11 +138,27 @@ function TestHistory({
               </thead>
               <tbody>
                 {attempts.map((a) => (
-                  <AttemptRow key={a.id} attempt={a} />
+                  <AttemptRow
+                    key={a.id}
+                    attempt={a}
+                    fetchResponses={() =>
+                      testService.getAttemptResponses(
+                        subjectSlug,
+                        setSlug,
+                        a.id,
+                      )
+                    }
+                  />
                 ))}
               </tbody>
             </table>
           </div>
+
+          {failed && (
+            <p role="alert" className="mt-4 text-right text-[14px] text-red-0">
+              Couldn&apos;t load that page. Please try again.
+            </p>
+          )}
 
           {pageCount > 1 && (
             <Pagination
@@ -149,7 +174,13 @@ function TestHistory({
   );
 }
 
-function AttemptRow({ attempt: a }: { attempt: Attempt }) {
+function AttemptRow({
+  attempt: a,
+  fetchResponses,
+}: {
+  attempt: Attempt;
+  fetchResponses: () => Promise<AttemptResponse[]>;
+}) {
   const date = formatTakenDate(a.endedAt);
   const time = formatTakenTime(a.endedAt);
 
@@ -174,15 +205,19 @@ function AttemptRow({ attempt: a }: { attempt: Attempt }) {
         <Change change={a.change} />
       </td>
       <td
-        className={`${cell} ${a.expired > 0 ? "text-red-50" : "text-muted-200"}`}
+        className={`${cell} ${a.expiredCount > 0 ? "text-red-50" : "text-muted-200"}`}
       >
-        {a.expired} of {a.total}
+        {a.expiredCount} of {a.questionCount}
       </td>
       <td className={`${cell} font-mono text-light-200`}>
         {formatDuration(a.clockMs)}
       </td>
       <td className={`${cell} text-right`}>
-        <AttemptResults attempt={a} label={`${date}, ${time}`} />
+        <AttemptResults
+          attempt={a}
+          fetchResponses={fetchResponses}
+          label={`${date}, ${time}`}
+        />
       </td>
     </tr>
   );
@@ -227,7 +262,7 @@ interface Group {
   badge: ReactNode;
   // Read before the keyword, e.g. "Grade 1".
   srPrefix?: string;
-  questions: TestResponseRecord[];
+  questions: AttemptResponse[];
 }
 
 const EXPIRED_CHIP = "border-red-edge bg-red-tint text-red-0";
@@ -235,7 +270,7 @@ const EXPIRED_CHIP = "border-red-edge bg-red-tint text-red-0";
 // Worst first: expired, then grades 1 to 4. An expired question is stored
 // as a 1, so grade 1 only holds the ones actually answered. Empty groups
 // are left out.
-function groupResponses(responses: readonly TestResponseRecord[]): Group[] {
+function groupResponses(responses: readonly AttemptResponse[]): Group[] {
   const expired: Group = {
     key: "expired",
     title: "Expired",
@@ -269,30 +304,42 @@ const questions = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
 // A closed dialog is empty: its contents render only while it's open, so
 // ten rows don't keep ten question lists in the page. The questions are
 // fetched the first time it opens (a spinner shows while they load) and
-// kept, so opening it again is instant.
+// kept, so opening it again is instant. If that fails, the dialog offers
+// to try again.
 function AttemptResults({
   attempt: a,
+  fetchResponses,
   label,
 }: {
   attempt: Attempt;
+  fetchResponses: () => Promise<AttemptResponse[]>;
   label: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
-  const [responses, setResponses] = useState<
-    readonly TestResponseRecord[] | null
-  >(null);
-  // Set on the first open, so a second click while loading doesn't fetch
+  const [responses, setResponses] = useState<AttemptResponse[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  // Set while loading and once loaded, so opening it again doesn't fetch
   // again.
   const requested = useRef(false);
 
-  async function openResults() {
-    dialogRef.current?.showModal();
-    setOpen(true);
+  async function loadResponses() {
     if (requested.current) return;
     requested.current = true;
-    setResponses(await fetchAttemptResponses(a.id));
+    setFailed(false);
+    try {
+      setResponses(await fetchResponses());
+    } catch {
+      requested.current = false;
+      setFailed(true);
+    }
+  }
+
+  function openResults() {
+    dialogRef.current?.showModal();
+    setOpen(true);
+    void loadResponses();
   }
 
   return (
@@ -314,6 +361,8 @@ function AttemptResults({
           <ResultsContent
             attempt={a}
             responses={responses}
+            failed={failed}
+            onRetry={loadResponses}
             titleId={titleId}
             onClose={() => dialogRef.current?.close()}
           />
@@ -329,11 +378,15 @@ function AttemptResults({
 function ResultsContent({
   attempt: a,
   responses,
+  failed,
+  onRetry,
   titleId,
   onClose,
 }: {
   attempt: Attempt;
-  responses: readonly TestResponseRecord[] | null;
+  responses: readonly AttemptResponse[] | null;
+  failed: boolean;
+  onRetry: () => void;
   titleId: string;
   onClose: () => void;
 }) {
@@ -349,13 +402,22 @@ function ResultsContent({
         <sup>{when.suffix}</sup>, {when.year} at {when.time}
       </h2>
       <p className="mt-1 text-[14px] text-muted-100">
-        {a.score}% · {questions(a.total)} · {formatDuration(a.clockMs)} on the
-        clock
+        {a.score}% · {questions(a.questionCount)} · {formatDuration(a.clockMs)}{" "}
+        on the clock
       </p>
 
       {/* A thin line between groups (divide-y), none above the first or
               below the last. */}
-      {responses === null ? (
+      {failed ? (
+        <div className="flex flex-col items-start gap-3 py-6">
+          <p role="alert" className="text-[15px] text-red-0">
+            Couldn&apos;t load these results.
+          </p>
+          <button type="button" onClick={onRetry} className={smallButton}>
+            Try again
+          </button>
+        </div>
+      ) : responses === null ? (
         <Spinner className="py-10" />
       ) : (
         <div className="mt-6 flex flex-col divide-y divide-line-200">
@@ -384,9 +446,10 @@ function ResultsContent({
               </div>
 
               <ul className="mt-2.5 flex flex-col gap-2">
-                {g.questions.map((r) => (
+                {g.questions.map((r, i) => (
                   <li
-                    key={r.cardId}
+                    // Not cardId, which is null for every deleted card.
+                    key={i}
                     className="flex items-center gap-3 rounded-xl bg-surface-200 px-3 py-2.5 text-[15px] text-light-0"
                   >
                     {/* The group's heading already says the grade. */}

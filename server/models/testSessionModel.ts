@@ -132,7 +132,8 @@ interface NewTest {
 }
 
 // Saves a test and its answers in one transaction, so a test can't be saved
-// without them. Returns the test's id.
+// without them. Returns the test's id. If it was already saved (the student
+// retried because the first reply never arrived), it isn't saved again.
 export async function createTest(test: NewTest): Promise<string> {
   // A transaction has to use one connection for all its queries.
   const client = await pool.connect();
@@ -144,6 +145,7 @@ export async function createTest(test: NewTest): Promise<string> {
          (user_id, set_id, subject_name, set_name, timer_seconds,
           started_at, ended_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (user_id, started_at) DO NOTHING
        RETURNING id`,
       [
         test.userId,
@@ -155,6 +157,17 @@ export async function createTest(test: NewTest): Promise<string> {
         test.endedAt,
       ],
     );
+    // No row came back, so this test is already saved.
+    if (rows.length === 0) {
+      const saved = await client.query<{ id: string }>(
+        `SELECT id
+         FROM test_sessions
+         WHERE user_id = $1 AND started_at = $2`,
+        [test.userId, test.startedAt],
+      );
+      await client.query("COMMIT");
+      return saved.rows[0].id;
+    }
     const testId = rows[0].id;
 
     for (const [index, response] of test.responses.entries()) {

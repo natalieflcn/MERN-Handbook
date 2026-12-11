@@ -1,27 +1,24 @@
 import type { LoaderFunctionArgs } from "react-router";
 import {
   contentLoaders,
+  or404,
   type SetData,
   type SetSessionData,
 } from "../study/page/loaders";
+import * as testService from "./services/testService";
 import { parseTimerSeconds } from "./testSession";
-import { getTestHistory } from "./data/testHistory";
-import {
-  getAttemptPage,
-  getTrackRecord,
-  type AttemptPage,
-  type TrackRecord,
-} from "./trackRecord";
+import type { AttemptPage, TrackRecord } from "./types";
 
 // The Test pages pick content by URL exactly like the Study pages, with
 // 404 links that stay under /test.
-const { subjectLoader, setLoader, sessionLoader } = contentLoaders("/test");
+const { subjectLoader, setLoader, sessionLoader, noSet } =
+  contentLoaders("/test");
 export { subjectLoader };
 
 export interface TestSetupData extends SetData {
   trackRecord: TrackRecord | null;
-  // The first page of the test history table, newest first. Later pages
-  // are fetched by the table itself (see fetchAttemptPage).
+  // The first page of the test history table, newest first. The table
+  // fetches later pages itself.
   history: AttemptPage;
 }
 
@@ -29,17 +26,19 @@ export interface TestSetupData extends SetData {
 // the track record and the first page of attempts. A loader re-runs on
 // every navigation here, so coming back from a finished test shows the new
 // attempt.
-// (The history is still mock data, kept by slug until it uses the API.)
 export async function testSetupLoader(
   args: LoaderFunctionArgs,
 ): Promise<TestSetupData> {
-  const data = await setLoader(args);
-  const tests = getTestHistory();
-  return {
-    ...data,
-    trackRecord: getTrackRecord(tests, data.set.slug),
-    history: getAttemptPage(tests, data.set.slug, 1),
-  };
+  const slugs = [args.params.subjectSlug!, args.params.setSlug!] as const;
+  const [data, trackRecord, history] = await or404(
+    Promise.all([
+      setLoader(args),
+      testService.getTrackRecord(...slugs),
+      testService.getAttempts(...slugs, 1),
+    ]),
+    noSet,
+  );
+  return { ...data, trackRecord, history };
 }
 
 export interface TestSessionData extends SetSessionData {
