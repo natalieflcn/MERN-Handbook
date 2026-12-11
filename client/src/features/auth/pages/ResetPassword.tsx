@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import ButtonLink from "../../../components/ui/ButtonLink";
-import * as authApi from "../authApi";
+import * as authService from "../services/authService";
 import { useAuthForm } from "../hooks/useAuthForm";
 import {
   MIN_PASSWORD_LENGTH,
@@ -21,7 +21,7 @@ const backToLogin = (
 
 // /reset-password?token=… — the page a reset email links to. The token
 // says which reset this is; without one the link is broken, so there's
-// nothing to submit. (Mock: try ?token=expired for the failure message.)
+// nothing to submit.
 function ResetPassword() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
@@ -51,7 +51,7 @@ function ResetForm({ token }: { token: string }) {
       password: validateNewPassword(v.password),
       confirmPassword: validateConfirmPassword(v.password, v.confirmPassword),
     }),
-    onSubmit: (v) => authApi.resetPassword(token, v.password),
+    onSubmit: (v) => authService.resetPassword(token, v.password),
   });
 
   if (form.succeeded) {

@@ -1,4 +1,4 @@
-import { useLoaderData } from "react-router";
+import { useOutletContext } from "react-router";
 import { useAuth } from "../../auth/useAuth";
 import type { SubjectsData } from "./loaders";
 import SubjectList from "../components/SubjectList";
@@ -8,7 +8,7 @@ import SubjectList from "../components/SubjectList";
 function StudyHome() {
   const { user } = useAuth();
   const isGuest = user === null;
-  const { subjects } = useLoaderData<SubjectsData>();
+  const { subjects } = useOutletContext<SubjectsData>();
 
   return (
     <>

@@ -1,4 +1,4 @@
-import type { StudentSummary, StudentTest } from "../../../auth/authApi";
+import type { StudentSummary, StudentTest } from "../../../auth/mockUsersApi";
 import type { StudentStats } from "../../../auth/mockStudentActivity";
 import type { Page } from "../../../content/types";
 import { formatLastActive } from "../lastActive";

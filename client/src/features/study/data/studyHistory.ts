@@ -1,6 +1,6 @@
 import { SUBJECTS } from "./mockStudyData";
 
-// Finished study sessions, in memory until the backend exists (Phase 6+).
+// Mock study sessions, for the Dashboard until it uses the API.
 // This is activity only, for the dashboard's study calendar: no grades are
 // kept, because Study Mode never feeds scores or assessment statistics.
 // Sessions left before the last card aren't recorded.
@@ -40,7 +40,7 @@ function seed(
 // Newest first. A run of recent days (a current streak), a longer run a few
 // weeks back (the longest streak), and some scattered days, including two
 // sessions on one day so the calendar shows a darker square.
-let history: StudySessionRecord[] = [
+const history: StudySessionRecord[] = [
   seed(0, 0, 1),
   seed(0, 1, 2),
   seed(1, 0, 3),
@@ -60,12 +60,4 @@ let history: StudySessionRecord[] = [
 
 export function getStudyHistory(): readonly StudySessionRecord[] {
   return history;
-}
-
-export function saveStudySession(
-  record: Omit<StudySessionRecord, "id">,
-): StudySessionRecord {
-  const saved = { ...record, id: crypto.randomUUID() };
-  history = [saved, ...history];
-  return saved;
 }

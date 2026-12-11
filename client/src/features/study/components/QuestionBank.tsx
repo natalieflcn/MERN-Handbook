@@ -3,8 +3,8 @@ import ButtonLink from "../../../components/ui/ButtonLink";
 import type { Flashcard } from "../types";
 
 // How many cards a guest sees on a set's overview. A sign-up nudge, not
-// access control: guests can still see every card by studying the set. With
-// a backend, the API sends guests only these cards.
+// access control: guests can still see every card by studying the set. The
+// API sends guests only these cards.
 export const GUEST_PREVIEW_COUNT = 3;
 
 interface QuestionBankProps {

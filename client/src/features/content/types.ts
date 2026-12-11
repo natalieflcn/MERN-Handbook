@@ -1,4 +1,5 @@
-import type { Flashcard, FlashcardSet, Subject } from "../study/types";
+import type { MockSet, MockSubject } from "../study/data/mockStudyData";
+import type { Flashcard } from "../study/types";
 
 // The most cards a set may hold, which keeps a Leitner session a
 // manageable length.
@@ -25,12 +26,12 @@ export type ContentStatus = "draft" | "published";
 //   style counters for new content.
 // - `slug`: the URL segment ("javascript"), made from the name. It changes
 //   when the name does, so the URL follows renames.
-export interface AdminSet extends FlashcardSet {
+export interface AdminSet extends MockSet {
   slug: string;
   status: ContentStatus;
 }
 
-export interface AdminSubject extends Omit<Subject, "sets"> {
+export interface AdminSubject extends Omit<MockSubject, "sets"> {
   slug: string;
   status: ContentStatus;
   sets: AdminSet[];

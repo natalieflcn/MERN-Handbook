@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as authApi from "../../auth/authApi";
+import * as authApi from "../../auth/mockUsersApi";
 import * as contentApi from "../../content/contentApi";
 import { getActivityWeeks, getStreaks } from "../../dashboard/activity";
 import { adminDashboardLoader } from "./loader";

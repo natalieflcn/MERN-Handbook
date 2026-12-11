@@ -1,7 +1,7 @@
 import { useRevalidator } from "react-router";
 import { buttonClass } from "../../../../components/ui/buttonStyles";
-import * as authApi from "../../../auth/authApi";
-import type { StudentSummary } from "../../../auth/authApi";
+import * as authApi from "../../../auth/mockUsersApi";
+import type { StudentSummary } from "../../../auth/mockUsersApi";
 import { useAuthForm } from "../../../auth/hooks/useAuthForm";
 import { validateEmail, validateName } from "../../../auth/validation";
 import FormField from "../../../auth/components/FormField";

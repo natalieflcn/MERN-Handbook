@@ -1,11 +1,11 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { notFound } from "../../../router/notFound";
-import * as authApi from "../../auth/authApi";
+import * as authApi from "../../auth/mockUsersApi";
 import type {
   AdminSummary,
   StudentSummary,
   StudentTest,
-} from "../../auth/authApi";
+} from "../../auth/mockUsersApi";
 import type { StudentStats } from "../../auth/mockStudentActivity";
 import type { Page } from "../../content/types";
 import { parseUsersQuery, type UsersQuery } from "./listParams";

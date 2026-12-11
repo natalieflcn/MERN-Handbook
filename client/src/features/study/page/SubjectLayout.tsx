@@ -1,10 +1,10 @@
-import { Outlet, useLocation, useParams } from "react-router";
-import { SUBJECTS, findSubject } from "../data/mockStudyData";
+import { Outlet, useLoaderData, useLocation, useParams } from "react-router";
+import type { SubjectsData } from "./loaders";
 import SubjectSidebar from "../components/SubjectSidebar";
 
 // The sidebar on the left, the page on the right. Shared by the Study pages
-// (/study, /study/:subjectId, the set overview) and the Test pages (/test,
-// /test/:subjectId, test setup); `basePath` says which, so the sidebar's
+// (/study, /study/:subjectSlug, the set overview) and the Test pages (/test,
+// /test/:subjectSlug, test setup); `basePath` says which, so the sidebar's
 // links stay in that section. Moving between those pages keeps this layout
 // mounted, so the sidebar keeps which subjects are open.
 //
@@ -13,13 +13,14 @@ import SubjectSidebar from "../components/SubjectSidebar";
 //
 // If the URL names a subject or set that doesn't exist, the page's loader
 // throws a 404, which shows in the content column (see studyRoute). The
-// sidebar stays, so it checks the ids itself and only highlights what
+// sidebar stays, so it checks the slugs itself and only highlights what
 // exists: an unknown subject highlights nothing; an unknown set in a real
 // subject highlights just the subject.
 function SubjectLayout({ basePath }: { basePath: "/study" | "/test" }) {
   const params = useParams();
-  const subject = params.subjectId ? findSubject(params.subjectId) : undefined;
-  const set = subject?.sets.find((s) => s.id === params.setId);
+  const { subjects } = useLoaderData<SubjectsData>();
+  const subject = subjects.find((s) => s.slug === params.subjectSlug);
+  const set = subject?.sets.find((s) => s.slug === params.setSlug);
   const { pathname } = useLocation();
 
   return (
@@ -32,7 +33,7 @@ function SubjectLayout({ basePath }: { basePath: "/study" | "/test" }) {
     >
       <SubjectSidebar
         basePath={basePath}
-        subjects={SUBJECTS}
+        subjects={subjects}
         selectedId={subject?.id}
         selectedSetId={set?.id}
       />
@@ -44,7 +45,8 @@ function SubjectLayout({ basePath }: { basePath: "/study" | "/test" }) {
         key={pathname}
         className="min-w-0 scrollbar-subtle lg:overflow-y-auto lg:overscroll-contain lg:pr-4"
       >
-        <Outlet />
+        {/* /study and /test list the same subjects. */}
+        <Outlet context={{ subjects } satisfies SubjectsData} />
       </div>
     </div>
   );

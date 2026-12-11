@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import ButtonLink from "../../../components/ui/ButtonLink";
-import { countCards } from "../data/mockStudyData";
+import { countCards } from "../countCards";
 import type { Subject } from "../types";
 
 interface SubjectCardProps {
@@ -12,7 +12,7 @@ interface SubjectCardProps {
 // One subject on the /study and /test index pages, styled like SetCard. The
 // name and Browse both open the subject's page in that section.
 function SubjectCard({ basePath, subject }: SubjectCardProps) {
-  const to = `${basePath}/${subject.id}`;
+  const to = `${basePath}/${subject.slug}`;
   const sets = subject.sets.length;
   const questions = countCards(subject);
 

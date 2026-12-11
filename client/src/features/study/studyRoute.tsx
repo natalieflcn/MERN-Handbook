@@ -5,7 +5,11 @@ import StudyHome from "./page/StudyHome";
 import Study from "./page/Study";
 import SetOverview from "./page/SetOverview";
 import StudySessionPage from "./page/StudySessionPage";
-import { contentLoaders, subjectsLoader } from "./page/loaders";
+import {
+  contentLoaders,
+  shouldRevalidate,
+  subjectsLoader,
+} from "./page/loaders";
 import RouteError from "../../router/RouteError";
 import Spinner from "../../components/ui/Spinner";
 
@@ -13,32 +17,33 @@ import Spinner from "../../components/ui/Spinner";
 // against the real route tree.
 //
 //   /study                          intro + every subject  (SubjectLayout)
-//   /study/:subjectId               that subject's sets    (SubjectLayout)
-//   /study/:subjectId/:setId        the set's overview     (SubjectLayout)
-//   /study/:subjectId/:setId/session  a study session      (no sidebar)
+//   /study/:subjectSlug               that subject's sets    (SubjectLayout)
+//   /study/:subjectSlug/:setSlug        the set's overview     (SubjectLayout)
+//   /study/:subjectSlug/:setSlug/session  a study session      (no sidebar)
 //
 // A 404 on a sidebar page shows inside SubjectLayout; a 404 on the session
 // page goes up to the app-wide RouteError (see AppRouter).
-const { subjectLoader, setLoader } = contentLoaders("/study");
+const { subjectLoader, setOverviewLoader, sessionLoader } =
+  contentLoaders("/study");
 
 export const studyRoute: RouteObject = {
   path: "study",
   children: [
     {
       // Pathless: adds the sidebar layout, not a URL segment.
+      loader: subjectsLoader,
+      shouldRevalidate,
       element: <SubjectLayout basePath="/study" />,
       children: [
         {
           // Also pathless. Its errorElement catches the pages' 404s, so they
           // show in the layout's content column with the sidebar still
-          // there. Same for HydrateFallback: on a fresh load, the sidebar
-          // appears right away and the spinner sits where the page will be.
+          // there. Same for HydrateFallback, on a fresh load.
           errorElement: <RouteError contained />,
           HydrateFallback: Spinner,
           children: [
             {
               index: true,
-              loader: subjectsLoader,
               element: (
                 <Page title="Study">
                   <StudyHome />
@@ -46,8 +51,9 @@ export const studyRoute: RouteObject = {
               ),
             },
             {
-              path: ":subjectId",
+              path: ":subjectSlug",
               loader: subjectLoader,
+              shouldRevalidate,
               element: (
                 <Page title="Study">
                   <Study />
@@ -55,8 +61,8 @@ export const studyRoute: RouteObject = {
               ),
             },
             {
-              path: ":subjectId/:setId",
-              loader: setLoader,
+              path: ":subjectSlug/:setSlug",
+              loader: setOverviewLoader,
               element: (
                 <Page title="Study">
                   <SetOverview />
@@ -68,8 +74,8 @@ export const studyRoute: RouteObject = {
       ],
     },
     {
-      path: ":subjectId/:setId/session",
-      loader: setLoader,
+      path: ":subjectSlug/:setSlug/session",
+      loader: sessionLoader,
       element: (
         <Page title="Study Session">
           <StudySessionPage />

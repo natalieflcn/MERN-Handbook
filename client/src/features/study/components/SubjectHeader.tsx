@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { FiArrowLeft } from "react-icons/fi";
-import { countCards } from "../data/mockStudyData";
+import { countCards } from "../countCards";
 import type { Subject } from "../types";
 
 interface SubjectHeaderProps {

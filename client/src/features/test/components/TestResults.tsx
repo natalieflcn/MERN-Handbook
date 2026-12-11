@@ -5,7 +5,7 @@ import { buttonClass } from "../../../components/ui/buttonStyles";
 import ScoreDonut from "../../../components/ui/ScoreDonut";
 import { GRADE_OPTIONS, gradeOption } from "../../study/grades";
 import { formatDuration } from "../../study/formatDuration";
-import type { Flashcard, FlashcardSet, Subject } from "../../study/types";
+import type { Flashcard, FlashcardSet, SubjectRef } from "../../study/types";
 import type { TestResponse, TestResults as Results } from "../testSession";
 import ScoringInfo from "./ScoringInfo";
 
@@ -16,7 +16,7 @@ interface TestResultsProps {
   previousScore: number | null;
   cardsById: Map<string, Flashcard>;
   timerSeconds: number;
-  subject: Subject;
+  subject: SubjectRef;
   set: FlashcardSet;
   onRetake: () => void;
 }
@@ -147,10 +147,13 @@ function TestResults({
         <button type="button" onClick={onRetake} className={buttonClass()}>
           Retake test
         </button>
-        <ButtonLink to={`/study/${subject.id}/${set.id}`} variant="secondary">
+        <ButtonLink
+          to={`/study/${subject.slug}/${set.slug}`}
+          variant="secondary"
+        >
           Study this set
         </ButtonLink>
-        <ButtonLink to={`/test/${subject.id}`} variant="secondary">
+        <ButtonLink to={`/test/${subject.slug}`} variant="secondary">
           Choose another set
         </ButtonLink>
       </div>

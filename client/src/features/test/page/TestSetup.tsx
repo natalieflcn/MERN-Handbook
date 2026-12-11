@@ -28,7 +28,7 @@ const customField =
 const customIdle = "border-line-300 bg-surface-200 text-light-0";
 const customChosen = "border-green-100 bg-green-tint text-green-0";
 
-// /test/:subjectId/:setId — what the test covers and the time per question,
+// /test/:subjectSlug/:setSlug — what the test covers and the time per question,
 // with the student's track record beside it (below it on narrower screens),
 // then a table of every past attempt. The rules of a test are on /test.
 // Begin starts the test at .../session?timer=N; the timer is in the URL so a
@@ -36,7 +36,7 @@ const customChosen = "border-green-100 bg-green-tint text-green-0";
 function TestSetup() {
   const { subject, set, trackRecord, history } = useLoaderData<TestSetupData>();
   const navigate = useNavigate();
-  const count = set.cards.length;
+  const count = set.cardCount;
 
   const [choice, setChoice] = useState<TimerChoice>(DEFAULT_TIMER_SECONDS);
   const [custom, setCustom] = useState("");
@@ -57,7 +57,7 @@ function TestSetup() {
       customRef.current?.focus();
       return;
     }
-    navigate(`/test/${subject.id}/${set.id}/session?timer=${seconds}`);
+    navigate(`/test/${subject.slug}/${set.slug}/session?timer=${seconds}`);
   }
 
   return (
@@ -75,7 +75,7 @@ function TestSetup() {
       <div className="xl:flex xl:flex-col xl:justify-between xl:gap-6">
         <header>
           <Link
-            to={`/test/${subject.id}`}
+            to={`/test/${subject.slug}`}
             className="inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
           >
             <FiArrowLeft aria-hidden="true" />
@@ -183,7 +183,11 @@ function TestSetup() {
 
       {/* Spans both columns: as wide as the form's column and the track
           record together. */}
-      <TestHistory setId={set.id} history={history} className="xl:col-span-2" />
+      <TestHistory
+        setId={set.slug}
+        history={history}
+        className="xl:col-span-2"
+      />
     </div>
   );
 }

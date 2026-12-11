@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { FormEvent } from "react";
-import { AuthError } from "../authApi";
+import { ApiError } from "../../../services/apiClient";
 import { useAuthForm } from "./useAuthForm";
 
 // A submit event with a form that has no inputs to focus.
@@ -46,7 +46,7 @@ describe("useAuthForm reset", () => {
 
   it("clears a form error", async () => {
     const { result } = setup(async () => {
-      throw new AuthError("Something is wrong.");
+      throw new ApiError("Something is wrong.", 400);
     });
     act(() => result.current.field("password").onChange("abc"));
     await act(async () => result.current.handleSubmit(submitEvent()));

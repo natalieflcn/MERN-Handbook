@@ -1,6 +1,5 @@
 import { buttonClass } from "../../../components/ui/buttonStyles";
-import type { User } from "../../auth/AuthContext";
-import * as authApi from "../../auth/authApi";
+import * as accountService from "../services/accountService";
 import { useAuthForm } from "../../auth/hooks/useAuthForm";
 import {
   MIN_PASSWORD_LENGTH,
@@ -13,17 +12,20 @@ import { FormAlert, FormStatus } from "../../auth/components/FormMessages";
 import { busy } from "../../auth/components/authStyles";
 import SettingsSection from "./SettingsSection";
 
-function PasswordSection({ user }: { user: User }) {
+function PasswordSection() {
   const form = useAuthForm({
-    initial: { currentPassword: "", password: "", confirmPassword: "" },
+    initial: { currentPassword: "", newPassword: "", confirmPassword: "" },
     validate: (v) => ({
       currentPassword: validateCurrentPassword(v.currentPassword),
-      password: validateNewPassword(v.password),
-      confirmPassword: validateConfirmPassword(v.password, v.confirmPassword),
+      newPassword: validateNewPassword(v.newPassword),
+      confirmPassword: validateConfirmPassword(
+        v.newPassword,
+        v.confirmPassword,
+      ),
     }),
     onSubmit: (v) =>
-      authApi.changePassword(user.id, v.currentPassword, v.password),
-    clearOnSuccess: ["currentPassword", "password", "confirmPassword"],
+      accountService.changePassword(v.currentPassword, v.newPassword),
+    clearOnSuccess: ["currentPassword", "newPassword", "confirmPassword"],
   });
 
   return (
@@ -43,7 +45,7 @@ function PasswordSection({ user }: { user: User }) {
           label="New password"
           autoComplete="new-password"
           hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
-          {...form.field("password")}
+          {...form.field("newPassword")}
         />
         <PasswordField
           label="Confirm new password"

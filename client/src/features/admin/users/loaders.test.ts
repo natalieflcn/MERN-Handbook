@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LoaderFunctionArgs } from "react-router";
-import * as authApi from "../../auth/authApi";
+import * as authApi from "../../auth/mockUsersApi";
 import { userLoader, usersLoader } from "./loaders";
 
 beforeEach(() => {

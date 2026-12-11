@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Grade } from "../study/leitner/leitner";
-import type { Subject } from "../study/types";
+import type { MockSubject as Subject } from "../study/data/mockStudyData";
 import type { StudySessionRecord } from "../study/data/studyHistory";
 import type { TestSessionRecord } from "../test/data/testHistory";
 import {

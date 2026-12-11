@@ -10,6 +10,7 @@ import ForgotPassword from "../features/auth/pages/ForgotPassword";
 import ResetPassword from "../features/auth/pages/ResetPassword";
 import Logout from "../features/auth/components/Logout";
 import AccountSettings from "../features/account/page/AccountSettings";
+import { startFakeApi } from "./fakeApi";
 
 // The auth pages and Account Settings inside the real guards and the real
 // AuthProvider, so logging in, redirects and logging out happen as in the
@@ -48,6 +49,7 @@ export function renderAuthApp(route: string, user: User | null = null) {
     { initialEntries: [route] },
   );
 
+  startFakeApi(user);
   const userEvents = userEvent.setup();
   render(
     <AuthProvider initialUser={user}>

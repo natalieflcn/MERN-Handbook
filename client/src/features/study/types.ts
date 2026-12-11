@@ -1,7 +1,9 @@
-// Content shapes for Study Mode. These mirror the planned tables
-// (Subject → FlashcardSet → Flashcard), so the mock data can later be swapped
-// for API responses. Guests only ever receive published content, so the mock
-// data leaves out the draft/published status.
+import type { Grade } from "./leitner/leitner";
+
+// Study content, as the API sends it (docs/devnotes/api-design.md).
+//
+// Subjects and sets have an `id`, which never changes, and a `slug`, which
+// is what URLs use. A set's slug is only unique within its subject.
 
 export interface Flashcard {
   id: string;
@@ -9,16 +11,28 @@ export interface Flashcard {
   answer: string;
 }
 
+// A card in a study session or test.
+export interface StudyFlashcard extends Flashcard {
+  // The student's grade on it in their latest test. Null for guests, and
+  // for cards they haven't been tested on.
+  lastGrade: Grade | null;
+}
+
 export interface FlashcardSet {
   id: string;
+  slug: string;
   name: string;
   description: string;
-  cards: Flashcard[]; // at most 30 per set (MAX_CARDS_PER_SET)
+  cardCount: number;
 }
 
 export interface Subject {
   id: string;
+  slug: string;
   name: string;
   description: string;
   sets: FlashcardSet[];
 }
+
+// The subject a set is in: enough to show and link to it.
+export type SubjectRef = Pick<Subject, "slug" | "name">;

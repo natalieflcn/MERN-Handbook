@@ -53,15 +53,15 @@ describe("SummaryTiles", () => {
     );
     const strongest = screen.getByRole("heading", { name: "Strongest Subject" }).parentElement!;
     const weakest = screen.getByRole("heading", { name: "Weakest Subject" }).parentElement!;
-    expect(strongest).toHaveTextContent("React.jsAverage score: 90%");
-    expect(weakest).toHaveTextContent("JavaScriptAverage score: 48%");
+    expect(strongest).toHaveTextContent("React.jsAverage Score: 90%");
+    expect(weakest).toHaveTextContent("JavaScriptAverage Score: 48%");
   });
 
   it("shows a dash and no buttons for a missing subject", () => {
     setup(overview({ weakest: null }));
     const weakest = screen.getByRole("heading", { name: "Weakest Subject" }).parentElement!;
     expect(weakest).toHaveTextContent("Weakest Subject—");
-    expect(weakest).not.toHaveTextContent("Average score");
+    expect(weakest).not.toHaveTextContent("Average Score");
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 

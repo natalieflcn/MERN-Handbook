@@ -72,7 +72,7 @@ export function searchSets(
     sets,
     query,
     (s) => s.name,
-    sort === "questions" ? (s) => s.cards.length : null,
+    sort === "questions" ? (s) => s.cardCount : null,
     direction,
   );
 }

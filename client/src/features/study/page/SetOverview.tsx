@@ -2,18 +2,19 @@ import { Link, useLoaderData } from "react-router";
 import { FiArrowLeft } from "react-icons/fi";
 import { useAuth } from "../../auth/useAuth";
 import ButtonLink from "../../../components/ui/ButtonLink";
-import type { SetData } from "./loaders";
+import type { SetOverviewData } from "./loaders";
 import QuestionBank from "../components/QuestionBank";
 
-// /study/:subjectId/:setId — one set before studying it: what it covers, how
+// /study/:subjectSlug/:setSlug — one set before studying it: what it covers, how
 // many questions, a button into the session, and its question bank. Shown
 // inside SubjectLayout, so the sidebar stays and highlights this set. The
 // loader has already checked the set exists in that subject.
 function SetOverview() {
   const { user } = useAuth();
   const isGuest = user === null;
-  const { subject, set } = useLoaderData<SetData>();
-  const count = set.cards.length;
+  const { subject, set, cards } = useLoaderData<SetOverviewData>();
+  // Not cards.length: guests only get the first few.
+  const count = set.cardCount;
 
   return (
     // Guests, on large screens: exactly the column's height (h-full), so
@@ -25,7 +26,7 @@ function SetOverview() {
     <div className={`flex flex-col ${isGuest ? "lg:h-full" : ""}`}>
       <header>
         <Link
-          to={`/study/${subject.id}`}
+          to={`/study/${subject.slug}`}
           className="inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
         >
           <FiArrowLeft aria-hidden="true" />
@@ -38,7 +39,7 @@ function SetOverview() {
             {set.name}
           </h1>
           <ButtonLink
-            to={`/study/${subject.id}/${set.id}/session`}
+            to={`/study/${subject.slug}/${set.slug}/session`}
             className="flex-none"
           >
             Start studying
@@ -50,7 +51,7 @@ function SetOverview() {
         </p>
       </header>
 
-      <QuestionBank cards={set.cards} isGuest={isGuest} />
+      <QuestionBank cards={cards} isGuest={isGuest} />
     </div>
   );
 }

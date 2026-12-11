@@ -35,7 +35,7 @@ function AccountSettings() {
         </header>
 
         <ProfileSection user={user} />
-        <PasswordSection user={user} />
+        <PasswordSection />
         {user.role === "admin" && <CreateAdminSection />}
         <DeleteAccountSection user={user} />
       </div>

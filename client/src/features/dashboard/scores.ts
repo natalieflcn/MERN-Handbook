@@ -1,4 +1,4 @@
-import type { Subject } from "../study/types";
+import type { MockSubject as Subject } from "../study/data/mockStudyData";
 import type { StudySessionRecord } from "../study/data/studyHistory";
 import type { TestSessionRecord } from "../test/data/testHistory";
 import { testScore } from "../test/testSession";

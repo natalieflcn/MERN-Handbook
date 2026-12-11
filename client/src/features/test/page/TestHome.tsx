@@ -1,4 +1,4 @@
-import { useLoaderData } from "react-router";
+import { useOutletContext } from "react-router";
 import { FiCheck } from "react-icons/fi";
 import type { SubjectsData } from "../../study/page/loaders";
 import SubjectList from "../../study/components/SubjectList";
@@ -15,7 +15,7 @@ const RULES = [
 // the sidebar (SubjectLayout) is selected until a subject is picked here or
 // there.
 function TestHome() {
-  const { subjects } = useLoaderData<SubjectsData>();
+  const { subjects } = useOutletContext<SubjectsData>();
 
   return (
     <>

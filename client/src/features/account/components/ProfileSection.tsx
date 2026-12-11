@@ -1,7 +1,7 @@
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import type { User } from "../../auth/AuthContext";
 import { useAuth } from "../../auth/useAuth";
-import * as authApi from "../../auth/authApi";
+import * as accountService from "../services/accountService";
 import { useAuthForm } from "../../auth/hooks/useAuthForm";
 import { validateEmail, validateName } from "../../auth/validation";
 import FormField from "../../auth/components/FormField";
@@ -27,7 +27,7 @@ function ProfileSection({ user }: { user: User }) {
       email: validateEmail(v.email),
     }),
     onSubmit: async (v) =>
-      updateUser(await authApi.updateProfile(user.id, v.name, v.email)),
+      updateUser(await accountService.updateProfile(v.name, v.email)),
   });
 
   return (

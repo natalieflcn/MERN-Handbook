@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import { useAuth } from "../useAuth";
-import * as authApi from "../authApi";
+import * as authService from "../services/authService";
 import { useAuthForm } from "../hooks/useAuthForm";
 import { validateCurrentPassword, validateEmail } from "../validation";
 import AuthCard from "../components/AuthCard";
@@ -20,7 +20,7 @@ function Login() {
       email: validateEmail(v.email),
       password: validateCurrentPassword(v.password),
     }),
-    onSubmit: async (v) => login(await authApi.login(v.email, v.password)),
+    onSubmit: async (v) => login(await authService.login(v.email, v.password)),
   });
 
   return (

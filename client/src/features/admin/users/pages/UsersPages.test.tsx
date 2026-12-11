@@ -19,7 +19,7 @@ import AdminLayout from "../../../../components/layouts/AdminLayout";
 import RouteError from "../../../../router/RouteError";
 import { RequireRole } from "../../../../router/guards";
 import AdminRoutes from "../../../../router/AdminRoutes";
-import * as authApi from "../../../auth/authApi";
+import * as authApi from "../../../auth/mockUsersApi";
 import * as contentApi from "../../../content/contentApi";
 import { scoreTone } from "../../../../components/ui/scoreTone";
 import { SEARCH_DELAY_MS } from "../../../../components/ui/SearchBox";

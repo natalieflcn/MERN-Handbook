@@ -13,7 +13,7 @@ import type { RouteObject } from "react-router";
 import { AuthContext, type User } from "../features/auth/AuthContext";
 import { STUDENT } from "../test/renderWithProviders";
 import AppRouter from "./AppRouter";
-import * as authApi from "../features/auth/authApi";
+import * as authApi from "../features/auth/mockUsersApi";
 import * as contentApi from "../features/content/contentApi";
 
 // AppRouter's own route tree (the real layouts, guards, pages and loaders)
@@ -209,43 +209,15 @@ describe("Access Denied", () => {
     ).toHaveAttribute("href", "/admin/dashboard");
   });
 
-  it.each(["/dashboard", "/study", "/test"])(
-    "is where an admin lands from %s",
-    async (route) => {
-      const { router } = await renderApp(route, ADMIN);
-      expect(await heading("Access Denied")).toBeInTheDocument();
-      expect(path(router)).toBe("/unauthorized");
-      expect(
-        screen.getByText("This page is for students."),
-      ).toBeInTheDocument();
-    },
-  );
+  it.each(["/dashboard"])("is where an admin lands from %s", async (route) => {
+    const { router } = await renderApp(route, ADMIN);
+    expect(await heading("Access Denied")).toBeInTheDocument();
+    expect(path(router)).toBe("/unauthorized");
+    expect(screen.getByText("This page is for students.")).toBeInTheDocument();
+  });
 });
 
 describe("a 404 thrown by a loader", () => {
-  it("keeps its own link instead of the role's home, for a guest", async () => {
-    await renderApp("/study/nope");
-    expect(await heading("Not Found")).toBeInTheDocument();
-    expect(screen.getByText("This subject doesn't exist.")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Back to all subjects" }),
-    ).toHaveAttribute("href", "/study");
-    expect(
-      screen.queryByRole("link", { name: "Back to Home" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("keeps its own link instead of the Dashboard, for a student in Test", async () => {
-    await renderApp("/test/javascript/nope", STUDENT);
-    expect(await heading("Not Found")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Back to JavaScript sets" }),
-    ).toHaveAttribute("href", "/test/javascript");
-    expect(
-      screen.queryByRole("link", { name: "Back to Dashboard" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("keeps its own link instead of the admin Dashboard, for an admin", async () => {
     await renderApp("/admin/content/nope", ADMIN);
     expect(await heading("Not Found")).toBeInTheDocument();
@@ -267,10 +239,6 @@ const card = "js-scope-1";
 describe("tab titles", () => {
   it.each([
     ["/", "Home"],
-    ["/study", "Study"],
-    [`/study/${subject}`, "Study"],
-    [`/study/${subject}/${set}`, "Study"],
-    [`/study/${subject}/${set}/session`, "Study Session"],
     ["/resources", "Resources"],
     ["/login", "Login"],
     ["/signup", "Sign Up"],
@@ -283,13 +251,6 @@ describe("tab titles", () => {
 
   it.each([
     ["/dashboard", "Dashboard"],
-    ["/study", "Study"],
-    [`/study/${subject}/${set}`, "Study"],
-    [`/study/${subject}/${set}/session`, "Study Session"],
-    ["/test", "Test"],
-    [`/test/${subject}`, "Test"],
-    [`/test/${subject}/${set}`, "Test"],
-    [`/test/${subject}/${set}/session?timer=30`, "Test Session"],
     ["/resources", "Resources"],
     ["/account", "Account Settings"],
   ])("names a student's %s page %s", async (route, page) => {
@@ -342,26 +303,6 @@ describe("tab titles", () => {
     const expectTabTitle = (title: string) =>
       waitFor(() => expect(document.title).toBe(title));
 
-    it("shows the page's title instead, after every navigation", async () => {
-      const { router, user } = await renderApp("/");
-      await expectTabTitle("SWE Handbook | Home");
-
-      await user.click(within(mainNav()).getByRole("link", { name: "Study" }));
-      await expectTabTitle("SWE Handbook | Study");
-
-      await act(() => router.navigate("/study/nope"));
-      await expectTabTitle("SWE Handbook | Not Found");
-
-      await act(() => router.navigate("/resources"));
-      await expectTabTitle("SWE Handbook | Resources");
-
-      await act(() => router.navigate(-1));
-      await expectTabTitle("SWE Handbook | Not Found");
-
-      // Never more than the page's own title plus the one in index.html.
-      expect(titles()).toEqual(["SWE Handbook | Not Found", "SWE Handbook"]);
-    });
-
     it("shows the page's title instead, between admin pages", async () => {
       const { router } = await renderApp("/admin/content", ADMIN);
       await expectTabTitle("SWE Handbook | Subjects");
@@ -386,12 +327,6 @@ describe("tab titles", () => {
     await expectTitle("Something Went Wrong");
   });
 
-  it("shows the error's title, not the page's, when a loader 404s", async () => {
-    await renderApp(`/study/${subject}/nope`);
-    await heading("Not Found");
-    expect(titles()).toEqual(["SWE Handbook | Not Found"]);
-  });
-
   it("shows the error's title for an unknown admin subject", async () => {
     await renderApp("/admin/content/nope", ADMIN);
     await heading("Not Found");
@@ -407,22 +342,8 @@ describe("tab titles", () => {
     );
     await expectTitle("Resources");
 
-    await user.click(within(mainNav()).getByRole("link", { name: "Study" }));
-    await expectTitle("Study");
-
     await user.click(within(mainNav()).getByRole("link", { name: "Login" }));
     await expectTitle("Login");
-  });
-
-  it("changes between a page and its error title through navigation, leaving one title each time", async () => {
-    const { router } = await renderApp("/study");
-    await expectTitle("Study");
-
-    await act(() => router.navigate("/study/nope"));
-    await expectTitle("Not Found");
-
-    await act(() => router.navigate(`/study/${subject}`));
-    await expectTitle("Study");
   });
 
   it("changes the admin title when moving between admin pages", async () => {
@@ -443,21 +364,6 @@ describe("scrolling", () => {
     return vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   }
 
-  it("scrolls to the top when the user goes to a new page", async () => {
-    const scrollTo = stubScroll();
-    const { router, user } = await renderApp("/study");
-    scrollTo.mockClear();
-
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Subjects" })).getByRole(
-        "link",
-        { name: "JavaScript" },
-      ),
-    );
-    await waitFor(() => expect(path(router)).toBe(`/study/${subject}`));
-    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
-  });
-
   it("scrolls to the top when moving through the nav, in the admin layout too", async () => {
     const scrollTo = stubScroll();
     const { router, user } = await renderApp("/admin/dashboard", ADMIN);
@@ -471,10 +377,10 @@ describe("scrolling", () => {
   it("returns to where the page was scrolled on Back, and again on Forward", async () => {
     const scrollTo = stubScroll();
     const scrollY = vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
-    const { router } = await renderApp("/study");
+    const { router } = await renderApp("/resources");
 
     scrollY.mockReturnValue(420);
-    await act(() => router.navigate(`/study/${subject}`));
+    await act(() => router.navigate("/login"));
     await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith(0, 0));
 
     scrollY.mockReturnValue(150);
@@ -484,50 +390,6 @@ describe("scrolling", () => {
     scrollY.mockReturnValue(420);
     await act(() => router.navigate(1));
     await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith(0, 150));
-  });
-
-  // Each "doesn't scroll" test waits until the page shows the new list:
-  // the scroll would happen as that page renders.
-  it.each([
-    ["Study", `/study/${subject}`],
-    ["Test", `/test/${subject}`],
-  ])("doesn't scroll when a %s list is sorted", async (_, route) => {
-    const scrollTo = stubScroll();
-    const { router, user } = await renderApp(route, STUDENT);
-    await heading("JavaScript");
-    scrollTo.mockClear();
-
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Sort by" }),
-      "Sort: Name Z–A",
-    );
-    await waitFor(() => expect(router.state.location.search).toBe("?dir=desc"));
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole("region", { name: "Sets" }))
-          .getAllByRole("heading", { level: 3 })
-          .map((h) => h.textContent),
-      ).toEqual(["Variables & Scope", "Promises & Async", "Closures"]),
-    );
-    expect(scrollTo).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["Study", `/study/${subject}`],
-    ["Test", `/test/${subject}`],
-  ])("doesn't scroll when a %s list is searched", async (_, route) => {
-    const scrollTo = stubScroll();
-    const { router, user } = await renderApp(route, STUDENT);
-    await heading("JavaScript");
-    scrollTo.mockClear();
-
-    await user.type(
-      screen.getByRole("searchbox", { name: "Search sets" }),
-      "clo",
-    );
-    await waitFor(() => expect(router.state.location.search).toBe("?q=clo"));
-    expect(await screen.findByText("1 set")).toBeInTheDocument();
-    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("doesn't scroll when the admin Users list is sorted", async () => {

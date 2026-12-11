@@ -2370,3 +2370,190 @@ The roadmap has no boxes ticked, even for built work, so don't use it as a statu
 At `fb2aa57` (2026-12-10):
 - `npx tsc -p .`, `npm run lint`, `npm run build`: **all pass**.
 - Last full `npx vitest run`: 1804 passed, 9 failed, all in `ListSection.test.tsx` (its setup had no router). Fixed and rerun alone: all pass, so nothing is known to fail. No intermittent failures in that run; one clean run isn't proof.
+
+
+---
+
+<!-- Archived by /refresh on 2026-12-10 23:52 -->
+
+# Session Recap
+
+_Last updated: 2026-12-10 (fourth refresh of the day)_
+
+Stable facts and domain rules are in [project-overview.md](project-overview.md). **The backend's agreed design (routes, JSend format, status codes, tables) is in [api-design.md](../../docs/devnotes/api-design.md): read it before any backend work.** Older recaps are in [history.md](history.md). Testing per phase is in [testing-plan.md](testing-plan.md); test items in [test-todos.md](test-todos.md). [current-feature.md](current-feature.md) describes an old feature; treat it as history.
+
+## Where things stand
+
+The frontend was finished at `fb2aa57`. This session planned the backend and built its start; none of it is committed yet (the user commits).
+
+The first five backend steps, agreed with the user:
+1. API contract: **done**.
+2. Express server: **done**.
+3. PostgreSQL and the connection: **done**.
+4. Migrations (8 tables) and seed data: **done**; both have run on the local `handbook` database.
+5. First page end to end: **backend half done** (`GET /api/v1/subjects`).
+
+**Next: the frontend half of step 5.** Connect `/study` and its sidebar to `GET /api/v1/subjects`, with loading and "Couldn't load" states. After that: Phase 7, authentication, since most other endpoints need to know who is logged in.
+
+What the next step involves:
+- `features/study/page/loaders.ts` `subjectsLoader` (shared by `/study` and `/test`) returns `SUBJECTS`; `SubjectLayout.tsx` passes `SUBJECTS` to `SubjectSidebar`.
+- The mock shape is `Subject { id, sets: FlashcardSet[] with cards }` and uses `id` in URLs. The API sends `id` (a numeric string), `slug`, and sets with `cardCount` instead of `cards`. So links must use `slug`, and counts must come from `cardCount` (`countCards`, `searchSets`, `SubjectCard`, `SetCard`, `SubjectHeader`, the sidebar).
+- Subject and set pages, sessions, test history and the Dashboard still read the mock. The seeded slugs equal the mock ids, so URLs work in both.
+- The Vite dev server is at `localhost:5173`; CORS already allows it. A future API helper needs `credentials: "include"`, must read `body.data.data`, and must turn error bodies into something the forms can use (`message`, `field`).
+
+## Code architecture (`server/`)
+
+The folders are the user's: `routes/` → `controllers/` → `models/` (SQL lives here), plus `config/` and `utils/`. Claude added `migrations/`, `scripts/` and `seeds/`.
+
+- **`server.ts`**: checks the database, listens, shuts down cleanly. **`app.ts`**: Express only (user's split). Order: helmet, morgan, cors, rate limit on `/api`, JSON, cookie-parser, routes, then the 404 and error handlers **last**.
+- **`config/env.ts`** loads `.env` with dotenv; everything reads `env`. New variables also go in `.env.example`. **`config/db.ts`**: the `pg` pool. **`config/rateLimit.ts`**: 500 requests / 15 min / IP.
+- **`utils/AppError.ts`**: `new AppError(message, statusCode, field?)`. **`controllers/errorController.ts`**: `handleNotFound`, and `handleError`, whose `toAppError` converts known library errors. Postgres duplicates (code `23505`) and JWT errors **aren't converted yet**; add them with the first endpoint that needs them.
+- **`scripts/migrate.ts`** runs new `migrations/NNN_name.sql` files, each in a transaction, and records them in `schema_migrations`. **`scripts/seed.ts`** + **`seeds/content.ts`**.
+- `BIGINT` ids arrive as strings. Use `COUNT(...)::int`, and quoted aliases for camelCase (`AS "cardCount"`).
+- The unique indexes on name and email use `lower(...)`, so look users up with `WHERE lower(email) = lower($1)`. `users_email_unique`, `subjects_name_unique` and `sets_name_unique` are the constraint names to map to form fields.
+
+## Decisions and their reasons
+
+Those already in api-design.md aren't repeated.
+
+- **No `hpp`** (user): it silently does nothing on Express 5. **No `catchAsync`** (user, after first asking for it): Express 5 forwards async errors itself.
+- **No Docker** (user doesn't have it). **No Postgres or Postman MCP**: `psql` and `curl` do the job. Playwright MCP may be useful later, but costs tokens.
+- **The JWT holds only the user id** (user): middleware sets `req.userId`, and roles are looked up in the database.
+- **Password hashes sit in a column called `password`** (user), so queries always list their columns.
+- **`created_by` only, no counters** (user): created counts cover only content that still exists. The mock still counts deleted content. Suggested to the user: the admin Dashboard's "In Total" counts every card, including ones whose creator was deleted.
+- **A separate `password_resets` table** (user, after asking why).
+- `test_responses` also has `UNIQUE (test_session_id, card_id)`, which Claude added.
+- **`slugify` package** (user), installed in `server/`. When the POST routes for subjects and sets are built, **a middleware will turn the name into a slug with `slugify()`** (user). We still check for duplicates and the reserved slugs.
+- **Dropped earlier (user):** Resources search, account suspension, role management, card search. Don't propose them again.
+- **Backend tests will use Vitest + Supertest** with a separate test database.
+
+## Open items
+
+1. **Login and every API endpoint are built** (2026-12-10). Left from the login list: consider rate limiting by user, since a class may share one IP. Guests get 3 cards from `…/cards` but the whole set from `…/cards/study` (user).
+2. **At deployment:** `NODE_ENV=production` (otherwise stack traces leak); `JWT_SECRET`; `trust proxy`; frontend and API on one site for the cookies; real email in `utils/sendEmail.ts` (it only prints in development); a way to create the first real admin, since the seed refuses to run in production.
+3. **Dates in JSON are ISO text** (Claude's choice, told to the user); the frontend still uses epoch milliseconds, so convert when connecting. The API takes either for `startedAt`/`endedAt`.
+4. **ESLint and the format hook don't cover `server/`.** Mentioned to the user; no answer yet.
+5. **Disk space is tight** (2.8 GB free on 2026-12-10; it had fallen to 0.9 GB). Warn before large downloads.
+6. **Untested (no written tests):** the whole server. Claude checked each piece by hand.
+7. **The frontend's roughly 1,800 tests rely on the mocks**, so connecting pages will break some.
+8. Deferred frontend work (user): wiring Study, Test and the Dashboard to the API; a global loading spinner; "Couldn't load" states; one copy of the activity data (`STUDENT_ACTIVITY` in `admin/dashboard/mockAdminData.ts` vs `auth/mockStudentActivity`).
+9. **Footer links are placeholders** (`dummypage`). The user will add the URLs; external ones need `<a>`.
+10. **Split `ContentPages.test.tsx` (about 4,200 lines) and `UsersPages.test.tsx` (about 2,600)** by page next time they're worked on.
+11. **test-todos.md**, still unchecked: invalid `?dir=` (suggest ticking), the "Unknown subject/set" fallback (leave), two natural-sort edge cases (keep as is).
+12. **`client/.vitest/json/output.json` is tracked by git** and changes on every test run. Not raised with the user yet.
+13. **Small carried-over items** (none urgent): `searchAndSort` (`study/listQuery.ts`) duplicates `contentApi`'s `sortRows`; the 3 s timer is duplicated in `useNotice` / `FadingStatus`; a `location.state` notice shows again on Back; the calendar's lightest green; `SubjectTile` extras; `ProfileSection`'s own `joinedFormat`; Delete Account mentions test history for admins; the admin button labels "Add card" / "Edit subject" (user: later); the Sort menu on URL-backed lists shows the old choice until the load finishes.
+
+The roadmap has no boxes ticked, even for built work, so don't use it as a status list.
+
+## Working with this user
+
+- Claude writes the code; the user approves decisions and reads it in **small slices: one per "continue"** (for example, one table per migration), with a reading order after each.
+- **They're learning SQL and know MongoDB.** Explain new syntax line by line the first time it appears, with small examples and JavaScript comparisons. They ask "why" often; answer fully before moving on, and don't start building when they only asked a question.
+- **Tests only when they ask** (memory). At the end of each roadmap phase, check testing-plan.md and ask first.
+- **They watch time and token costs.** Say when something isn't worth it, and don't start agents unasked.
+- **They do browser checks themselves** (memory). Don't list a browser pass as remaining work.
+- They edit files mid-session and run **parallel sessions**. Re-read before editing, and don't touch another session's files.
+- They answer tersely. Give a recommendation rather than a survey. When they reverse something, say so in one line and do it.
+- They commit themselves: one past-tense paragraph, no subject line, covering the whole working tree. Claude writes it when asked. `/refresh` runs only when they ask.
+- No `.at()` in `client/`. Check color contrast. They hit usage limits.
+- **Shell:** use absolute paths, since the working directory moves between calls. It's zsh: quote globs (`--include='*.ts'`), and unquoted variables aren't split. macOS `sed` has no `\b`. Run Prettier only on files you changed.
+- **Checking database rules:** use `BEGIN … ROLLBACK`, or a temporary database through `DATABASE_URL`, never the user's data.
+
+## Verification status
+
+2026-12-10, uncommitted on top of `fb2aa57`:
+- `client/`: `tsc`, `lint` and `build` **pass** (nothing changed there this session; tests not run).
+- `server/`: `npm run build` **passes**. The server starts, connects, and returns the 4 seeded subjects from `GET /api/v1/subjects`. All 8 migrations also ran on an empty database.
+
+
+---
+
+<!-- Archived by /refresh on 2026-12-11 13:52 -->
+
+# Session Recap
+
+_Last updated: 2026-12-10 (fifth refresh of the day)_
+
+Stable facts and domain rules are in [project-overview.md](project-overview.md). **The API's design (routes, JSend format, status codes, tables) is in [api-design.md](../../docs/devnotes/api-design.md): read it before any backend work or connecting a page.** Older recaps are in [history.md](history.md). Testing per phase is in [testing-plan.md](testing-plan.md); test items in [test-todos.md](test-todos.md). [current-feature.md](current-feature.md) describes an old feature; treat it as history.
+
+## Where things stand
+
+The frontend was finished at `fb2aa57`. **The backend API is finished at `7af7bf4`**: every route in api-design.md works, including login, tests, both dashboards and admin users. The frontend doesn't use it yet. Only edits to files in `.claude/contexts/` and `docs/` are uncommitted.
+
+**Next (suggested; the user hasn't picked): connect the frontend to the API.** Start with `/study` and its sidebar using `GET /api/v1/subjects`, with loading and "Couldn't load" states, or with login, since most pages need to know who is logged in.
+
+What connecting involves:
+- A shared API helper: `credentials: "include"`, read `body.data.data` (and `body.pagination` on paged lists), and turn error bodies into something the forms can use (`message`, `field`). CORS already allows `localhost:5173`.
+- `features/study/page/loaders.ts` `subjectsLoader` (shared by `/study` and `/test`) returns the mock `SUBJECTS`; `SubjectLayout.tsx` passes `SUBJECTS` to `SubjectSidebar`.
+- The mock shape is `Subject { id, sets: FlashcardSet[] with cards }` with `id` in URLs. The API sends a numeric-string `id`, a `slug`, and sets with `cardCount` instead of `cards`. So links must use `slug`, and counts `cardCount` (`countCards`, `searchSets`, `SubjectCard`, `SetCard`, `SubjectHeader`, the sidebar). Seeded slugs equal the mock ids, so URLs work in both.
+- Dates arrive as ISO text; the frontend uses epoch milliseconds.
+- Names that differ from the frontend's: `lastGrade` per card on `…/cards/study` (the frontend does the cap to Box 3; `null` means Box 1); `expiredCount` / `questionCount` (frontend: `expired` / `total`); the admin lists use `results` + `pagination` + `data.data` (frontend: `Page { items, total, page, pageCount, pageSize }`); `?query=&sort=&direction=` (the frontend's own URLs use `q` and `dir`); `?role=admin` (frontend URL: `admins`).
+- Dashboards send `testTimes` / `studyTimes`; the frontend turns those into calendars and streaks, because it knows the time zone.
+
+## Code architecture (`server/`)
+
+The folders are the user's: `routes/` → `controllers/` → `models/` (all SQL lives here), plus `config/`, `utils/`, `middleware/`. Claude added `migrations/`, `scripts/`, `seeds/`, `types/`.
+
+- **`app.ts`** order: helmet, morgan (hides password reset tokens), cors, rate limit on `/api`, JSON, cookie-parser, **`identifyUser`**, routes, then the 404 and error handlers **last**. **`server.ts`** checks the database and listens.
+- **Routers:** `subjectRoutes` → `setRoutes` → `cardRoutes` / `testSessionRoutes`, nested with `mergeParams`. `adminRoutes` runs `requireAdmin` first, then holds `/dashboard`, `adminSubjectRoutes` → `adminSetRoutes` → `adminCardRoutes`, and `adminUserRoutes`. `meRoutes` runs `requireLogin`. `authRoutes` is sign up, login, logout, password reset.
+- **Login:** a 7-day JWT in the httpOnly `login` cookie, holding only the user id (`utils/loginCookie.ts`). `middleware/auth.ts`: `identifyUser` runs on every request, sets `req.userId` and `req.userRole` from the database, and treats a bad or outdated cookie as a guest; `requireLogin` / `requireStudent` / `requireAdmin` give 401 or 403. Changing a password makes older cookies invalid.
+- **Other middleware:** `addSlug` (name → `req.body.slug` with `slugify`); `limitCards` (sets `res.locals.cardLimit`: 3 for guests, `null` for no limit).
+- **Shared helpers in `utils/`:** `getOr404`, `validate` (`validName`, `validStatus`, `isId`…), `validateAccount`, `validateSession`, `confirmPassword`, `pagination`, `listOptions`, `slug`, `password`, `sendEmail` (prints in the terminal in development), `dashboard` (the student Dashboard's rules, ported from the frontend's `scores.ts`).
+- **Errors:** `new AppError(message, statusCode, field?)`. `errorController.ts` sends the response; its `DUPLICATES` maps Postgres constraint names to a 409 message and form field, so add new unique rules there.
+- **Migration 002** creates the `natural_sort` collation. **Migration 009** has two views: `test_scores` (one row per test, with its score) and `latest_scores` (each student's latest test on each *published* set). Averages and Dashboard numbers come from these.
+- `BIGINT` ids arrive as strings. Use `COUNT(...)::int`, and quoted aliases for camelCase. `ORDER BY` choices come from a fixed map, never user input.
+- TypeScript: give URL params as a `type`, not an `interface`, or Express rejects a route that also has middleware.
+
+## Decisions and their reasons
+
+Those already in api-design.md aren't repeated.
+
+- **Controllers are imported whole** (user): `import * as subjectController`, then `subjectController.getSubjects`. **Model functions have CRUD names** (user): `getX`, `createX`, `updateX`, `deleteX`; `countX` stays. The user changed `subjectRoutes.ts` to a default export; routers since then follow that (`healthRoutes.ts` still uses a named export).
+- **Finding nothing isn't an error for a list** (user): 200 with an empty array.
+- **Guests get 3 cards from `…/cards` (browsing) but every card from `…/cards/study`** (user). It means the 3-card limit is an incentive, not protection; the user was told.
+- **No ORM for now** (the user asked about Prisma; Claude recommended keeping raw SQL here and using Prisma in the next project. They didn't reply, and carried on with SQL).
+- **No `hpp`** (it does nothing on Express 5) and **no `catchAsync`** (Express 5 forwards async errors) (user). **No Docker**; **no Postgres or Postman MCP**.
+- **Password hashes sit in a column called `password`** (user), so queries always list their columns.
+- **`created_by` only, no counters** (user). Creating content now saves it. The admin Dashboard's "In Total" counts every card, including ones whose creator was deleted.
+- **Claude's choices, not discussed much:** ISO dates; unpublished sets leave a student's scores; a card deleted during a test is left out when it's saved; `card_count` comes from the server; login allows 30 failed tries per 15 minutes per IP.
+- **Dropped earlier (user):** Resources search, account suspension, role management, card search. Don't propose them again.
+- **Backend tests will use Vitest + Supertest** with a separate test database (not set up yet).
+
+## Open items
+
+1. **Tests for the whole server are unwritten.** Claude checked every route by script on a temporary database (169 checks; the only miss was a wrong expectation in the script). By [testing-plan.md](testing-plan.md), the backend work of Phases 6–12 is now due: login and permissions, and saving tests, also call for an independent review. **The user hasn't been reminded yet: ask before starting.**
+2. **The frontend's roughly 1,800 tests rely on the mocks**, so connecting pages will break some.
+3. **At deployment:** `NODE_ENV=production` (otherwise stack traces leak); a new `JWT_SECRET`; `trust proxy`; frontend and API on one site for the cookies; real email; a way to create the first real admin (the seed refuses to run in production).
+4. Consider rate limiting by user, since a class may share one IP address.
+5. The seed has no test history, so Dashboards are empty until a student takes a test. Not raised with the user.
+6. **ESLint and the format hook don't cover `server/`.** Mentioned to the user; no answer yet.
+7. **Disk space is tight** (2.1 GB free on 2026-12-10). Warn before large downloads.
+8. Deferred frontend work (user): a global loading spinner; "Couldn't load" states; one copy of the activity data (`STUDENT_ACTIVITY` in `admin/dashboard/mockAdminData.ts` vs `auth/mockStudentActivity`).
+9. **Footer links are placeholders** (`dummypage`). The user will add the URLs; external ones need `<a>`.
+10. **Split `ContentPages.test.tsx` (about 4,200 lines) and `UsersPages.test.tsx` (about 2,600)** by page next time they're worked on.
+11. **test-todos.md**, still unchecked: invalid `?dir=` (suggest ticking), the "Unknown subject/set" fallback (leave), two natural-sort edge cases (keep as is).
+12. **`client/.vitest/json/output.json` is tracked by git** and changes on every test run. Not raised with the user yet.
+13. **Small carried-over items** (none urgent): `searchAndSort` (`study/listQuery.ts`) duplicates `contentApi`'s `sortRows`; the 3 s timer is duplicated in `useNotice` / `FadingStatus`; a `location.state` notice shows again on Back; the calendar's lightest green; `SubjectTile` extras; `ProfileSection`'s own `joinedFormat`; Delete Account mentions test history for admins; the admin button labels "Add card" / "Edit subject" (user: later); the Sort menu on URL-backed lists shows the old choice until the load finishes.
+
+The roadmap has no boxes ticked, even for built work, so don't use it as a status list.
+
+## Working with this user
+
+- Claude writes the code; the user approves decisions and reviews it. They usually read in small slices (one per "continue"), but **for the backend they asked for each slice all at once, to review in bulk**. Give a reading order after each.
+- **They're learning SQL and know MongoDB/Mongoose.** Explain new syntax line by line the first time, with small examples and JavaScript or Mongoose comparisons. They've seen joins, `GROUP BY`, `COUNT`, `LIMIT`/`OFFSET`, `RETURNING` and `COLLATE`. Views, `WITH`, `LAG`, `DISTINCT ON`, `FILTER` and transactions are in the code but **not explained yet**; Claude offered to go through any file.
+- They ask "why" often; answer fully, and don't start building when they only asked a question.
+- **Tests only when they ask** (memory). At the end of each roadmap phase, check testing-plan.md and ask first.
+- **They watch time and token costs.** Say when something isn't worth it, and don't start agents unasked.
+- **They do browser checks themselves** (memory). Don't list a browser pass as remaining work.
+- **They edit files mid-session** and run parallel sessions. Re-read a file before changing it: this session Claude overwrote their edit to `subjectRoutes.ts` and had to recover it from VS Code's history.
+- They answer tersely. Give a recommendation rather than a survey. When they reverse something, say so in one line and do it.
+- They commit themselves: one past-tense paragraph, no subject line, covering the whole working tree. Claude writes it when asked. `/refresh` runs only when they ask.
+- No `.at()` in `client/`. Check color contrast. They hit usage limits.
+- **Shell:** use absolute paths, since the working directory moves between calls. It's zsh: quote globs, and unquoted variables aren't split. macOS `sed` has no `\b`. Run Prettier only on files you changed: `../client/node_modules/.bin/prettier --config ../client/.prettierrc.json --write <files>` from `server/`.
+- **Checking the server:** create a temporary database, set `DATABASE_URL`, then migrate, seed and start on another `PORT`; drop it afterwards. Never test on the user's data. Stop the server by port (`lsof -nP -tiTCP:<port> -sTCP:LISTEN | xargs kill`); `kill %1` left it running. The user's own server runs on port 3000.
+
+## Verification status
+
+2026-12-10, at `7af7bf4` plus edits to notes:
+- `client/`: `tsc`, `lint` and `build` **pass** (nothing changed there this session; tests not run).
+- `server/`: `tsc` and `npm run build` **pass**. All 9 migrations have run on the local `handbook` database, which holds only the seed data.

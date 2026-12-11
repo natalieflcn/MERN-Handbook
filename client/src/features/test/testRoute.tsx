@@ -5,7 +5,7 @@ import RouteError from "../../router/RouteError";
 import Spinner from "../../components/ui/Spinner";
 import TestHome from "./page/TestHome";
 import TestPicker from "./page/TestPicker";
-import { subjectsLoader } from "../study/page/loaders";
+import { shouldRevalidate, subjectsLoader } from "../study/page/loaders";
 import TestSetup from "./page/TestSetup";
 import TestSessionPage from "./page/TestSessionPage";
 import { subjectLoader, testSessionLoader, testSetupLoader } from "./loaders";
@@ -14,13 +14,15 @@ import { subjectLoader, testSessionLoader, testSetupLoader } from "./loaders";
 // behind RequireRole.
 //
 //   /test                              intro + every subject (SubjectLayout)
-//   /test/:subjectId                   that subject's sets   (SubjectLayout)
-//   /test/:subjectId/:setId            test setup            (SubjectLayout)
-//   /test/:subjectId/:setId/session?timer=N   the test, then results
+//   /test/:subjectSlug                   that subject's sets   (SubjectLayout)
+//   /test/:subjectSlug/:setSlug            test setup            (SubjectLayout)
+//   /test/:subjectSlug/:setSlug/session?timer=N   the test, then results
 export const testRoute: RouteObject = {
   path: "test",
   children: [
     {
+      loader: subjectsLoader,
+      shouldRevalidate,
       element: <SubjectLayout basePath="/test" />,
       children: [
         {
@@ -31,7 +33,6 @@ export const testRoute: RouteObject = {
           children: [
             {
               index: true,
-              loader: subjectsLoader,
               element: (
                 <Page title="Test">
                   <TestHome />
@@ -39,8 +40,9 @@ export const testRoute: RouteObject = {
               ),
             },
             {
-              path: ":subjectId",
+              path: ":subjectSlug",
               loader: subjectLoader,
+              shouldRevalidate,
               element: (
                 <Page title="Test">
                   <TestPicker />
@@ -48,7 +50,7 @@ export const testRoute: RouteObject = {
               ),
             },
             {
-              path: ":subjectId/:setId",
+              path: ":subjectSlug/:setSlug",
               loader: testSetupLoader,
               element: (
                 <Page title="Test">
@@ -61,7 +63,7 @@ export const testRoute: RouteObject = {
       ],
     },
     {
-      path: ":subjectId/:setId/session",
+      path: ":subjectSlug/:setSlug/session",
       loader: testSessionLoader,
       element: (
         <Page title="Test Session">

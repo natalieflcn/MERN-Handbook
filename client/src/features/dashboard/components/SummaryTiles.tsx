@@ -76,7 +76,7 @@ function SubjectTile({
         </p>
         {subject && (
           <p className=" text-[13px] text-muted-200">
-            Average score: {subject.score}%
+            Average Score: {subject.score}%
           </p>
         )}
       </div>

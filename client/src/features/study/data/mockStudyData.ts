@@ -1,10 +1,23 @@
-import type { Subject } from "../types";
+import type { Flashcard } from "../types";
 
-// Placeholder content for building the Study pages before the backend exists.
-// Edit freely: the pages read everything from here. Keep each set at 30 cards
-// or fewer.
+export interface MockSet {
+  id: string;
+  name: string;
+  description: string;
+  cards: Flashcard[];
+}
 
-export const SUBJECTS: Subject[] = [
+export interface MockSubject {
+  id: string;
+  name: string;
+  description: string;
+  sets: MockSet[];
+}
+
+// Mock content, for the pages not connected to the API yet: both Dashboards
+// and the admin pages. Delete it once they are.
+
+export const SUBJECTS: MockSubject[] = [
   {
     id: "javascript",
     name: "JavaScript",
@@ -98,7 +111,8 @@ export const SUBJECTS: Subject[] = [
           },
           {
             id: "js-async-3",
-            question: "What is the difference between Promise.all and Promise.allSettled?",
+            question:
+              "What is the difference between Promise.all and Promise.allSettled?",
             answer:
               "Promise.all rejects as soon as any Promise rejects. Promise.allSettled waits for every Promise and reports each result as fulfilled or rejected, so one failure doesn't hide the others.",
           },
@@ -110,7 +124,8 @@ export const SUBJECTS: Subject[] = [
           },
           {
             id: "js-async-5",
-            question: "Why can't you use await inside forEach to run tasks in order?",
+            question:
+              "Why can't you use await inside forEach to run tasks in order?",
             answer:
               "forEach ignores the Promises its callback returns, so it starts every task and returns immediately. Use a for...of loop to run them one after another, or Promise.all to run them in parallel.",
           },
@@ -130,7 +145,8 @@ export const SUBJECTS: Subject[] = [
         cards: [
           {
             id: "react-hooks-1",
-            question: "Why must hooks be called in the same order on every render?",
+            question:
+              "Why must hooks be called in the same order on every render?",
             answer:
               "React matches each hook call to its stored state by position, not by name. Calling hooks inside conditions or loops can shift that order, so a hook would read another hook's state.",
           },
@@ -191,7 +207,8 @@ export const SUBJECTS: Subject[] = [
           },
           {
             id: "react-rendering-4",
-            question: "What is the difference between controlled and uncontrolled inputs?",
+            question:
+              "What is the difference between controlled and uncontrolled inputs?",
             answer:
               "A controlled input's value comes from React state and changes through onChange. An uncontrolled input keeps its own value in the DOM, and you read it with a ref when you need it.",
           },
@@ -217,7 +234,8 @@ export const SUBJECTS: Subject[] = [
           },
           {
             id: "node-event-loop-2",
-            question: "What is the difference between microtasks and macrotasks?",
+            question:
+              "What is the difference between microtasks and macrotasks?",
             answer:
               "Microtasks (Promise callbacks, queueMicrotask) run as soon as the current code finishes, before anything else. Macrotasks (setTimeout, I/O callbacks) run one per loop turn, after the microtask queue is empty.",
           },
@@ -229,7 +247,8 @@ export const SUBJECTS: Subject[] = [
           },
           {
             id: "node-event-loop-4",
-            question: "In what order do setTimeout(fn, 0), a resolved Promise's then, and synchronous code run?",
+            question:
+              "In what order do setTimeout(fn, 0), a resolved Promise's then, and synchronous code run?",
             answer:
               "Synchronous code first, then the Promise callback (a microtask), then the setTimeout callback (a macrotask on a later loop turn).",
           },
@@ -249,13 +268,15 @@ export const SUBJECTS: Subject[] = [
         cards: [
           {
             id: "sql-joins-1",
-            question: "What is the difference between INNER JOIN and LEFT JOIN?",
+            question:
+              "What is the difference between INNER JOIN and LEFT JOIN?",
             answer:
               "INNER JOIN keeps only rows with a match in both tables. LEFT JOIN keeps every row from the left table and fills the right table's columns with NULL where there's no match.",
           },
           {
             id: "sql-joins-2",
-            question: "How do you find rows in one table with no match in another?",
+            question:
+              "How do you find rows in one table with no match in another?",
             answer:
               "LEFT JOIN the second table and keep rows where its key IS NULL, or use WHERE NOT EXISTS with a subquery.",
           },
@@ -277,10 +298,6 @@ export const SUBJECTS: Subject[] = [
   },
 ];
 
-export function countCards(subject: Subject): number {
-  return subject.sets.reduce((sum, set) => sum + set.cards.length, 0);
-}
-
-export function findSubject(subjectId: string): Subject | undefined {
+export function findSubject(subjectId: string): MockSubject | undefined {
   return SUBJECTS.find((s) => s.id === subjectId);
 }

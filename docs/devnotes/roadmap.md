@@ -405,18 +405,11 @@ Practice and implement:
 - [ ] Implement published card queries.
 - [ ] Implement shuffled card retrieval.
 
-### Resources
-
-- [ ] Implement resource data storage.
-- [ ] Implement resource retrieval.
-- [ ] Implement resource management endpoints.
-
 ### Integration
 
 - [ ] Replace subject mock data with API calls.
 - [ ] Replace flashcard set mock data with API calls.
 - [ ] Replace flashcard mock data with API calls.
-- [ ] Integrate resource endpoints.
 - [ ] Validate loading and error handling.
 
 ---

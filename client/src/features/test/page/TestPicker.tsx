@@ -6,7 +6,7 @@ import type { SubjectData } from "../../study/page/loaders";
 import ListSection from "../../study/components/ListSection";
 import SubjectHeader from "../../study/components/SubjectHeader";
 
-// /test/:subjectId — one subject's sets, to pick one to test yourself on.
+// /test/:subjectSlug — one subject's sets, to pick one to test yourself on.
 // The sidebar (SubjectLayout) highlights this subject. The loader has
 // already checked the subject exists. The sets can be searched and sorted
 // like Study's (A–Z to start), kept in the URL.
@@ -31,8 +31,8 @@ function TestPicker() {
       >
         <ul className="mt-6 flex flex-col gap-4">
           {sets.map((set) => {
-            const setup = `/test/${subject.id}/${set.id}`;
-            const count = set.cards.length;
+            const setup = `/test/${subject.slug}/${set.slug}`;
+            const count = set.cardCount;
             return (
               <li
                 key={set.id}

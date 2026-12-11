@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLoaderData } from "react-router";
 import { FiArrowLeft } from "react-icons/fi";
-import type { Flashcard, FlashcardSet, Subject } from "../../study/types";
+import type { Flashcard, FlashcardSet, SubjectRef } from "../../study/types";
 import type { Grade } from "../../study/leitner/leitner";
 import StudyCard from "../../study/components/StudyCard";
 import GradePanel from "../../study/components/GradePanel";
@@ -16,11 +16,12 @@ import type { TestResponse } from "../testSession";
 import QuestionTimer from "../components/QuestionTimer";
 import TestResults from "../components/TestResults";
 
-// /test/:subjectId/:setId/session?timer=N — the test itself, then its
+// /test/:subjectSlug/:setSlug/session?timer=N — the test itself, then its
 // results. The loader has already checked the set and read the timer.
 // Leaving mid-test discards it: only finished tests are saved.
 function TestSessionPage() {
-  const { subject, set, timerSeconds } = useLoaderData<TestSessionData>();
+  const { subject, set, cards, timerSeconds } =
+    useLoaderData<TestSessionData>();
 
   // Counts retakes. It's part of TestRun's key, so "Retake Test" remounts
   // the test: a new shuffle, a new clock, nothing to reset by hand.
@@ -30,7 +31,7 @@ function TestSessionPage() {
     // Scrolls normally (no data-fit-screen), like the study session.
     <div className="page-container flex flex-col py-6">
       <Link
-        to={`/test/${subject.id}/${set.id}`}
+        to={`/test/${subject.slug}/${set.slug}`}
         className="self-start inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
       >
         <FiArrowLeft aria-hidden="true" />
@@ -43,6 +44,7 @@ function TestSessionPage() {
         key={`${set.id}-${timerSeconds}-${run}`}
         subject={subject}
         set={set}
+        cards={cards}
         timerSeconds={timerSeconds}
         onRetake={() => setRun((r) => r + 1)}
       />
@@ -56,23 +58,25 @@ function TestSessionPage() {
 function TestRun({
   subject,
   set,
+  cards,
   timerSeconds,
   onRetake,
 }: {
-  subject: Subject;
+  subject: SubjectRef;
   set: FlashcardSet;
+  cards: Flashcard[];
   timerSeconds: number;
   onRetake: () => void;
 }) {
-  const test = useTestSession(set.cards, (state, startedAt, endedAt) => {
+  const test = useTestSession(cards, (state, startedAt, endedAt) => {
     saveTestSession({
-      subjectId: subject.id,
-      setId: set.id,
+      subjectId: subject.slug,
+      setId: set.slug,
       timerSeconds,
       startedAt,
       endedAt,
       responses: state.responses.map((r) => {
-        const card = set.cards.find((c) => c.id === r.cardId)!;
+        const card = cards.find((c) => c.id === r.cardId)!;
         return { ...r, question: card.question, answer: card.answer };
       }),
     });
@@ -81,7 +85,9 @@ function TestRun({
   // The score of the last attempt before this one, for the results to
   // compare with. Read once, before this attempt is saved; a retake
   // remounts TestRun, so it then reads the attempt just finished.
-  const [previousScore] = useState(() => latestScore(getTestHistory(), set.id));
+  const [previousScore] = useState(() =>
+    latestScore(getTestHistory(), set.slug),
+  );
 
   // Shown (and announced) after a question expires, until the next grade.
   // The visible copy also fades out on its own, gone after 3 seconds.

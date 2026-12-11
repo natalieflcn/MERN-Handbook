@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { buttonClass } from "../../../components/ui/buttonStyles";
-import * as authApi from "../../auth/authApi";
+import * as userService from "../../admin/users/services/userService";
 import { useAuthForm } from "../../auth/hooks/useAuthForm";
 import {
   MIN_PASSWORD_LENGTH,
@@ -29,7 +29,7 @@ function CreateAdminSection() {
       confirmPassword: validateConfirmPassword(v.password, v.confirmPassword),
     }),
     onSubmit: async (v) => {
-      const admin = await authApi.createAdmin(v.email, v.password);
+      const admin = await userService.createAdmin(v.email, v.password);
       setCreated(admin.email);
     },
     clearOnSuccess: ["email", "password", "confirmPassword"],

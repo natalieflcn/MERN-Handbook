@@ -2,7 +2,7 @@ import { useId, useRef } from "react";
 import { useNavigate } from "react-router";
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import type { User } from "../../auth/AuthContext";
-import * as authApi from "../../auth/authApi";
+import * as accountService from "../services/accountService";
 import { useAuthForm } from "../../auth/hooks/useAuthForm";
 import { validateCurrentPassword } from "../../auth/validation";
 import PasswordField from "../../auth/components/PasswordField";
@@ -27,7 +27,7 @@ function DeleteAccountSection({ user }: { user: User }) {
     initial: { password: "" },
     validate: (v) => ({ password: validateCurrentPassword(v.password) }),
     onSubmit: async (v) => {
-      await authApi.deleteAccount(user.id, v.password);
+      await accountService.deleteAccount(v.password);
       navigate("/logout", { replace: true });
     },
   });

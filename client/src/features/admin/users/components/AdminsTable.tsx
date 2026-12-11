@@ -1,6 +1,6 @@
 import { cell } from "../../../dashboard/components/tableStyles";
-import * as authApi from "../../../auth/authApi";
-import type { AdminSummary } from "../../../auth/authApi";
+import * as authApi from "../../../auth/mockUsersApi";
+import type { AdminSummary } from "../../../auth/mockUsersApi";
 import type { Page } from "../../../content/types";
 import ContentTable from "../../content/components/ContentTable";
 import ListPanel from "../../content/components/ListPanel";

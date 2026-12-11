@@ -5,11 +5,12 @@ Agreed 2026-12-10, before the backend was built.
 ## Conventions
 
 - Every route starts with `/api/v1`.
-- Subjects and sets are identified by slug, made with the `slugify` package. Renaming one changes its slug, so its old path returns 404. Duplicate names still need a unique slug, and `new` and `edit` are reserved.
+- Subjects and sets are identified by slug, made from the name by a middleware that calls `slugify()`. Renaming one changes its slug, so its old path returns 404. Duplicate names still need a unique slug, and `new` and `edit` are reserved.
 - Logging in sets a JWT in an `httpOnly`, `sameSite`, `secure` cookie. The JWT holds only the user id.
-- Middleware verifies the cookie and sets `req.userId`. The frontend never sends a user id. `requireAdmin` and `requireStudent` look up the role in the database.
+- `protect` verifies the cookie, looks up the user in the database and sets `req.user` (`id` and `role`), or responds `401`. `restrictTo("student")` or `restrictTo("admin")` goes after it and responds `403` to other roles. `identifyUser` does the same as `protect` but lets guests through, for the two `/cards` routes. The frontend never sends a user id.
 - CORS allows the frontend's origin, with credentials. CORS doesn't override `sameSite`: in production, the frontend and API must share a site (`app.example.com` and `api.example.com`).
 - A test is saved once, when it ends.
+- Dates in responses are ISO text (`2026-12-10T22:00:00.000Z`).
 - Requests that must confirm a password send it in the body, including `DELETE`.
 
 ## Routes
@@ -46,7 +47,8 @@ PATCH  /password-reset/:token    set a new password
 GET    /subjects                                       with their sets
 GET    /subjects/:subjectSlug                          with its sets
 GET    /subjects/:subjectSlug/sets/:setSlug
-GET    /subjects/:subjectSlug/sets/:setSlug/cards      with starting grades for students
+GET    /subjects/:subjectSlug/sets/:setSlug/cards          to browse: first 3 for guests, all if logged in
+GET    /subjects/:subjectSlug/sets/:setSlug/cards/study    for a study session: all, with starting grades for students
 ```
 
 ### Student activity

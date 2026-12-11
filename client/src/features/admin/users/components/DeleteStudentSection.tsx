@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import { buttonClass } from "../../../../components/ui/buttonStyles";
-import * as authApi from "../../../auth/authApi";
-import type { StudentSummary } from "../../../auth/authApi";
+import * as authApi from "../../../auth/mockUsersApi";
+import type { StudentSummary } from "../../../auth/mockUsersApi";
 import { useAuth } from "../../../auth/useAuth";
 import { useAuthForm } from "../../../auth/hooks/useAuthForm";
 import { validateCurrentPassword } from "../../../auth/validation";

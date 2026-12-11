@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { buttonClass } from "../../../components/ui/buttonStyles";
 import { useAuth } from "../useAuth";
-import * as authApi from "../authApi";
+import * as authService from "../services/authService";
 import { useAuthForm } from "../hooks/useAuthForm";
 import {
   MIN_PASSWORD_LENGTH,
@@ -30,7 +30,7 @@ function Signup() {
       confirmPassword: validateConfirmPassword(v.password, v.confirmPassword),
     }),
     onSubmit: async (v) =>
-      login(await authApi.signup(v.name, v.email, v.password)),
+      login(await authService.signup(v.name, v.email, v.password)),
   });
 
   return (

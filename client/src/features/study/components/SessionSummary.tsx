@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import ButtonLink from "../../../components/ui/ButtonLink";
 import { buttonClass } from "../../../components/ui/buttonStyles";
-import type { Flashcard, Subject } from "../types";
+import type { Flashcard, SubjectRef } from "../types";
 import {
   MAX_ANSWERS,
   type SessionInsights,
@@ -21,7 +21,7 @@ interface SessionSummaryProps {
   retiredCards: Flashcard[];
   isGuest: boolean;
   // Where "Back to …" in the footer returns to.
-  subject: Pick<Subject, "id" | "name">;
+  subject: SubjectRef;
   onRestart: () => void;
 }
 
@@ -336,7 +336,7 @@ function SummaryFooter({
   onRestart,
 }: {
   isGuest: boolean;
-  subject: Pick<Subject, "id" | "name">;
+  subject: SubjectRef;
   onRestart: () => void;
 }) {
   const actions = (
@@ -344,7 +344,7 @@ function SummaryFooter({
       <button type="button" onClick={onRestart} className={buttonClass()}>
         Study this set again
       </button>
-      <ButtonLink to={`/study/${subject.id}`} variant="secondary">
+      <ButtonLink to={`/study/${subject.slug}`} variant="secondary">
         Return to {subject.name}
       </ButtonLink>
     </>

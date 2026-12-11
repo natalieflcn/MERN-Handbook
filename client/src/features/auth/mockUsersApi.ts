@@ -1,3 +1,4 @@
+import { ApiError } from "../../services/apiClient";
 import { createdBy, paginate } from "../content/contentApi";
 import type { Page } from "../content/types";
 import { findSubject } from "../study/data/mockStudyData";
@@ -10,10 +11,10 @@ import {
   type StudentStats,
 } from "./mockStudentActivity";
 
-// Mock auth API. Every function here stands in for a request to the
-// backend (Phase 7) and is async for that reason, so the pages already
-// handle waiting and failures. When the backend arrives, only this file
-// changes.
+// Mock accounts, for the pages not connected to the API yet (the admin
+// Users pages and admin Dashboard) and for tests. Logging in and Account
+// Settings use the real API (each feature's services/ folder). Delete this once those pages are
+// connected.
 //
 // Accounts live in memory, so they last until the page reloads. Passwords
 // are stored in plain text here only because nothing leaves the browser;
@@ -22,13 +23,10 @@ import {
 // Thrown for a request the server would refuse. `field` names the form
 // field the message belongs to (e.g. "currentPassword"); without one, the
 // message is about the whole form.
-export class AuthError extends Error {
-  field?: string;
-
+export class AuthError extends ApiError {
   constructor(message: string, field?: string) {
-    super(message);
+    super(message, 400, field);
     this.name = "AuthError";
-    this.field = field;
   }
 }
 
@@ -121,28 +119,6 @@ export async function signup(
   return createAccount(name, email, password, "student");
 }
 
-// Sends a reset link if the email has an account. Succeeds either way, so
-// the page can't be used to find out which emails are registered.
-export async function requestPasswordReset(email: string): Promise<void> {
-  await delay();
-  void email;
-}
-
-// Sets a new password using the token from a reset link. The mock accepts
-// any token except "expired", which shows the failure case.
-export async function resetPassword(
-  token: string,
-  password: string,
-): Promise<void> {
-  await delay();
-  if (token === "expired") {
-    throw new AuthError(
-      "This reset link has expired. Request a new one to continue.",
-    );
-  }
-  void password;
-}
-
 // Saves the name and email from the Profile section together. The email
 // may stay the same; a new one must not belong to another account.
 export async function updateProfile(
@@ -163,17 +139,6 @@ export async function updateProfile(
   account.user = { ...account.user, name: name.trim(), email: email.trim() };
   accounts.set(newKey, account);
   return account.user;
-}
-
-export async function changePassword(
-  userId: string,
-  currentPassword: string,
-  newPassword: string,
-): Promise<void> {
-  await delay();
-  const account = accountById(userId);
-  checkPassword(account, currentPassword, "currentPassword");
-  account.password = newPassword;
 }
 
 export async function deleteAccount(
@@ -439,15 +404,6 @@ export async function setStudentPassword(
 ): Promise<void> {
   await delay();
   studentAccount(userId).password = newPassword;
-}
-
-// Admins only: emails the student a password reset link. Not used by the
-// profile page, which sets the password directly instead (the user's
-// choice); kept for a "send link" option later. The mock sends
-// nothing; the real one goes through the same flow as Forgot Password.
-export async function sendStudentPasswordReset(userId: string): Promise<void> {
-  await delay();
-  studentAccount(userId);
 }
 
 // Admins only: deletes a student account and its history, for good. The

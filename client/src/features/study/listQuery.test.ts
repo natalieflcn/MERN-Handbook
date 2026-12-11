@@ -7,16 +7,16 @@ import {
   searchSubjects,
 } from "./listQuery";
 
-const card = (n: number) => ({ id: `c${n}`, question: "Q?", answer: "A." });
-const cards = (n: number) => Array.from({ length: n }, (_, i) => card(i));
 const set = (name: string, questions: number): FlashcardSet => ({
   id: name,
+  slug: name,
   name,
   description: "A hidden description",
-  cards: cards(questions),
+  cardCount: questions,
 });
 const subject = (name: string, sets: FlashcardSet[]): Subject => ({
   id: name,
+  slug: name,
   name,
   description: "A hidden description",
   sets,

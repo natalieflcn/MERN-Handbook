@@ -7,24 +7,23 @@ import SubjectHeader from "./SubjectHeader";
 
 // Small fixtures, so the singular forms ("1 set", "1 question") show; the
 // real content has no subject with a single question.
-const card = (n: number) => ({
-  id: `q${n}`,
-  question: `Q${n}?`,
-  answer: `A${n}.`,
-});
 const tiny: Subject = {
   id: "tiny",
+  slug: "tiny",
   name: "Tiny",
   description: "One set, one question.",
-  sets: [{ id: "only", name: "Only", description: "", cards: [card(1)] }],
+  sets: [
+    { id: "only", slug: "only", name: "Only", description: "", cardCount: 1 },
+  ],
 };
 const big: Subject = {
   id: "big",
+  slug: "big",
   name: "Big",
   description: "Two sets.",
   sets: [
-    { id: "a", name: "A", description: "", cards: [card(1), card(2)] },
-    { id: "b", name: "B", description: "", cards: [card(3)] },
+    { id: "a", slug: "a", name: "A", description: "", cardCount: 2 },
+    { id: "b", slug: "b", name: "B", description: "", cardCount: 1 },
   ],
 };
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { FiArrowLeft } from "react-icons/fi";
 import PageTitle from "./PageTitle";
@@ -9,6 +10,8 @@ interface ErrorPageProps {
   back: { to: string; label: string };
   // True inside a layout that already provides the page column.
   contained?: boolean;
+  // Under the message, e.g. a "Try again" button.
+  children?: ReactNode;
 }
 
 // What every error page looks like: a link back, a heading and a message.
@@ -18,6 +21,7 @@ function ErrorPage({
   message,
   back,
   contained = false,
+  children,
 }: ErrorPageProps) {
   return (
     <div
@@ -39,6 +43,8 @@ function ErrorPage({
         </h1>
         <p className="mt-2 text-muted-100">{message}</p>
       </div>
+
+      {children}
     </div>
   );
 }

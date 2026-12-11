@@ -1,4 +1,4 @@
-import * as authApi from "../../auth/authApi";
+import * as authApi from "../../auth/mockUsersApi";
 import * as contentApi from "../../content/contentApi";
 import type { Page } from "../../content/types";
 import { getActivityWeeks, getStreaks } from "../../dashboard/activity";

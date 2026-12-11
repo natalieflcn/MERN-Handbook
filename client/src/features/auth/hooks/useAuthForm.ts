@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AuthError } from "../authApi";
+import { ApiError } from "../../../services/apiClient";
 
 // Messages per field; null or missing means the field is fine.
 type FieldErrors<F extends string> = Partial<Record<F, string | null>>;
@@ -9,7 +9,7 @@ interface Options<F extends string> {
   // appear in, so the first invalid one gets focus.
   initial: Record<F, string>;
   validate: (values: Record<F, string>) => FieldErrors<F>;
-  // Sends the request. Throw an AuthError to show its message.
+  // Sends the request. Throw an ApiError to show its message.
   onSubmit: (values: Record<F, string>) => Promise<void>;
   // Fields to empty after a successful submit, e.g. passwords.
   clearOnSuccess?: F[];
@@ -69,11 +69,11 @@ export function useAuthForm<F extends string>({
         });
       }
     } catch (err) {
-      const field = err instanceof AuthError ? err.field : undefined;
+      const field = err instanceof ApiError ? err.field : undefined;
       if (field && (fields as string[]).includes(field)) {
-        setErrors({ [field]: (err as AuthError).message } as FieldErrors<F>);
+        setErrors({ [field]: (err as ApiError).message } as FieldErrors<F>);
         focusField(form, field as F);
-      } else if (err instanceof AuthError) {
+      } else if (err instanceof ApiError) {
         setFormError(err.message);
       } else {
         setFormError("Something went wrong. Please try again.");

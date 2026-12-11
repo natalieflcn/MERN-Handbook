@@ -28,3 +28,7 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.open = false;
   this.dispatchEvent(new Event("close"));
 };
+
+// Tests never call the real API, even if the server is running. One that
+// needs a response stubs it.
+vi.stubGlobal("fetch", () => Promise.reject(new Error("No API in tests")));

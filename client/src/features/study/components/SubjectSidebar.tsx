@@ -83,7 +83,7 @@ function SubjectSidebar({
             <li key={s.id}>
               <div className="flex items-center gap-1">
                 <Link
-                  to={`${basePath}/${s.id}`}
+                  to={`${basePath}/${s.slug}`}
                   aria-current={subjectCurrent}
                   className="min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left font-semibold text-light-200 hover:bg-surface-200 hover:text-light-0 focus-visible:outline-2 focus-visible:outline-green-0 aria-[current]:text-green-0 motion-safe:transition-colors"
                 >
@@ -114,7 +114,7 @@ function SubjectSidebar({
                 {s.sets.map((set) => (
                   <li key={set.id}>
                     <Link
-                      to={`${basePath}/${s.id}/${set.id}`}
+                      to={`${basePath}/${s.slug}/${set.slug}`}
                       aria-current={
                         selected && set.id === selectedSetId
                           ? "page"
@@ -124,7 +124,7 @@ function SubjectSidebar({
                     >
                       <span className="min-w-0 truncate">{set.name}</span>{" "}
                       <span className="flex-none font-mono text-[12px] text-muted-200">
-                        {set.cards.length}{" "}
+                        {set.cardCount}{" "}
                         <span className="sr-only">questions</span>
                       </span>
                     </Link>

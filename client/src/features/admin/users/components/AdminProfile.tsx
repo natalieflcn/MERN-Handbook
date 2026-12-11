@@ -1,4 +1,4 @@
-import type { AdminSummary } from "../../../auth/authApi";
+import type { AdminSummary } from "../../../auth/mockUsersApi";
 import SettingsSection from "../../../account/components/SettingsSection";
 import { joinedFormat } from "../joinedFormat";
 import ProfileStats from "./ProfileStats";

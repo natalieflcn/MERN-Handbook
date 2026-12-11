@@ -4,7 +4,7 @@ import {
   rowButtonSecondary,
   textLink,
 } from "../../../dashboard/components/tableStyles";
-import type { UserSummary } from "../../../auth/authApi";
+import type { UserSummary } from "../../../auth/mockUsersApi";
 import { joinedFormat } from "../joinedFormat";
 import { usersPaths } from "../paths";
 

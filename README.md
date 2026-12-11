@@ -190,7 +190,6 @@ Primary entities:
 | TestSession      | A user's assessment attempt               |
 | TestResponse     | Individual response and self-assessment   |
 | UserCardProgress | Individual average recorded progress      |
-| Resource         | Curated learning resources and job boards |
 
 Relationships will be designed to support independent user progress, historical assessments, and aggregated analytics.
 

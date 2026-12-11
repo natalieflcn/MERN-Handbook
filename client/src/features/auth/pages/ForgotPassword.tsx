@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { FiMail } from "react-icons/fi";
 import { buttonClass } from "../../../components/ui/buttonStyles";
-import * as authApi from "../authApi";
+import * as authService from "../services/authService";
 import { useAuthForm } from "../hooks/useAuthForm";
 import { validateEmail } from "../validation";
 import AuthCard from "../components/AuthCard";
@@ -22,7 +22,7 @@ function ForgotPassword() {
   const form = useAuthForm({
     initial: { email: "" },
     validate: (v) => ({ email: validateEmail(v.email) }),
-    onSubmit: (v) => authApi.requestPasswordReset(v.email),
+    onSubmit: (v) => authService.requestPasswordReset(v.email),
   });
 
   if (form.succeeded) {

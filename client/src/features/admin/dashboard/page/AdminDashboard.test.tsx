@@ -3,7 +3,7 @@ import { act, screen, within } from "@testing-library/react";
 import { Outlet, useLocation, type RouteObject } from "react-router";
 import { STUDENT, renderRoutes } from "../../../../test/renderWithProviders";
 import type { User } from "../../../auth/AuthContext";
-import * as authApi from "../../../auth/authApi";
+import * as authApi from "../../../auth/mockUsersApi";
 import * as contentApi from "../../../content/contentApi";
 import AdminLayout from "../../../../components/layouts/AdminLayout";
 import RouteError from "../../../../router/RouteError";

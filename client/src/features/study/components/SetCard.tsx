@@ -3,15 +3,15 @@ import ButtonLink from "../../../components/ui/ButtonLink";
 import type { FlashcardSet } from "../types";
 
 interface SetCardProps {
-  subjectId: string;
+  subjectSlug: string;
   set: FlashcardSet;
 }
 
 // One set in the catalog: what it covers and how to start. Browse opens the
 // set's overview (its question list; guests see a short preview there);
 // Study goes straight into a session.
-function SetCard({ subjectId, set }: SetCardProps) {
-  const count = set.cards.length;
+function SetCard({ subjectSlug, set }: SetCardProps) {
+  const count = set.cardCount;
 
   return (
     <li className="flex flex-col gap-5 rounded-2xl border border-line-200 bg-surface-100 p-6 sm:flex-row sm:items-center sm:justify-between">
@@ -19,7 +19,7 @@ function SetCard({ subjectId, set }: SetCardProps) {
         {/* The title also opens the set's overview, like Browse. */}
         <h3 className="font-display text-xl font-semibold text-light-0">
           <Link
-            to={`/study/${subjectId}/${set.id}`}
+            to={`/study/${subjectSlug}/${set.slug}`}
             className="rounded hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0 motion-safe:transition-colors"
           >
             {set.name}
@@ -33,14 +33,14 @@ function SetCard({ subjectId, set }: SetCardProps) {
 
       <div className="flex flex-none flex-wrap items-center gap-3">
         <Link
-          to={`/study/${subjectId}/${set.id}`}
+          to={`/study/${subjectSlug}/${set.slug}`}
           aria-label={`Browse ${set.name}`}
           className="inline-flex min-h-12 items-center rounded-[10px] px-3 text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
         >
           Browse
         </Link>
         <ButtonLink
-          to={`/study/${subjectId}/${set.id}/session`}
+          to={`/study/${subjectSlug}/${set.slug}/session`}
           aria-label={`Study ${set.name}`}
         >
           Study

@@ -2,12 +2,11 @@ import { useState } from "react";
 import { Link, useLoaderData } from "react-router";
 import { FiArrowLeft } from "react-icons/fi";
 import { useAuth } from "../../auth/useAuth";
-import type { FlashcardSet, Subject } from "../types";
-import type { SetData } from "./loaders";
+import type { FlashcardSet, StudyFlashcard, SubjectRef } from "../types";
+import type { SetSessionData } from "./loaders";
 import { useStudySession } from "../hooks/useStudySession";
 import { startingBoxes } from "../leitner/startingBoxes";
-import { getTestHistory } from "../../test/data/testHistory";
-import { saveStudySession } from "../data/studyHistory";
+import * as studyService from "../services/studyService";
 import { useGradeShortcuts } from "../hooks/useGradeShortcuts";
 import StudyCard from "../components/StudyCard";
 import TryHistory from "../components/TryHistory";
@@ -15,12 +14,12 @@ import GradePanel from "../components/GradePanel";
 import SessionStats from "../components/SessionStats";
 import SessionSummary from "../components/SessionSummary";
 
-// /study/:subjectId/:setId/session — a Leitner session over one set. The
+// /study/:subjectSlug/:setSlug/session — a Leitner session over one set. The
 // loader has already checked the set exists in that subject. Students' cards
 // start from their latest test grades on the set; guests start every card
 // fresh, and the session resets when they leave or refresh the page.
 function StudySessionPage() {
-  const { subject, set } = useLoaderData<SetData>();
+  const { subject, set, cards } = useLoaderData<SetSessionData>();
 
   // Counts restarts. It's part of StudySession's key, so "Study This Set
   // Again" remounts the session: the hook, the reveal state and the clock
@@ -33,7 +32,7 @@ function StudySessionPage() {
     <div className="page-container flex flex-col py-6">
       {/* Back to the set's overview, where the session was started. */}
       <Link
-        to={`/study/${subject.id}/${set.id}`}
+        to={`/study/${subject.slug}/${set.slug}`}
         className="self-start inline-flex items-center gap-2 rounded text-[14px] text-muted-100 hover:text-green-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-0"
       >
         <FiArrowLeft aria-hidden="true" />
@@ -47,6 +46,7 @@ function StudySessionPage() {
         key={`${set.id}-${run}`}
         subject={subject}
         set={set}
+        cards={cards}
         onRestart={() => setRun((r) => r + 1)}
       />
     </div>
@@ -62,21 +62,17 @@ function StudySessionPage() {
 function StudySession({
   subject,
   set,
+  cards,
   onRestart,
 }: {
-  subject: Subject;
+  subject: SubjectRef;
   set: FlashcardSet;
+  cards: StudyFlashcard[];
   onRestart: () => void;
 }) {
   const { user } = useAuth();
-  // Where each card starts, from the student's tests on this set (none for
-  // guests). Read once, when the session mounts; a restart remounts it, so
-  // a test taken in between counts.
-  const [boxes] = useState(() =>
-    user === null
-      ? {}
-      : startingBoxes(getTestHistory().filter((t) => t.setId === set.id)),
-  );
+  // True if saving the finished session failed.
+  const [saveFailed, setSaveFailed] = useState(false);
   const {
     session,
     currentCard,
@@ -87,17 +83,13 @@ function StudySession({
     finished,
     retiredCards,
     answer,
-  } = useStudySession(set.cards, boxes, (startedAt, endedAt) => {
+  } = useStudySession(cards, startingBoxes(cards), (startedAt, endedAt) => {
     // Students' finished sessions count toward the dashboard's study
     // calendar. Guests have no account to keep them in.
     if (user !== null) {
-      saveStudySession({
-        subjectId: subject.id,
-        setId: set.id,
-        startedAt,
-        endedAt,
-        cardCount: set.cards.length,
-      });
+      studyService
+        .saveStudySession(subject.slug, set.slug, { startedAt, endedAt })
+        .catch(() => setSaveFailed(true));
     }
   });
 
@@ -133,7 +125,17 @@ function StudySession({
   if (!inProgress) {
     return (
       <SessionSummary
-        header={header}
+        header={
+          <>
+            {header}
+            {saveFailed && (
+              <p role="alert" className="mt-2 text-[14px] text-red-0">
+                We couldn&apos;t save this session, so it won&apos;t show on
+                your Dashboard.
+              </p>
+            )}
+          </>
+        }
         stats={stats}
         progress={progress}
         insights={insights}

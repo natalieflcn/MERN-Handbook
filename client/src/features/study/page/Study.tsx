@@ -6,7 +6,7 @@ import ListSection from "../components/ListSection";
 import SetCard from "../components/SetCard";
 import SubjectHeader from "../components/SubjectHeader";
 
-// /study/:subjectId — one subject's sets, to pick one to study. The sidebar
+// /study/:subjectSlug — one subject's sets, to pick one to study. The sidebar
 // (SubjectLayout) highlights this subject. The loader has already checked
 // the subject exists. The sets can be searched and sorted (A–Z to start);
 // both are kept in the URL, so Back from a set returns to the same list.
@@ -31,7 +31,7 @@ function Study() {
       >
         <ul className="mt-6 flex flex-col gap-4">
           {sets.map((set) => (
-            <SetCard key={set.id} subjectId={subject.id} set={set} />
+            <SetCard key={set.id} subjectSlug={subject.slug} set={set} />
           ))}
         </ul>
       </ListSection>
