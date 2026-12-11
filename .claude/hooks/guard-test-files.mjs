@@ -1,5 +1,5 @@
 // PreToolUse hook for the testing agents: lets them write only test files
-// (client/src/**/*.test.ts or .tsx). The agent's role is the first
+// (client/src/**/*.test.ts or .tsx, and server/test/**/*.test.ts). The agent's role is the first
 // argument:
 //   writer  (test-writer): test files only.
 //   runner  (test-runner): test files and its to-do file,
@@ -20,16 +20,18 @@ const projectRoot = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const relative = path.relative(projectRoot, path.resolve(filePath));
 
 const isTestFile =
-  relative.startsWith(`client${path.sep}src${path.sep}`) &&
-  /\.test\.tsx?$/.test(relative);
+  (relative.startsWith(`client${path.sep}src${path.sep}`) &&
+    /\.test\.tsx?$/.test(relative)) ||
+  (relative.startsWith(`server${path.sep}test${path.sep}`) &&
+    /\.test\.ts$/.test(relative));
 const isTodoFile = relative === path.join(".claude", "contexts", "test-todos.md");
 
 if (isTestFile || (role === "runner" && isTodoFile)) process.exit(0);
 
 const allowed =
   role === "runner"
-    ? "client/src/**/*.test.ts(x) files and .claude/contexts/test-todos.md"
-    : "client/src/**/*.test.ts(x) files";
+    ? "client/src/**/*.test.ts(x) and server/test/**/*.test.ts files and .claude/contexts/test-todos.md"
+    : "client/src/**/*.test.ts(x) and server/test/**/*.test.ts files";
 const advice =
   role === "runner"
     ? "If the code under test needs a change, report it instead of making it."

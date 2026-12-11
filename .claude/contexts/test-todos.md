@@ -162,3 +162,29 @@ The unticked items above that remain are still open on purpose: an invalid `?dir
   The box follows `query` only when `query` changes, and here it was "" before and after, so `sent` stays "sql".
   Suggested fix: have the page also pass SearchBox the location's key, and follow `query` when the key changes and `query !== sent`.
 - [x] **Follow-up: move the test timeouts to the shared setup.** Tests failed only in full runs because one slow role query could use up Testing Library's 1 s wait, and longer tests passed Vitest's 5 s limit. The heavy files now raise both at the top (`vi.setConfig`, `configure`). Suggested: `testTimeout` in vite.config.js and `configure({ asyncUtilTimeout })` in src/test/setup.ts, which the test agents can't edit; then remove the per-file copies.
+
+## 2026-12-11: Phase 7 review (login and permissions, server)
+
+No code bugs found. server/test/auth.test.ts and permissions.test.ts pass (62/62). The guard hook (.claude/hooks/guard-test-files.mjs) lets the test-runner write only `client/src/**` tests, so none of the review's test changes or new tests could be written. They're in the review report for the main thread to add.
+
+- [ ] **Follow-up: let the test-runner write server tests.** Allow `server/test/**/*.test.ts` in guard-test-files.mjs so backend reviews can add their tests themselves.
+- [ ] **Open question: changing your email doesn't ask for your password** (server/controllers/meController.ts:26-36, PATCH /api/v1/me)
+  Test: none (no rule requires it)
+  Someone holding a stolen login cookie can change the account's email to their own, then use Forgot password to set a new password. That logs the owner out everywhere, so the account is gone for good. Deleting the account and changing the password both need the password, but changing the email doesn't. Consider requiring `currentPassword` when `email` changes (400 with field, as confirmPassword does), and possibly emailing the old address.
+- [ ] **Open question: reset links survive password and email changes** (server/models/userModel.ts:84-107, updateUser and updatePassword)
+  Test: none (no rule covers it)
+  A reset link that hasn't been used keeps working for its 30 minutes after the user changes their password (PATCH /me/password), after an admin sets a new one, and after either of them changes the email. If an admin changes a student's email because the old mailbox was compromised, a link already sent there still works. Consider `DELETE FROM password_resets WHERE user_id = $1` in updatePassword, and in updateUser when the email changes.
+
+## 2026-12-11: Phase 10 review (Test Mode: saving tests, scores, no duplicates)
+
+No code bugs that corrupt scores or history. server/test/testMode.test.ts (28, two strengthened) and the new server/test/testModeReview.test.ts (13) pass: 41/41.
+
+- [ ] **Open question: a start time that matches a test on another set gives 404 "This test doesn't exist."** (server/models/testSessionModel.ts:148-169, then server/controllers/testSessionController.ts:108 via getTestWithResponses)
+  Test: testModeReview.test.ts › retrying a save › saves nothing on another set when the start time matches a saved test, and leaves that test alone (asserts only a 4xx and that nothing is saved)
+  POST /subjects/javascript/sets/other/test-sessions with the same `startedAt` as a saved Basics test. ON CONFLICT finds the Basics test, then getTest looks for it in set "other" and doesn't find it. Data stays correct (nothing saved, Basics unchanged), but the message is misleading. Only reachable from a buggy client, since one student can't start two tests at the same millisecond. Suggested: in the conflict branch, also select `set_id` and throw a 409 ("A test with this start time is already saved on another set.") when it differs.
+- [ ] **Open question: the server accepts a test that leaves out cards still in the set** (server/controllers/testSessionController.ts:64-75)
+  Test: none
+  Rule: every card in the set appears exactly once. POST with 1 of a set's 3 cards saves a 1-question test, so a client could save only the cards graded 4. Not enforced on purpose, probably: a card added during the test is rightly missing, and the frontend always sends every card. Decide whether to refuse a test missing cards that existed at `startedAt` (flashcards would need a created_at), or keep trusting the client.
+- [ ] **Open question: an expired answer keeps whatever clockMs it was sent** (server/utils/validateSession.ts:80-86)
+  Test: none
+  Rule: clockMs is the full timer if expired. `{ expired: true, grade: 1, clockMs: 5000 }` with a 30 s timer is saved as 5000, which would make the Track Record's fastest time wrong. Suggested: set clockMs to `timerSeconds * 1000` when expired (or refuse a lower one).

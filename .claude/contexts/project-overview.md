@@ -9,7 +9,7 @@ Source-of-truth specs: [README.md](../../README.md) (features, data entities) an
 - **API calls:** each feature has a `services/` folder (e.g. `features/study/services/studyService.ts`) whose methods components and loaders call; only `src/services/apiClient.ts` calls `fetch` (user, 2026-12-11). The API's address is `VITE_API_URL` in `client/.env`.
 - **Frontend:** React 19 + TypeScript 6.0, Vite, React Router v7 (import from `react-router`, not `react-router-dom`), Tailwind CSS v4 via `@tailwindcss/vite` (no `tailwind.config` file).
 - **Backend:** Node 22 + Express 5 + TypeScript 6 in `server/`, REST under `/api/v1`, ESM. Imports name the `.ts` file (`"./app.ts"`); `tsc` rewrites them to `.js`. The agreed routes, response format, status codes and tables are in [docs/devnotes/api-design.md](../../docs/devnotes/api-design.md).
-- **Database:** PostgreSQL 19 (Postgres.app, port 5432, database `handbook`, no password locally) with **raw SQL via `pg`, no ORM**. Writing SQL by hand (joins, CTEs, aggregates, transactions) is an explicit learning goal. Always use parameterized queries.
+- **Database:** PostgreSQL with **raw SQL via `pg`, no ORM**. Since 2026-12-11 `DATABASE_URL` in `server/.env` points to **Neon** (Postgres 18, database `neondb`, pooled host, `sslmode=require`), which holds the real content; the local Postgres.app database (Postgres 19, port 5432, `handbook`, no password, user `user`) keeps the seed data and is a `# Local: DATABASE_URL=` comment line to switch back. Writing SQL by hand (joins, CTEs, aggregates, transactions) is an explicit learning goal. Always use parameterized queries.
 - **Testing:** Vitest + React Testing Library (jsdom), configured in `client/vite.config.js` with setup in `client/src/test/`.
 
 ## Current state
@@ -30,10 +30,14 @@ npm run dev       # http://localhost:3000, restarts on save
 npm run build     # tsc to dist/
 npm run migrate   # run new files in migrations/
 npm run seed      # fill an EMPTY database; refuses otherwise, and in production
+npm run create-admin  # ask for name, email, hidden password; add one admin (works in production: node dist/scripts/createAdmin.js)
+npm test          # Vitest + Supertest on the local handbook_test database (~65 s for all)
 ```
 
+- **Backend tests** (`server/test/`, since 2026-12-11): `vitest.config.ts` overrides `DATABASE_URL` (local `handbook_test`), `JWT_SECRET`, `NODE_ENV=test` and blanks Mailtrap; `test/globalSetup.ts` drops, recreates and migrates `handbook_test` on every run; `test/testDatabase.ts` refuses any other database. Files run one at a time, so **never run two test processes at once** (e.g. an agent and the main thread): each run recreates the database. Helpers: `test/db.ts` `resetDatabase()` (beforeEach), `test/helpers.ts` (`createUser`, `cookieFor(userId, madeSecondsAgo)` signs a login cookie directly, `loggedIn(role)`, `publishedSet(cards)`). Tests needing emails `vi.mock("../utils/sendEmail.ts")`. `env.isTest` skips morgan's request log.
+
 - `psql` isn't on Claude's PATH: use `/Applications/Postgres.app/Contents/Versions/latest/bin/psql -h localhost -d handbook`.
-- Seeded logins (development only): `admin@example.com` and `student@example.com`, password `password123`.
+- Seeded logins (local `handbook` database only, never Neon): `admin@example.com` and `student@example.com`, password `password123`.
 - ESLint and the formatting hook don't cover `server/` yet: run `../client/node_modules/.bin/prettier --write <files>` by hand.
 
 All frontend commands run from `client/`:
@@ -48,7 +52,7 @@ npm test          # run all tests once (Vitest)
 
 - `npm test` runs every test once; `npm run test:watch` re-runs on save. Tests sit next to the code they cover (`*.test.ts(x)`).
 - **Tests are written only when the user asks** (user, 2026-12-10: the agent runs cost too many tokens and slowed the work). Otherwise Claude runs `tsc`, lint and the most affected existing tests, and lists what's untested in the recap. When asked, the main thread writes and runs them; the `test-writer` agent (Sonnet) is for large batches and the `test-runner` agent (Opus) for independent reviews. Only new or edited test files are run unless the user asks for the full suite. See `.claude/CLAUDE.md` and [testing-plan.md](testing-plan.md).
-  - A hook (`.claude/hooks/guard-test-files.mjs`, given `writer` or `runner`) lets them write only `*.test.ts(x)` (and, for the runner, the to-do file). Fix reported code bugs only with the user's approval, and don't change their tests to make them pass.
+  - A hook (`.claude/hooks/guard-test-files.mjs`, given `writer` or `runner`) lets them write only `client/src/**/*.test.ts(x)` and `server/test/**/*.test.ts` (and, for the runner, the to-do file). Fix reported code bugs only with the user's approval, and don't change their tests to make them pass.
 - A PostToolUse hook (`.claude/hooks/format-and-lint.mjs`, in `.claude/settings.json`) runs Prettier and `eslint --fix` on every file Claude writes or edits under `client/`. Prettier is now a devDependency with `client/.prettierrc.json`.
 - Tests never reach the real API: `src/test/setup.ts` makes `fetch` fail.
 - Test helpers in `src/test/`: `renderRoutes` (in-memory router + a fixed guest/student auth value, so tests pick the user themselves) and `seededRandom`/`fixedRandom` (repeatable draws; Leitner functions take `rng` as a parameter for this).
@@ -103,7 +107,9 @@ npm test          # run all tests once (Vitest)
 - **Leaving a test in progress asks first** (`useLeaveWarning`), for reloads/closing the tab and for in-app navigation.
 - **Test history is paginated, 10 attempts per page.** The page number stays out of the URL: the loader sends page 1, and page buttons carry `data-page` and fetch other pages from the API (`testService.getAttempts`).
 - **If saving a finished test fails** (user, 2026-12-11), the student stays on the results page with "Your test wasn't saved", the reason and **Try again**; leaving or retaking asks first until it's saved. An expired login (401) doesn't send them to `/login` there, because that would lose the test.
-- **One test per student per start time** (user, 2026-12-11; migration 010): saving the same test again returns the saved one, so a retry can't duplicate it.
+- **One test per student per start time** (user, 2026-12-11; migration 010): saving the same test again returns the saved one, so a retry can't duplicate it. The same start time on **another** set is a 409.
+- **An expired answer always stores the full timer** as `clockMs` (server, `validateSession.ts`), whatever the browser sends.
+- **The server doesn't require every card in a test** (user, 2026-12-11): a student could only cheat themselves, and they grade themselves anyway. Don't propose enforcing it.
 - Saves `TestSession` + `TestResponse` (with question/answer snapshots) to the user's history. These scores are the user's only recorded progress. They drive the dashboard "report card" (averages, strongest/weakest subjects and concepts), admin analytics, and the starting boxes for authenticated study sessions.
 
 ### Dashboard (students only)
@@ -157,6 +163,9 @@ npm test          # run all tests once (Vitest)
 - **Signup only creates students.** Admin accounts are created only by another admin, in Account Settings → Create Admin Account (email, password, confirm). The new admin logs in with those and sets their name later (it starts as the part of the email before the @). The backend enforces this.
 - Passwords: at least 8 characters for new ones (`MIN_PASSWORD_LENGTH`); a current password is only checked for being filled in. Every new-password form has a confirm field. Names up to 60 characters. Email check is deliberately loose. Rules live in `features/auth/validation.ts`.
 - **Forgot password never reveals whether an email is registered** (same message either way).
+- **Reset links** last 30 minutes and work once; a new request replaces the user's older link. Used links are deleted when used; expired ones by a timer in `server.ts` every minute (and on each reset request or failed attempt). Unused links are **not** deleted when the password or email changes (user: fine as is).
+- **Changing your email needs no password** (user, reaffirmed 2026-12-11: "too much security for a flashcard app"). Don't raise it again.
+- **If the server can't be reached on load** (2026-12-11), the app runs as a guest with `useAuth().unreachable`: Home and Resources work; pages that load data show RouteError's "Couldn't Load" inside the layout; `RequireRole` shows `ServerUnreachable` (in-page, Try again) instead of redirecting to /login; the four auth forms (login, signup, forgot, reset) are disabled in a `<fieldset>` with `ServerDownNotice` below (red, no icon, no Try again link: user). Error page headings read "Something Went Wrong! {title}." (`ErrorPage`); the generic page's title is "Unexpected Error".
 - **Reset password needs `?token=` in the URL**; without one the page shows "Link invalid" and a link to request a new one.
 - **Account Settings** is reached only from the button at the bottom of each Dashboard (no navbar link, user's decision). Sections: Profile (name + email in one form, no password needed to change the email: user's decision; join date at the bottom), Password (current + new + confirm), Create Admin Account (admins only), Delete Account (password confirmed in a native `<dialog>`, then `/logout`).
 - After login, the user returns to the page `RequireRole` sent them from (`state.from`), else their home page. `GuestOnly` does this redirect; `Login` only calls `login()`.
