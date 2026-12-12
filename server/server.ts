@@ -9,7 +9,7 @@ import { deleteExpiredResets } from "./models/passwordResetModel.ts";
 // request.
 try {
   await pool.query("SELECT 1");
-  console.log("Database connected");
+  console.log("Database connected successfully!");
 } catch (error) {
   console.error("Couldn't connect to the database. Is Postgres.app open?");
   throw error;

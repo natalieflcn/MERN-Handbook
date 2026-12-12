@@ -1,82 +1,61 @@
 # Session Recap
 
-_Last updated: 2026-12-11 (night)_
+_Last updated: 2026-12-12_
 
-Stable facts and domain rules are in [project-overview.md](project-overview.md) (now including backend testing, reset links and the server-unreachable behavior). **The API's design is in [api-design.md](../../docs/devnotes/api-design.md).** Older recaps are in [history.md](history.md). Testing per phase is in [testing-plan.md](testing-plan.md); open test questions in [test-todos.md](test-todos.md).
+Stable facts and domain rules are in [project-overview.md](project-overview.md) (now including the card content pipeline). The API's design is in [api-design.md](../../docs/devnotes/api-design.md). Older recaps are in [history.md](history.md); the previous one (backend tests, server-unreachable behavior, deployment notes) is the last entry there and its open items still apply. Testing per phase: [testing-plan.md](testing-plan.md); open test questions: [test-todos.md](test-todos.md).
 
 ## Where things stand
 
-This session: cleared the npm cache (disk went from 246 MB to ~6.6 GB free), set up **backend tests** (Vitest + Supertest on a local `handbook_test` database), and ran the testing plan's **backend phases 6–12**: **208 server tests in 11 files, all passing**. No code bugs were found by the tests or the two independent reviews (Phases 7 and 10). Also made the site usable when the server is down, added "Something Went Wrong!" to error headings, and made a few small server fixes the reviews suggested. **Nothing from this session is committed yet**; Claude wrote the commit message (the user commits).
+The app is built and committed (last commit `74d6d71`, backend tests). This session was **content only**: Claude coordinated `quizlet-transformer` agents that turn the user's Quizlet exports into interview-prep card sets. **No app code changed.** The one uncommitted code change, `server/server.ts` ("Database connected" → "Database connected successfully!"), is the user's own.
 
-**Where we left off / next steps, in order:**
-1. **The user commits** this session's work (message already given).
-2. **Fix `server/.env` line 8:** it reads `Local: DATABASE_URL=...`, which dotenv parses as a variable named `Local`, so `DATABASE_URL` is unset and `npm run dev` refuses to start. Remove `Local: ` to use the local database, or uncomment line 9 (Neon). The user's file: never print values.
-3. **The user adds real content to Neon** through the admin pages. A `quizlet-transformer` agent (`.claude/agents/quizlet-transformer.md`, the user's new file) turns `docs/raw/<subject>/` Quizlet exports into card sets in `docs/research/<subject>/`; `docs/.gitignore` ignores `raw/`, `research/` and `other/`.
-4. **Phase 13** (QA before deployment: full suite, security, main flows; independent review) when they're ready to deploy. Ask first.
-5. **Deploy** (see Open items 4).
+**Next steps, in order:**
+1. **DSA:** the user's 13 Data Structures & Algorithms exports are saved in `docs/raw/data-structures-and-algorithms/` (01-big-o … 13-sorts). **Don't start the agent until the user says so.** When they do: one agent, slug `data-structures-and-algorithms`; tell it 4 cards have empty answers (max depth of a binary tree, invert a binary tree, validate a BST, divide and conquer in Merge Sort) and to write them; flag course-specific cards (gift-box/orange-ball recursion example, "node 18/21" traversal, hash table `bolts`/`washers` indexes, `#rInsert`, the "7 address spaces"/"multiply by 23" hash) for generalizing; known errors to fix: heap child/parent formulas are only right for 1-based arrays, "linked lists are trees", "Quick Sort is O(1) space" (O(log n) stack), "O(n²) grows exponentially", "array shift/unshift both O(1) for queues", "Big O = worst case" (it's an upper bound), recursive BST `minValue`.
+2. The user adds the finished cards to Neon through the admin pages.
+3. Gaps Claude suggested (user hasn't answered): **SQL queries/PostgreSQL** (most important; their own app uses raw SQL), TypeScript, testing, deployment basics. `docs/research/postgresql/` and `typescript/` exist but are empty (another session made them).
+4. App items carried over from the previous recap (history.md): fix `server/.env` line 8 if it still reads `Local: DATABASE_URL=` (checked 2026-12-12: no line starts with `Local:` now, so probably fixed), Phase 13 QA, deployment.
 
-## Code architecture (this session's additions)
+## Content built this session (`docs/research/`, counts as of writing)
 
-### Server tests (`server/test/`)
-- Setup: `vitest.config.ts`, `test/testDatabase.ts` (`TEST_DATABASE_URL`, `assertTestDatabase`), `test/globalSetup.ts` (drops/creates/migrates via `scripts/migrate.ts`), `test/setup.ts` (guard + `pool.end()`), `test/db.ts`, `test/helpers.ts`. Details in project-overview.
-- Files: `setup.test.ts` (3), `database.test.ts` (Phase 6: seed, constraints, cascades, natural sort), `auth.test.ts` + `permissions.test.ts` + `authReview.test.ts` (Phase 7), `content.test.ts` (Phase 8, Sonnet), `study.test.ts` (Phase 9), `testMode.test.ts` + `testModeReview.test.ts` (Phase 10), `dashboard.test.ts` + `adminAnalytics.test.ts` (Phases 11+12, Sonnet).
-- **Only one test process at a time** (each run recreates `handbook_test`): don't run tests while an agent runs them.
+| Subject (slug) | Sets | Cards | Notes |
+|---|---|---|---|
+| react | 14 | 204 | 01–12 concepts; 13–14 "React Scenarios" (State, Events and Forms; Effects, Data Fetching and Performance) from `raw/react/14-react-interview-questions.md` |
+| nodejs | 7 | 102 | |
+| express | 9 | 127 | Express 5 syntax throughout |
+| mongodb | 11 | 139 | |
+| database-concepts | 2 | 33 | general, meant to sit beside a future SQL subject |
+| web-fundamentals | 6 | 94 | grew from the 6 cards the JavaScript run moved there |
+| developer-tools | 5 | 57 | 01–03 git, 04 Postman, 05 Frontend Component Workflow (2 cards: Storybook, Figma-to-component; small on purpose) |
 
-### Client: server unreachable
-- `AuthProvider` asks `/me` once (`askServer`); on failure it sets `user = null` and `unreachable = true` instead of a full-page error. `AuthContext` gained `unreachable` and `checkAgain()`. `login()` clears `unreachable`.
-- `router/ServerUnreachable.tsx` (ErrorPage + Try again → `checkAgain`); `RequireRole` shows it when `!user && unreachable`; `outsideLayout` (on `/admin`) wraps it in `MainLayout`, which (with `MainContent`) now takes optional `children`.
-- `RouteError`'s Try again calls `checkAgain()` first when `unreachable`, then revalidates.
-- `features/auth/components/ServerDownNotice.tsx` + `formFields` in `authStyles.ts`: Login, Signup, ForgotPassword and ResetPassword wrap their fields and button in `<fieldset disabled={unreachable}>`. While disabled they stay locked until a reload (the user removed the Try again link).
-- Test helpers giving a fixed auth value (`renderWithProviders.tsx`, `AppRoutes.test.tsx`) pass `unreachable: false, checkAgain`. `AppRoutes.test.tsx`'s `heading()` accepts the "Something Went Wrong! X." form.
+Also present, made by **other sessions running at the same time** (don't assume this session made them): javascript (17 sets, 308), html (1, 21), css (2, 24), and "interview questions" merges into nodejs and express (logged in their `_subject.md`). Counts above include those merges.
 
-### Server changes
-- `env.isTest`; `app.ts` skips morgan in tests.
-- `passwordResetModel.deleteExpiredResets()`; `server.ts` runs it every minute (`setInterval`, `unref`, cleared on shutdown).
-- `validateSession.ts`: expired answers store `timerSeconds * 1000`.
-- `testSessionModel.createTest` returns `{ id, setId }`; the controller gives 409 if a saved test with that start time belongs to another set.
-- `.claude/hooks/guard-test-files.mjs` also allows `server/test/**/*.test.ts`.
+How the raw cards were split: the user's Node/Express/MongoDB course pastes were split by Claude card by card across `raw/nodejs`, `raw/express`, `raw/mongodb`, `raw/database-concepts` and `raw/web-fundamentals` (HTTP, REST, DNS, auth concepts, web attacks went to web-fundamentals). Git and Postman cards went to `raw/developer-tools`.
+
+`_belongs-elsewhere.md` files remain in express, mongodb, nodejs, web-fundamentals, javascript and react. Claude checked the backend ones: nearly every card is already covered in its target subject, so they were left alone. React's 4 were placed (frontend env vars → javascript set 16, Core Web Vitals → web-fundamentals set 01, Storybook and Figma → developer-tools set 05) and logged in each `_subject.md`.
 
 ## Decisions and their reasons
 
-2026-12-11, this session (the user's):
-- **Tests use a local test database, never Neon.** Confirmed in practice; the setup refuses any other database.
-- **The testing plan stays as agreed** (main thread / Sonnet / independent review per phase). Phases 6–12 done.
-- **Email change needs no password; unused reset links survive password/email changes:** "too much security for a flashcard app". **Expired links must be deleted** (done, by timer).
-- **Tests don't have to include every card:** a student who wants to cheat can grade themselves 4 anyway.
-- **Expired answers store the full timer; another set's start time is a 409** (both accepted from the Phase 10 review).
-- **Server down:** guest pages must keep working, errors stay inside the nav layout, auth forms are locked with a red notice and **no icon and no Try again link**.
-- **Error headings:** "Something Went Wrong! {title}." Claude renamed the generic title to "Unexpected Error" to avoid "Something Went Wrong! Something Went Wrong."; the user didn't object.
-- **`.claude/teach/` is ignored** (`.claude/.gitignore`: `teach/`); `progress.md` was untracked with `git rm --cached` (staged deletion). The user asked for that fix.
-- **Earlier (still true):** Neon holds real content, no seed there; Brevo for production email, Mailtrap in dev; signup logs in straight away; services per feature; Resources hardcoded; auth tests are adapted, never deleted. Older decisions are in history.md.
+- **One agent per subject; several can run in parallel.** When related subjects run together, give every agent the same **ownership map** (which subject owns which topics) so they don't write the same cards. Claude reviews across subjects afterwards.
+- **Duplicates across sets and subjects are fine; never within one set** (user, 2026-12-12).
+- **Interview-question sets get merged into the subject's topic sets, not a separate "interview prep" section** (the site is already interview prep; separate sets would repeat topics). **Scenario questions** ("A child re-renders when…", "How would you fix…") go in their own "<Subject> Scenarios: …" sets at the end (user approved for React).
+- **Re-running a subject that already has sets:** tell the agent to fold new cards into the existing sets, merge same-question cards, append to `_subject.md`, and split sets past 30, not rebuild.
+- **Don't send cards to an agent until the user says so**; some messages say "send right away".
+- Cards that fit no subject → a new subject (`developer-tools` was created at the user's request).
+- Agents exceeded the ~10% additions guideline (20–25%) where raw material was thin; the user didn't object. Each `_subject.md` lists additions and "Unsure" items (e.g. Mongoose 9 dropping `next()`, Express 5 query parser, `express-mongo-sanitize`/`hpp` with Express 5, Tailwind v4 dark mode, Postman UI labels, styled-components maintenance mode).
+- Claude told the user honestly that it has read the raw cards and question lines but not most finished answers; offered to spot-check high-value sets (Web Fundamentals authentication, React effects). Not taken up yet.
 
 ## Open items
 
-1. **Untested client code:** the server-unreachable behavior (AuthProvider, ServerUnreachable, RequireRole, the locked forms), plus the older list: Study pages and session, Test pages, `useSaveTest`, `TestHistory` errors, Dashboard loader and page, the services, `RouteError`, `NavigationProgress`, the admin content and Users pages, `usePagedList` `failed`/`retry`, `useContentForm` busy state, admin Dashboard. Server code checked by script only: `server.ts` shutdown and cleanup timer, `scripts/createAdmin.ts`, the Brevo branch of `sendEmail.ts`, email templates.
-2. **Gaps the agents listed (not covered, low priority):** admin set/card list search/sort/paging; PATCH rename colliding with an existing slug; invalid `?sort=`/`?direction=`; page past the last; `lastActiveAt`; tie-breaking in rankings; the 7-day boundary.
-3. **Noted, left as is:** tests on draft/unpublished sets still count toward a student's Tests Taken and Questions Answered (not their averages); the admin overview counts drafts too. Code comments say it's intended.
-4. **At deployment:** `NODE_ENV=production`; a new `JWT_SECRET`; `VITE_API_URL`; `trust proxy`; frontend and API on one site for cookies; Brevo/`EMAIL_FROM`/`CLIENT_ORIGIN`/`DATABASE_URL` in the host's settings; README. Vercel runs Express as serverless (no `listen`, shutdown or cleanup timer); Render or Railway run `server.ts` as is. Not decided. Maybe `swehandbook.diapr.org`.
-5. **`pg` "SECURITY WARNING"** about `sslmode=require`: suggested `sslmode=verify-full` in the Neon string; unanswered.
-6. Rate limiting by user (a class may share one IP). ESLint and the format hook don't cover `server/`. A test save fails if the student's clock is >5 min ahead (accepted).
-7. Small carried-over items: footer links are placeholders (`dummypage`); `client/.vitest/json/output.json` is tracked and can change on test runs (`git checkout -- .vitest`); duplicated 3 s timer in `useNotice`/`FadingStatus`; a `location.state` notice shows again on Back; `vite build` chunk-size warning; admin button labels "Add card"/"Edit subject" (user: later).
-
-The roadmap has no boxes ticked; don't use it as a status list.
+- Spot-check offer above, unanswered.
+- Gap subjects (SQL, TypeScript, testing, HTML/CSS accessibility, deployment) suggested; HTML and CSS have since been started by another session.
+- All app open items from the previous recap (in history.md): untested client code list, low-priority test gaps, deployment checklist, `sslmode=verify-full` question, small carried-over items.
 
 ## Working with this user
 
-- Claude writes the code; the user approves decisions and reviews it, each slice whole. Give a reading order after each.
-- **Learning SQL, knows MongoDB/Mongoose.** Explain new SQL line by line the first time, with JS/Mongoose comparisons.
-- They ask "why" and "what is this" often; answer fully, and don't build when they only asked. Click-by-click steps for setup questions (this session: the VS Code **Database Client** extension, by Weijan Chen, is installed; connection `localhost:5432`, user `user`, no password, database `handbook`).
-- **Tests only when they ask** (memory); this session they asked for the whole backend plan. **Don't start agents unasked**; they watch token costs.
-- **They do browser checks themselves** (memory). Local logins `student@example.com` / `admin@example.com`, `password123` (local `handbook` only).
-- They send messages mid-task (screenshots of UI to change); handle them in the same turn. They answer tersely; recommend, don't survey. They push back on over-engineering for a flashcard app: keep security proportionate.
-- **Don't use `git mv`, `git add` or commit.** They commit themselves: one past-tense paragraph, no subject line, covering the whole working tree, pointing out new files. (This session Claude ran `git rm --cached` on `.claude/teach` at their request.)
-- No `.at()` in `client/`. Check color contrast.
-- **Personal data:** don't use the user's Gmail in external requests without asking.
-- **Shell:** absolute paths; zsh (quote globs; `--include=*.ts` fails unquoted); macOS `sed` has no `\b`. Prettier on server files from `server/`: `../client/node_modules/.bin/prettier --config ../client/.prettierrc.json --write <files>`. Filter `pg`'s SSL warning out of output.
-- **Checking against a real server:** override `DATABASE_URL` with a temporary local database, `PORT=3999`; never the user's data; stop by port. The user's own server runs on 3000.
+- **Content work:** they paste Quizlet sets as `// title` + `Question? - Answer` blocks, often several per message and mid-task. Save each verbatim to `docs/raw/<slug>/NN-<title-slug>.md` with a `// Title` first line, numbered in order, then wait for "send it". Brief agents tightly (known errors, course specifics to generalize, ownership map, existing sets to keep) and run them in the background; report each result in a short table plus corrections, cuts, additions and what needs their decision.
+- They ask "is this useful for interviews?" style questions: answer honestly about what Claude has and hasn't verified.
+- Everything from the previous recap's "Working with this user" still applies (in history.md): Claude writes, they approve; explain SQL line by line; tests and agents only when asked; they do browser checks; they commit themselves (no `git add`/commit/`git mv`); terse answers, recommend rather than survey; keep security proportionate; don't use their Gmail externally.
+- **Shell:** zsh, so unquoted globs that match nothing abort the command (use `ls | grep` or check existence first).
 
 ## Verification status
 
-2026-12-11, at `f777bec` plus this session's uncommitted work:
-- `client/`: `tsc`, `lint` and `npm run build` **pass** (chunk-size warning). Affected tests pass: `src/router` (51), `src/features/auth` + `account` + `components` (AuthPages 21 after the wording fix). The full client suite hasn't been run since Study was connected.
-- `server/`: `tsc` **passes**; **full suite 207/207** before the last changes, then the affected files (Test Mode, study, dashboards: 84; auth: 35) pass after them.
+2026-12-12, at `74d6d71` plus the user's one-line `server/server.ts` change: `client/` `npx tsc -p .`, `npm run lint` and `npm run build` **pass** (chunk-size warning as before). No tests run this session (no code changed).
